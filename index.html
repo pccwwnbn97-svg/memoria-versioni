@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memoria · scarica l'app per studiare</title>
+<meta name="description" content="Memoria: planner, sessioni guidate, flashcard, orale simulato e archivio degli errori. Gira sul tuo computer, con il tuo materiale e la tua IA.">
+<link rel="icon" href="icona.png">
+<style>
+:root{--bg:#fbfaf8;--card:#fff;--ink:#1d1533;--mut:#5f5675;--line:#e4def0;--soft:#f4f0fa;--eo:#d4336c;--he:#33246e;--btn:#1d1533;--on-btn:#fff;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#13101a;--card:#1c1727;--ink:#eee8f6;--mut:#aaa1be;--line:#30293f;--soft:#1a1623;--eo:#ff6f9c;--he:#251c4d;--btn:#eee8f6;--on-btn:#13101a}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:var(--card);padding:8px 12px;z-index:9}
+:focus-visible{outline:2px solid var(--eo);outline-offset:3px}
+
+/* barra in alto */
+nav.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:28px;height:64px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:italic 600 24px/1 var(--serif)}
+.logo img{width:32px;height:32px;border-radius:8px}
+nav.top .links{display:flex;gap:26px;margin-left:auto}
+nav.top .links a{text-decoration:none;color:var(--mut);font-size:15px}
+nav.top .links a:hover{color:var(--ink)}
+
+/* apertura */
+.hero{padding:72px 0 56px;background:radial-gradient(900px 420px at 80% 30%,color-mix(in srgb,var(--eo) 9%,transparent),transparent 70%)}
+.wordmark{font:italic 600 clamp(64px,11vw,132px)/1 var(--serif);letter-spacing:-.02em;margin:0 0 36px;text-align:center;
+  background:linear-gradient(100deg,#5b3fd0 0%,#9b4fc9 45%,var(--eo) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;align-items:center}
+.tag{font:italic 400 clamp(24px,2.6vw,32px)/1.35 var(--serif);margin:0 0 18px}
+.lead{color:var(--mut);margin:0 0 28px;font-size:18px}
+.lead a{color:var(--eo);text-decoration:none;border-bottom:1px dashed currentColor}
+
+/* pulsante di download con il menu degli altri sistemi */
+.dl{display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+.split{display:inline-flex;position:relative;border-radius:12px;background:var(--btn);color:var(--on-btn)}
+.split>a,.split>button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:15px 22px;font-weight:600;font-size:17px}
+.split>button{padding:15px 16px;border-left:1px solid color-mix(in srgb,var(--on-btn) 25%,transparent)}
+.split>a:focus-visible,.split>button:focus-visible{outline:2px solid var(--eo);outline-offset:2px;border-radius:12px}
+.split svg{flex:none}
+.menu{position:absolute;top:calc(100% + 8px);left:0;min-width:100%;width:max-content;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(20,10,40,.16);padding:6px;z-index:4}
+.menu a,.menu span{display:flex;justify-content:space-between;gap:24px;padding:10px 12px;border-radius:8px;text-decoration:none;font-size:15px}
+.menu a:hover,.menu a:focus-visible{background:var(--soft)}
+.menu span{color:var(--mut)}
+.menu small{color:var(--mut)}
+.ghost{display:flex;align-items:center;gap:10px;padding:0 20px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-decoration:none;font-weight:600}
+.ghost span{color:var(--mut);font-weight:400}
+.note{color:var(--mut);font-size:14px;margin:12px 0 30px}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.lk{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 16px;font-size:15px;line-height:1.35;border:1px solid var(--line);border-radius:12px;background:var(--card);text-decoration:none}
+.lk b{display:block;white-space:nowrap}.lk small{color:var(--mut);font-size:13px}
+.lk:hover{border-color:var(--eo)}
+.lk .ar{transition:transform .2s}.lk:hover .ar{transform:translateX(3px)}
+
+/* finestra dell'app disegnata */
+.mock{border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 40px 80px -30px rgba(30,15,60,.35);overflow:hidden;transform:perspective(1400px) rotateY(-9deg) rotateX(3deg);font-size:12px}
+.mbar{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}.mbar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.mbody{display:grid;grid-template-columns:44px 1fr}
+.mrail{border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 0}
+.mrail i{width:18px;height:18px;border-radius:5px;background:var(--soft);border:1px solid var(--line)}
+.mrail i.on{background:var(--eo);border-color:var(--eo)}
+.mmain{padding:0}
+.mhead{background:linear-gradient(120deg,#271b55,#3a2475);color:#fff;padding:18px 18px 16px;display:flex;justify-content:space-between;gap:12px}
+.mhead b{font:600 22px/1.1 var(--sans);display:block;margin:2px 0 4px}
+.mhead .bx{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);border-radius:10px;padding:8px 12px;text-align:left}
+.mhead .bx b{font-size:24px}
+.mrow{display:flex;gap:6px;padding:12px 18px 6px;flex-wrap:wrap}
+.mrow span{border:1px solid var(--line);border-radius:7px;padding:3px 8px;color:var(--mut)}
+.mweek{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:6px 18px 18px}
+.mweek span{height:42px;border-radius:7px;border:1px solid var(--line);padding:3px 5px;color:var(--mut);font-weight:600}
+.mweek .s{background:color-mix(in srgb,#5b3fd0 14%,var(--card));border-color:color-mix(in srgb,#5b3fd0 40%,var(--card))}
+.mweek .t{outline:2px solid var(--eo)}
+.mcards{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 18px 16px}.mcards span{border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:3px}.mcards small{color:var(--eo)}
+.mweek .x{background:var(--eo);border-color:var(--eo);color:#fff}
+
+/* sezioni */
+section{padding:84px 0;border-top:1px solid var(--line)}
+h2{font:500 clamp(36px,5.4vw,64px)/1.05 var(--serif);letter-spacing:-.015em;margin:0 0 18px}
+h2 em{color:var(--mut)}
+.intro{color:var(--mut);max-width:720px;margin:0 0 40px;font-size:19px}
+.feat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.feat div{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:20px}
+.feat em{font:italic 500 18px/1 var(--serif);color:var(--eo)}
+.feat b{display:block;margin:10px 0 4px;font-size:17px}
+.feat p{margin:0;color:var(--mut);font-size:15px;line-height:1.5}
+.os{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.os>div{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:22px;display:flex;flex-direction:column;gap:10px}
+.os h3{margin:0 0 4px;font-size:20px;display:flex;align-items:center;gap:10px}
+.os a.b,.os span.b{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-weight:600}
+.os a.b:hover{border-color:var(--eo)}
+.os a.b small,.os span.b small{color:var(--mut);font-weight:400}
+.os span.b{color:var(--mut);border-style:dashed;font-weight:500}
+.os p{margin:0;color:var(--mut);font-size:14.5px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:20px}
+.steps li::before{content:counter(s);display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--soft);color:var(--eo);font:italic 600 17px var(--serif);margin-bottom:10px}
+.steps b{display:block;margin-bottom:4px}
+.steps p{margin:0;color:var(--mut);font-size:15px}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:600;font-size:18px}
+details p{color:var(--mut);margin:10px 0 0}
+footer{border-top:1px solid var(--line);padding:40px 0 56px;color:var(--mut);font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center}
+footer .logo{font-size:20px;color:var(--ink)}
+
+@media (max-width:980px){.hgrid{grid-template-columns:1fr}.mock{transform:none}.feat{grid-template-columns:repeat(2,minmax(0,1fr))}.os,.steps,.cards3{grid-template-columns:1fr}}
+@media (max-width:640px){nav.top .links{display:none}.feat{grid-template-columns:1fr}.hero{padding-top:44px}section{padding:60px 0}.wrap{padding:0 18px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.lk .ar{transition:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#scarica">Vai ai download</a>
+<nav class="top" aria-label="Menu">
+  <div class="wrap">
+    <a class="logo" href="#"><img src="icona.png" alt="">Memoria</a>
+    <div class="links"><a href="#cosa">Cosa fa</a><a href="#scarica">Scarica</a><a href="#telefono">Sul telefono</a><a href="#domande">Domande</a><a href="" data-tutte>Tutte le versioni</a></div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <h1 class="wordmark">Memoria</h1>
+    <div class="hgrid">
+      <div>
+        <p class="tag">Un compagno di studio che ricorda quello che hai studiato e sa che cosa ripassare domani.</p>
+        <p class="lead">Gira sul <a href="#cosa">tuo computer</a>, con <a href="#cosa">il tuo materiale</a> e <a href="#domande">la tua IA</a>, anche gratis. Il planner, le flashcard e i promemoria funzionano anche senza IA.</p>
+        <div class="dl">
+          <div class="split" id="split">
+            <a id="dlMain" href="#scarica"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16"/></svg><span id="dlLab">Scarica Memoria</span></a>
+            <button type="button" id="dlMore" aria-haspopup="true" aria-expanded="false" aria-label="Altri sistemi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+            <div class="menu" id="dlMenu" hidden></div>
+          </div>
+          <a class="ghost" href="#telefono">📱 Sul telefono <span>in arrivo</span></a>
+        </div>
+        <p class="note" id="dlNote" aria-live="polite">Cerco l'ultima versione…</p>
+        <div class="cards3">
+          <a class="lk" href="#installa"><span><b>Come si installa</b><small>Tre passi, anche sul Mac</small></span><span class="ar">→</span></a>
+          <a class="lk" href="" data-ultima><span><b>Cosa c'è di nuovo</b><small id="novita">L'ultima versione</small></span><span class="ar">→</span></a>
+          <a class="lk" href="#domande"><span><b>Domande</b><small>IA, dati, aggiornamenti</small></span><span class="ar">→</span></a>
+        </div>
+      </div>
+      <div class="mock" aria-hidden="true">
+        <div class="mbar"><i></i><i></i><i></i></div>
+        <div class="mbody">
+          <div class="mrail"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="mmain">
+            <div class="mhead"><div><small>Lunedì</small><b>Buongiorno</b><small>Oggi: il potenziale d'azione</small></div><div class="bx"><small>Prossimo esame</small><b>18</b><small>giorni</small></div></div>
+            <div class="mrow"><span><b>12</b> flashcard</span><span><b>3</b> errori da ripassare</span><span>▶ Sessione guidata</span></div>
+            <div class="mweek" style="padding-bottom:12px"><span class="s t">lun</span><span class="s">mar</span><span class="s">mer</span><span>gio</span><span class="s">ven</span><span class="s">sab</span><span class="x">dom</span></div>
+            <div class="mcards"><span><small>Neurofisiologia</small>Which ion sets the resting potential?</span><span><small>Biochimica</small>What does the Nernst equation give?</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="cosa">
+  <div class="wrap">
+    <h2>Otto strumenti, <em>un solo</em> modo di studiare.</h2>
+    <p class="intro">Dal piano dei giorni all'orale simulato: tutto parte dal tuo corso e dai tuoi file. L'app consiglia, tu decidi.</p>
+    <div class="feat">
+      <div><em>I</em><b>Planner</b><p>Divide gli argomenti nei giorni fino all'esame e si riadatta quando salti un giorno.</p></div>
+      <div><em>II</em><b>Sessione guidata</b><p>Un timer a passi: leggi, ripeti a voce, pagina bianca, quiz.</p></div>
+      <div><em>III</em><b>Flashcard</b><p>Ripasso a intervalli, anche degli esami già dati.</p></div>
+      <div><em>IV</em><b>Orale simulato</b><p>Domande come all'esame, con il voto e quello che mancava.</p></div>
+      <div><em>V</em><b>Lettura attiva</b><p>Evidenzi, prendi note e crei carte direttamente su PDF, Word e slide.</p></div>
+      <div><em>VI</em><b>Archivio degli errori</b><p>Raccoglie gli errori dei quiz e dell'orale e te li fa ripassare.</p></div>
+      <div><em>VII</em><b>Padronanza</b><p>Per ogni argomento: da iniziare, fragile, in costruzione o solido, con il perché.</p></div>
+      <div><em>VIII</em><b>Esplora</b><p>Atlante, meccanismi, articoli e molecole per andare oltre il programma.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="scarica">
+  <div class="wrap">
+    <h2>Scarica <em>Memoria</em>.</h2>
+    <p class="intro" id="verIntro">Una volta installata, Memoria si aggiorna da sola all'apertura.</p>
+    <div class="os">
+      <div><h3>macOS</h3><div id="osMac"></div><p>Apri il file .dmg e trascina Memoria in Applicazioni.</p></div>
+      <div><h3>Windows</h3><div id="osWin"></div><p>Il file di installazione per Windows arriverà in una prossima versione.</p></div>
+      <div><h3>Linux</h3><div id="osLin"></div><p>I file per Linux arriveranno in una prossima versione.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="telefono">
+  <div class="wrap">
+    <h2>Sul <em>telefono</em>.</h2>
+    <p class="intro">La versione per telefono è in preparazione. Intanto, dal computer, «Porta sul telefono» salva il piano in un file da portare con te: quando l'app per telefono sarà pronta, lo apri lì e unisci i due piani senza perdere niente.</p>
+    <div class="os">
+      <div><h3>Android</h3><div id="osAnd"></div><p id="andNota">Il pulsante si attiva da solo quando l'app per Android sarà pronta.</p></div>
+      <div><h3>iPhone e iPad</h3><span class="b">In preparazione <small>serve l'App Store</small></span><p>Per l'iPhone l'app deve passare dall'App Store di Apple: arriverà più avanti.</p></div>
+      <div><h3>Promemoria</h3><span class="b">Con l'app del telefono <small>fino a 60</small></span><p>L'app del telefono ti ricorderà le sessioni dei prossimi giorni, con gli stessi testi del computer.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="installa">
+  <div class="wrap">
+    <h2>Pronta in <em>pochi minuti</em>.</h2>
+    <ol class="steps">
+      <li><b>Scarica</b><p>Sul Mac scegli «chip Apple» (M1, M2, M3, M4…) oppure «Intel». Se non sai quale: menu Apple › Informazioni su questo Mac › Chip.</p></li>
+      <li><b>Installa</b><p>Apri il file .dmg e trascina Memoria nella cartella Applicazioni.</p></li>
+      <li><b>Apri la prima volta</b><p>Il Mac può dire che non riesce a verificare lo sviluppatore. Vai in Impostazioni di Sistema › Privacy e sicurezza e premi «Apri comunque». Serve solo la prima volta.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section id="domande">
+  <div class="wrap">
+    <h2>Domande.</h2>
+    <details><summary>Serve un abbonamento a un'IA?</summary><p>No. Puoi collegare Claude, Gemini o ChatGPT se li hai già, oppure un modello gratuito sul tuo computer. Senza IA funzionano comunque planner, flashcard, archivio degli errori e promemoria; le parti scritte dall'IA sono sempre segnate.</p></details>
+    <details><summary>Dove finiscono i miei file e i miei appunti?</summary><p>Restano sul tuo computer. Memoria legge le tue cartelle ma non modifica mai i file originali.</p></details>
+    <details><summary>Come si aggiorna?</summary><p>Da sola: all'apertura controlla se c'è una versione nuova e la installa. I tuoi dati restano dove sono.</p></details>
+    <details><summary>Va bene per il mio corso di studi?</summary><p>Memoria si configura sul tuo corso e sui tuoi esami, anche divisi in moduli. Ci sono pacchetti per diverse discipline e modalità per chi fa il dottorato o studia per curiosità.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span class="logo"><img src="icona.png" alt="" width="26" height="26" style="border-radius:7px">Memoria</span>
+    <span>Il tuo studio, sul tuo computer. · <a href="" data-tutte>Tutte le versioni</a></span>
+  </div>
+</footer>
+
+<script>
+(() => {
+  // il nome dello spazio si ricava dall'indirizzo della pagina (nome.github.io/memoria-versioni): niente nomi scritti qui
+  const q = new URLSearchParams(location.search);
+  const owner = q.get('owner') || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '');
+  const repo = 'memoria-versioni';
+  const base = owner ? `https://github.com/${owner}/${repo}/releases` : '#';
+  const $ = i => document.getElementById(i);
+  document.querySelectorAll('[data-tutte]').forEach(a => a.href = base);
+  document.querySelectorAll('[data-ultima]').forEach(a => a.href = owner ? base + '/latest' : '#');
+
+  // quale computer: Mac con chip Apple o Intel (dalla scheda grafica, se il browser la dice), Windows, Linux, telefono
+  const ua = navigator.userAgent, pl = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+  const telefono = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(pl) && navigator.maxTouchPoints > 1);
+  let sis = /Win/i.test(pl) ? 'win' : /Linux|X11/i.test(pl) && !/Android/i.test(ua) ? 'lin' : 'mac';
+  let chip = 'arm64';
+  try { const gl = document.createElement('canvas').getContext('webgl'), ex = gl && gl.getExtension('WEBGL_debug_renderer_info'); const r = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''; if (/Intel/i.test(r) && sis === 'mac') chip = 'x64'; } catch (e) {}
+
+  const mb = n => (n / 1048576).toFixed(0) + ' MB';
+  const TIPI = [
+    { k: 'mac-arm64', sis: 'mac', t: 'Mac con chip Apple', re: /mac-arm64\.dmg$/ },
+    { k: 'mac-x64', sis: 'mac', t: 'Mac con Intel', re: /mac-x64\.dmg$/ },
+    { k: 'win', sis: 'win', t: 'Windows (installazione)', re: /\.exe$/ },
+    { k: 'lin-app', sis: 'lin', t: 'Linux (AppImage)', re: /\.AppImage$/ },
+    { k: 'lin-deb', sis: 'lin', t: 'Debian e Ubuntu (.deb)', re: /\.deb$/ },
+    { k: 'and', sis: 'and', t: 'Android (.apk)', re: /\.apk$/ }
+  ];
+  function mostra(rel) {
+    const A = (rel && rel.assets) || [], ver = rel && rel.tag_name ? rel.tag_name.replace(/^v/, '') : '';
+    const file = {}; for (const t of TIPI) { const a = A.find(x => t.re.test(x.name)); if (a) file[t.k] = { href: a.browser_download_url, size: a.size, t: t.t, sis: t.sis }; }
+    const btn = (k, vuoto) => file[k] ? `<a class="b" href="${file[k].href}">${file[k].t} <small>${mb(file[k].size)}</small></a>` : `<span class="b">${vuoto} <small>in arrivo</small></span>`;
+    $('osMac').innerHTML = btn('mac-arm64', 'Mac con chip Apple') + btn('mac-x64', 'Mac con Intel');
+    $('osWin').innerHTML = btn('win', 'Windows');
+    $('osLin').innerHTML = btn('lin-app', 'Linux');
+    $('osAnd').innerHTML = btn('and', 'Android');
+    if (file.and) $('andNota').textContent = 'Scarica il file .apk sul telefono e aprilo; Android chiede di consentire l\'installazione da questa fonte.';
+    if (ver) { $('verIntro').textContent = `Versione ${ver}. Una volta installata, Memoria si aggiorna da sola all'apertura.`; $('novita').textContent = 'Versione ' + ver; }
+    // pulsante principale: il file giusto per questo computer
+    const scelto = telefono ? (file.and ? 'and' : null) : sis === 'mac' ? 'mac-' + chip : sis === 'win' ? 'win' : 'lin-app';
+    const f = scelto && file[scelto];
+    if (f) { $('dlMain').href = f.href; $('dlLab').textContent = telefono ? 'Scarica per Android' : sis === 'mac' ? 'Scarica per macOS' : sis === 'win' ? 'Scarica per Windows' : 'Scarica per Linux'; $('dlNote').textContent = `Versione ${ver} · ${f.t} · ${mb(f.size)}`; }
+    else { $('dlMain').href = '#scarica'; $('dlLab').textContent = telefono ? 'Scarica sul computer' : 'Scarica Memoria'; $('dlNote').textContent = telefono ? 'Memoria per il telefono è in preparazione: per ora si installa sul computer.' : sis === 'mac' ? '' : `Per ${sis === 'win' ? 'Windows' : 'Linux'} il file arriverà in una prossima versione: per ora Memoria è pronta per il Mac.`; }
+    $('dlMenu').innerHTML = TIPI.map(t => file[t.k] ? `<a href="${file[t.k].href}">${t.t} <small>${mb(file[t.k].size)}</small></a>` : `<span>${t.t} <small>in arrivo</small></span>`).join('') + (owner ? `<a href="${base}">Tutte le versioni <small>→</small></a>` : '');
+  }
+  const m = $('dlMenu'), mo = $('dlMore');
+  const chiudi = () => { m.hidden = true; mo.setAttribute('aria-expanded', 'false'); };
+  mo.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; mo.setAttribute('aria-expanded', String(!m.hidden)); if (!m.hidden) { const a = m.querySelector('a'); if (a) a.focus(); } };
+  document.addEventListener('click', e => { if (!m.contains(e.target)) chiudi(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !m.hidden) { chiudi(); mo.focus(); } });
+  mostra(null);
+  if (!owner) { $('dlNote').textContent = 'Anteprima: aggiungi ?owner=… all\'indirizzo per vedere i file.'; return; }
+  fetch(`https://api.github.com/repos/${owner}/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } })
+    .then(r => r.ok ? r.json() : Promise.reject(r.status))
+    .then(mostra)
+    .catch(() => { $('dlMain').href = base + '/latest'; $('dlNote').textContent = 'Non riesco a leggere l\'elenco dei file: il pulsante apre la pagina dell\'ultima versione.'; });
+})();
+</script>
+</body>
+</html>
