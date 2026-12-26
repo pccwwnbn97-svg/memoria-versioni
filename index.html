@@ -135,7 +135,7 @@ footer .logo{font-size:20px;color:var(--ink)}
             <button type="button" id="dlMore" aria-haspopup="true" aria-expanded="false" aria-label="Altri sistemi"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             <div class="menu" id="dlMenu" hidden></div>
           </div>
-          <a class="ghost" href="#telefono">📱 Sul telefono <span>in arrivo</span></a>
+          <a class="ghost" href="#telefono">📱 Sul telefono <span id="telSt">in arrivo</span></a>
         </div>
         <p class="note" id="dlNote" aria-live="polite">Cerco l'ultima versione…</p>
         <div class="cards3">
@@ -192,7 +192,7 @@ footer .logo{font-size:20px;color:var(--ink)}
 <section id="telefono">
   <div class="wrap">
     <h2>Sul <em>telefono</em>.</h2>
-    <p class="intro">La versione per telefono è in preparazione. Intanto, dal computer, «Porta sul telefono» salva il piano in un file da portare con te: quando l'app per telefono sarà pronta, lo apri lì e unisci i due piani senza perdere niente.</p>
+    <p class="intro" id="telIntro">La versione per telefono è in preparazione. Intanto, dal computer, «Porta sul telefono» salva il piano in un file da portare con te: quando l'app per telefono sarà pronta, lo apri lì e unisci i due piani senza perdere niente.</p>
     <div class="os">
       <div><h3>Android</h3><div id="osAnd"></div><p id="andNota">Il pulsante si attiva da solo quando l'app per Android sarà pronta.</p></div>
       <div><h3>iPhone e iPad</h3><span class="b">In preparazione <small>serve l'App Store</small></span><p>Per l'iPhone l'app deve passare dall'App Store di Apple: arriverà più avanti.</p></div>
@@ -264,7 +264,11 @@ footer .logo{font-size:20px;color:var(--ink)}
     $('osWin').innerHTML = btn('win', 'Windows');
     $('osLin').innerHTML = btn('lin-app', 'Linux');
     $('osAnd').innerHTML = btn('and', 'Android');
-    if (file.and) $('andNota').textContent = 'Scarica il file .apk sul telefono e aprilo; Android chiede di consentire l\'installazione da questa fonte.';
+    if (file.and) {
+      $('andNota').textContent = 'Apri questa pagina sul telefono, scarica il file .apk e aprilo: Android chiede di consentire l\'installazione da questa fonte (si fa una volta). Gli aggiornamenti per Android, per ora, si scaricano da qui.';
+      $('telSt').textContent = 'Android';
+      $('telIntro').textContent = 'Su Android Memoria c\'è già: il planner, le flashcard, le sessioni e gli impegni funzionano anche senza computer; l\'IA e le cartelle dei file restano sul computer. Per avere il tuo corso e i tuoi esami: sul computer apri Piano › Promemoria › «Porta sul telefono», scarica il file e aprilo nell\'app del telefono con «Unisci un file».';
+    }
     if (ver) { $('verIntro').textContent = `Versione ${ver}. Una volta installata, Memoria si aggiorna da sola all'apertura.`; $('novita').textContent = 'Versione ' + ver; }
     // pulsante principale: il file giusto per questo computer
     const scelto = telefono ? (file.and ? 'and' : null) : sis === 'mac' ? 'mac-' + chip : sis === 'win' ? 'win' : 'lin-app';
