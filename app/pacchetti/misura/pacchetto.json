@@ -1,0 +1,6 @@
+{
+  "nome": "Su misura",
+  "descrizione": "Pacchetto generato dall'IA a partire dal tuo corso di studi o dalla tua professione: aree, concetti chiave e schede interattive.",
+  "prima": ["pacchetto.js"],
+  "dopo": ["misura.js"]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Memoria",
+  "short_name": "Memoria",
+  "description": "Studio, ripasso e planner degli esami.",
+  "lang": "it",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#3a2a80",
+  "icons": [
+    { "src": "icona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icona-app.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

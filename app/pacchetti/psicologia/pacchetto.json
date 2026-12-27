@@ -1,0 +1,6 @@
+{
+  "nome": "Psicologia",
+  "descrizione": "Connettoma della mente in 3D (paura, ricompensa, stress, memoria, attenzione, umore, sonno), tavole dei meccanismi psicologici e dei neurotrasmettitori, meccanismi psicologici con esperimenti interattivi, biologia e psicologia dello sviluppo con la barra dell'età.",
+  "prima": ["pacchetto.js", "../neuro/atlas3d.js", "../neuro/atlas3d-cells.js", "../neuro/atlas.js", "../neuro/imaging.js", "../neuro/atlas3d-data.js", "../neuro/atlas3d-conn.js", "../neuro/mectav.js", "../neuro/psicotav.js", "../neuro/mec-presets.js"],
+  "dopo": []
+}

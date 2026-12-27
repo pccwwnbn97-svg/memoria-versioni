@@ -1,0 +1,6 @@
+{
+  "nome": "Fisica (prova)",
+  "descrizione": "Quattro tavole-simulazione: pendolo smorzato, circuito RC, doppia fenditura di Young, effetto fotoelettrico.",
+  "prima": ["pacchetto.js", "tavole.js"],
+  "dopo": []
+}

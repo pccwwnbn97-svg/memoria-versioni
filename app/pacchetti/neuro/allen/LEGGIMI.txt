@@ -1,0 +1,19 @@
+Immagini dell'Allen Institute for Brain Science (Allen Brain Map, https://brain-map.org)
+
+Contenuto dell'Allen Institute, NON coperto dalla licenza MIT del resto del progetto.
+Si usa alle condizioni dell'Allen Institute (https://alleninstitute.org/terms-of-use/):
+solo per scopi non commerciali e con la citazione sulla stessa pagina in cui compare
+l'immagine (https://alleninstitute.org/citation-policy/). Chi riusa il progetto per scopi
+commerciali deve togliere questa cartella o chiedere il permesso all'Allen Institute.
+
+Provenienza (scaricate dall'API pubblica api.brain-map.org; ritagliate, ridimensionate,
+riordinate in griglie; le mappe ADC, FA e FA a colori sono calcolate da noi dai dati grezzi):
+- mri_t1_*.jpg, mri_t2_*.jpg: Allen Human Brain Atlas, risonanza del donatore H372.0006
+  (file T1.nii.gz id 157724115, T2.nii.gz id 157724117). Hawrylycz et al., Nature 2012.
+- dti_*.jpg: stesso donatore, DTI.zip id 4199 (b0 + 64 direzioni, b = 1000 s/mm2).
+- gbm_*.jpg: Ivy Glioblastoma Atlas Project, risonanze cliniche (pazienti W1, W4, W6, W20,
+  W27, W31, W42). Puchalski et al., Science 2018.
+- conn_*.jpg: Allen Mouse Brain Connectivity Atlas, esperimento 126862385 (iniezione di AAV-EGFP
+  nella corteccia visiva primaria, topo C57BL/6J; tomografia seriale a due fotoni).
+  Oh et al., Nature 2014; Ragan et al., Nat Methods 2012.
+Image credit: Allen Institute.

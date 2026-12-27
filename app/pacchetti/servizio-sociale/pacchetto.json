@@ -1,0 +1,6 @@
+{
+  "nome": "Servizio sociale",
+  "descrizione": "Mappa della rete dei servizi, percorso dalla segnalazione al progetto, genogramma ed ecomappa da disegnare (solo con casi inventati). Ogni norma rimanda a Normattiva.",
+  "prima": ["pacchetto.js"],
+  "dopo": ["contenuti.js", "disegno.js"]
+}

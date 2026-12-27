@@ -1,0 +1,6 @@
+{
+  "nome": "Professioni sanitarie",
+  "descrizione": "Per infermieristica, fisioterapia, ostetricia, tecniche sanitarie e le altre lauree delle professioni sanitarie: atlante di tutti gli apparati del corpo, organizzato come un manuale di anatomia e ognuno a cinque livelli (anatomia, istologia, funzione, sviluppo, clinica), più un sesto livello preparato dall'IA per la propria professione; molecole e farmaci; i concetti chiave della professione.",
+  "prima": ["pacchetto.js", "../neuro/corpo.js", "../neuro/atlas.js"],
+  "dopo": ["../misura/misura.js"]
+}

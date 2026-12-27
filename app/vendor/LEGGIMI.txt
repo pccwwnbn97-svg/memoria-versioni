@@ -1,0 +1,19 @@
+Librerie del lettore di file (PDF, Word, PowerPoint) e della chat, incluse nella repo
+perché il lettore funzioni anche senza internet. Se mancano, l'app le prende da cdnjs.
+
+File                     Libreria         Versione   Licenza                    Fonte
+pdf.min.js               pdf.js           3.11.174   Apache-2.0                 cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/
+pdf.worker.min.js        pdf.js           3.11.174   Apache-2.0                 cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/
+mammoth.browser.min.js   mammoth          1.6.0      BSD-2-Clause               cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/
+jszip.min.js             JSZip            3.10.1     MIT o GPL-3.0 (a scelta)   cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/
+purify.min.js            DOMPurify        3.5.0      Apache-2.0 o MPL-2.0       cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.0/
+marked.min.js            marked           12.0.2     MIT                        cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/
+
+Ogni file è identico a quello di cdnjs (impronta SHA-512 controllata con l'API di cdnjs).
+Impronte SHA-512 (base64):
+jszip.min.js  sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==
+mammoth.browser.min.js  sha512-sG5Q7boJL+ft/weuz6Mmi9XBD+bEzE9AI2FMP4YMFxp3FpTFUQSQQm5K5cSgJCyed6bWs3W8f8h0lp36lHXhQA==
+marked.min.js  sha512-xeUh+KxNyTufZOje++oQHstlMQ8/rpyzPuM+gjMFYK3z5ILJGE7l2NvYL+XfliKURMpBIKKp1XoPN/qswlSMFA==
+pdf.min.js  sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==
+pdf.worker.min.js  sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==
+purify.min.js  sha512-Z/YCHtdW4tN5E+7OHfnWROZQFSTZZTNyjTAkIpC0Vl/mR7C0brfaMExngNGoBaxyLzAuOsBYQAtwlHsirj8GIw==

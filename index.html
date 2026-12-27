@@ -195,7 +195,7 @@ footer .logo{font-size:20px;color:var(--ink)}
     <p class="intro" id="telIntro">La versione per telefono è in preparazione. Intanto, dal computer, «Porta sul telefono» salva il piano in un file da portare con te: quando l'app per telefono sarà pronta, lo apri lì e unisci i due piani senza perdere niente.</p>
     <div class="os">
       <div><h3>Android</h3><div id="osAnd"></div><p id="andNota">Il pulsante si attiva da solo quando l'app per Android sarà pronta.</p></div>
-      <div><h3>iPhone e iPad</h3><span class="b">In preparazione <small>serve l'App Store</small></span><p>Per l'iPhone l'app deve passare dall'App Store di Apple: arriverà più avanti.</p></div>
+      <div><h3>iPhone e iPad</h3><a class="b" href="app/" id="iosLink">Apri Memoria in Safari <small>gratis</small></a><p>Apri il link con Safari, poi Condividi › «Aggiungi alla schermata Home». Dopo la prima apertura funziona anche senza internet e si aggiorna da sola. I dati restano nel telefono: tieni il file di «Porta sul telefono», perché togliendo l'icona si cancellano. Niente promemoria a orario: Safari non li permette.</p></div>
       <div><h3>Promemoria</h3><span class="b">Con l'app del telefono <small>fino a 60</small></span><p>L'app del telefono ti ricorderà le sessioni dei prossimi giorni, con gli stessi testi del computer.</p></div>
     </div>
   </div>
@@ -243,6 +243,7 @@ footer .logo{font-size:20px;color:var(--ink)}
   // quale computer: Mac con chip Apple o Intel (dalla scheda grafica, se il browser la dice), Windows, Linux, telefono
   const ua = navigator.userAgent, pl = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
   const telefono = /Android|iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(pl) && navigator.maxTouchPoints > 1);
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (/Mac/.test(pl) && navigator.maxTouchPoints > 1);
   let sis = /Win/i.test(pl) ? 'win' : /Linux|X11/i.test(pl) && !/Android/i.test(ua) ? 'lin' : 'mac';
   let chip = 'arm64';
   try { const gl = document.createElement('canvas').getContext('webgl'), ex = gl && gl.getExtension('WEBGL_debug_renderer_info'); const r = ex ? gl.getParameter(ex.UNMASKED_RENDERER_WEBGL) : ''; if (/Intel/i.test(r) && sis === 'mac') chip = 'x64'; } catch (e) {}
@@ -273,7 +274,8 @@ footer .logo{font-size:20px;color:var(--ink)}
     // pulsante principale: il file giusto per questo computer
     const scelto = telefono ? (file.and ? 'and' : null) : sis === 'mac' ? 'mac-' + chip : sis === 'win' ? 'win' : 'lin-app';
     const f = scelto && file[scelto];
-    if (f) { $('dlMain').href = f.href; $('dlLab').textContent = telefono ? 'Scarica per Android' : sis === 'mac' ? 'Scarica per macOS' : sis === 'win' ? 'Scarica per Windows' : 'Scarica per Linux'; $('dlNote').textContent = `Versione ${ver} · ${f.t} · ${mb(f.size)}`; }
+    if (ios) { $('dlMain').href = 'app/'; $('dlLab').textContent = 'Apri su iPhone'; $('dlNote').textContent = 'Poi in Safari: Condividi › «Aggiungi alla schermata Home».'; }
+    else if (f) { $('dlMain').href = f.href; $('dlLab').textContent = telefono ? 'Scarica per Android' : sis === 'mac' ? 'Scarica per macOS' : sis === 'win' ? 'Scarica per Windows' : 'Scarica per Linux'; $('dlNote').textContent = `Versione ${ver} · ${f.t} · ${mb(f.size)}`; }
     else { $('dlMain').href = '#scarica'; $('dlLab').textContent = telefono ? 'Scarica sul computer' : 'Scarica Memoria'; $('dlNote').textContent = telefono ? 'Memoria per il telefono è in preparazione: per ora si installa sul computer.' : sis === 'mac' ? '' : `Per ${sis === 'win' ? 'Windows' : 'Linux'} il file arriverà in una prossima versione: per ora Memoria è pronta per il Mac.`; }
     $('dlMenu').innerHTML = TIPI.map(t => file[t.k] ? `<a href="${file[t.k].href}">${t.t} <small>${mb(file[t.k].size)}</small></a>` : `<span>${t.t} <small>in arrivo</small></span>`).join('') + (owner ? `<a href="${base}">Tutte le versioni <small>→</small></a>` : '');
   }

@@ -1,0 +1,6 @@
+{
+  "nome": "Giurisprudenza",
+  "descrizione": "Mappa dell'ordinamento (fonti, organi, corti) e percorsi a passi: processo civile, processo penale, formazione di una legge. Ogni norma rimanda a Normattiva.",
+  "prima": ["pacchetto.js"],
+  "dopo": ["contenuti.js"]
+}

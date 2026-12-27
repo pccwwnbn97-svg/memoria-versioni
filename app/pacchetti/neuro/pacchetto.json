@@ -1,0 +1,24 @@
+{
+  "nome": "Neuroscienze",
+  "descrizione": "Atlante del sistema nervoso in 2D e 3D con il Connettoma della mente, tavole dei meccanismi (anche psicologici), schemi animati, molecole e farmaci, bioinformatica, biologia e psicologia dello sviluppo.",
+  "prima": [
+    "pacchetto.js",
+    "atlas3d.js",
+    "atlas3d-cells.js",
+    "corpo.js",
+    "atlas.js",
+    "imaging.js",
+    "evoluzione.js",
+    "atlas3d-data.js",
+    "atlas3d-conn.js",
+    "mectav.js",
+    "psicotav.js",
+    "mec-presets.js"
+  ],
+  "dopo": [
+    "bio-data.js",
+    "bio.js",
+    "biosint-data.js",
+    "biosint.js"
+  ]
+}

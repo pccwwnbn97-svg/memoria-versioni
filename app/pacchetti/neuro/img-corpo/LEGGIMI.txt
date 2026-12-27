@@ -1,0 +1,36 @@
+Figure realistiche dell'atlante «Apparati del corpo» (corpo.js).
+
+Tutte da OpenStax, «Anatomy & Physiology» (OpenStax / Rice University, https://openstax.org),
+scaricate da Wikimedia Commons in versione ridotta (900 px di larghezza). Sono rilasciate con licenza
+Creative Commons Attribution (CC BY 3.0 o 4.0, indicata per ogni file): si possono ridistribuire
+citando la fonte, come fa la didascalia sotto ogni figura nell'app.
+
+organ_systems_i.jpg                             https://commons.wikimedia.org/wiki/File:Organ_Systems_I.jpg                              CC BY 3.0
+organ_systems_ii.jpg                            https://commons.wikimedia.org/wiki/File:Organ_Systems_II.jpg                             CC BY 3.0
+701_axial_skeleton-01.jpg                       https://commons.wikimedia.org/wiki/File:701_Axial_Skeleton-01.jpg                        CC BY 3.0
+1105_anterior_and_posterior_views_of_muscles.jpg https://commons.wikimedia.org/wiki/File:1105_Anterior_and_Posterior_Views_of_Muscles.jpg CC BY 4.0
+1201_overview_of_nervous_system.jpg             https://commons.wikimedia.org/wiki/File:1201_Overview_of_Nervous_System.jpg              CC BY 4.0
+1801_the_endocrine_system.jpg                   https://commons.wikimedia.org/wiki/File:1801_The_Endocrine_System.jpg                    CC BY 3.0
+1901_composition_of_blood.jpg                   https://commons.wikimedia.org/wiki/File:1901_Composition_of_Blood.jpg                    CC BY 3.0
+2201_anatomy_of_the_lymphatic_system.jpg        https://commons.wikimedia.org/wiki/File:2201_Anatomy_of_the_Lymphatic_System.jpg         CC BY 3.0
+2301_major_respiratory_organs.jpg               https://commons.wikimedia.org/wiki/File:2301_Major_Respiratory_Organs.jpg                CC BY 3.0
+2401_components_of_the_digestive_system.jpg     https://commons.wikimedia.org/wiki/File:2401_Components_of_the_Digestive_System.jpg      CC BY 3.0
+501_structure_of_the_skin.jpg                   https://commons.wikimedia.org/wiki/File:501_Structure_of_the_skin.jpg                    CC BY 3.0
+703_parts_of_skull-01.jpg                       https://commons.wikimedia.org/wiki/File:703_Parts_of_Skull-01.jpg                        CC BY 3.0
+901_skull_sutures.jpg                           https://commons.wikimedia.org/wiki/File:901_Skull_Sutures.jpg                            CC BY 3.0
+902_intervertebral_disk-02.jpg                  https://commons.wikimedia.org/wiki/File:902_Intervertebral_Disk-02.jpg                   CC BY 3.0
+801_appendicular_skeleton.jpg                   https://commons.wikimedia.org/wiki/File:801_Appendicular_Skeleton.jpg                    CC BY 4.0
+802_pectoral_girdle.jpg                         https://commons.wikimedia.org/wiki/File:802_Pectoral_Girdle.jpg                          CC BY 3.0
+2101_blood_flow_through_the_heart.jpg           https://commons.wikimedia.org/wiki/File:2101_Blood_Flow_Through_the_Heart.jpg            CC BY 3.0
+2102_comparison_of_artery_and_vein.jpg          https://commons.wikimedia.org/wiki/File:2102_Comparison_of_Artery_and_Vein.jpg           CC BY 3.0
+1106_front_and_side_views_of_the_muscles_of_facial_expressions.jpg https://commons.wikimedia.org/wiki/File:1106_Front_and_Side_Views_of_the_Muscles_of_Facial_Expressions.jpg CC BY 4.0
+1110_muscle_of_the_anterior_neck.jpg             https://commons.wikimedia.org/wiki/File:1110_Muscle_of_the_Anterior_Neck.jpg                     CC BY 4.0
+1112_muscles_of_the_abdomen.jpg                  https://commons.wikimedia.org/wiki/File:1112_Muscles_of_the_Abdomen.jpg                          CC BY 4.0
+1117_muscles_of_the_neck_and_back.jpg            https://commons.wikimedia.org/wiki/File:1117_Muscles_of_the_Neck_and_Back.jpg                    CC BY 4.0
+1118_muscles_that_position_the_pectoral_girdle.jpg https://commons.wikimedia.org/wiki/File:1118_Muscles_that_Position_the_Pectoral_Girdle.jpg       CC BY 4.0
+1119_muscles_that_move_the_humerus.jpg           https://commons.wikimedia.org/wiki/File:1119_Muscles_that_Move_the_Humerus.jpg                   CC BY 4.0
+1120_muscles_that_move_the_forearm.jpg           https://commons.wikimedia.org/wiki/File:1120_Muscles_that_Move_the_Forearm.jpg                   CC BY 4.0
+1122_gluteal_muscles_that_move_the_femur.jpg     https://commons.wikimedia.org/wiki/File:1122_Gluteal_Muscles_that_Move_the_Femur.jpg             CC BY 4.0
+1123_muscles_of_the_leg_that_move_the_foot_and_toes.jpg https://commons.wikimedia.org/wiki/File:1123_Muscles_of_the_Leg_that_Move_the_Foot_and_Toes.jpg  CC BY 4.0
+2120_major_systemic_artery.jpg                   https://commons.wikimedia.org/wiki/File:2120_Major_Systemic_Artery.jpg                           CC BY 3.0
+2131_major_systematic_veins.jpg                  https://commons.wikimedia.org/wiki/File:2131_Major_Systematic_Veins.jpg                          CC BY 3.0
