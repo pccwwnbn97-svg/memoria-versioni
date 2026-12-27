@@ -1619,3 +1619,18 @@ html.in-prova #chatFab,html.in-prova #chatPanel,html.in-prova .toast,html.in-pro
 .occfig{display:grid;gap:.4rem;white-space:normal}.occst{white-space:normal;line-height:0}.occc,.occr span{line-height:1.2}.occfig .occwrap{max-height:55vh}.occfig .occst img{max-height:45vh}.occfig.big .occst{width:200%;max-width:none}.occfig.big .occst img{max-height:none;width:100%}
 html.occ-rit #viewer .pg{cursor:crosshair;outline:2px dashed #ff6996}
 .occbar{margin-top:.8rem;display:grid;gap:.5rem}.occbar label.btn{display:inline-flex;align-items:center;margin:0;color:var(--ink);font-size:15px;cursor:pointer}.occbar label.btn:focus-within{outline:2px solid #ff6996;outline-offset:2px}.ankiprev{display:grid;gap:.4rem}.ankil{max-height:16rem;overflow:auto}
+
+/* ripasso misto (web/mistoui.js) */
+#mxBox{display:grid;gap:.7rem}
+.mxf{border:0;padding:0;margin:0;display:grid;gap:.4rem}.mxf legend{padding:0;margin-bottom:.3rem;font-weight:600}
+#mxBox .mxr{display:inline-flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:.5rem;width:auto;margin:0 1.2rem 0 0;color:var(--ink);font-size:15px;white-space:nowrap}
+#mxBox .mxr input[type=checkbox],#mxBox .mxr input[type=radio]{width:20px;height:20px;min-height:0;flex:0 0 auto;margin:0;padding:0}
+#mxBox .mxopt{white-space:normal;width:100%;margin:0}
+#mxBox .mxw{display:inline-flex;flex-direction:row;align-items:center;gap:.5rem;margin:0}#mxBox .mxw input{width:9rem;min-height:0;padding:0}
+.mxes{list-style:none;padding:0;margin:0;display:grid;gap:.5rem}.mxes li{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem}
+.mxw{display:inline-flex;align-items:center;gap:.4rem;margin:0}.mxw output{min-width:3em}
+.mxprop,.mxav{border-left:4px solid var(--eo);padding:.6rem .8rem;background:var(--soft);border-radius:8px}
+.mxq{display:grid;gap:.6rem}.mxtesto{font-size:1.1rem;margin:0;white-space:pre-wrap}.mxmat{margin:0}
+.mxopt{display:flex;padding:.45rem .6rem;border:1px solid var(--line);border-radius:8px;margin:0}
+.mxok{color:#2a9d5c}.mxno{color:var(--eo)}.mxv{flex-wrap:wrap}.mxfine{margin:0;padding-left:1.2em}
+#mxBox .mxes li>.mxr{min-width:min(100%,19rem)}

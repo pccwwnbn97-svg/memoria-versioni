@@ -256,12 +256,15 @@ function daTavola(b) {
 new MutationObserver(() => { const o = $('mOut'); if (!o) return; const s = o.querySelector('svg.tavsvg'); if (s && !o.querySelector('[data-occtav]')) s.closest('.tavwrap') && s.closest('.tavwrap').insertAdjacentHTML('afterend', `<button type="button" class="btn sm" data-occtav="${H(s.getAttribute('aria-label') || '')}">${H(T('Flashcard da questa tavola'))}</button>`); }).observe(document.body, { childList: true, subtree: true });
 
 /* ---------- pagina delle flashcard: immagine, Anki ---------- */
+// sull'iPhone e sull'iPad Safari rende grigi i file con estensioni che non conosce (.apkg): lì si accetta ogni file
+const iOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function barra() {
   const add = $('fcAdd'); if (!add || $('occBar')) return;
   add.closest('.card').insertAdjacentHTML('beforeend', `<div id="occBar" class="occbar">
     <div class="row"><label class="btn">${H(T('Flashcard con immagine'))} <input type="file" accept="image/*" data-occfile="1" hidden></label>
-      <label class="btn">${H(T('Importa da Anki'))} <input type="file" accept=".txt,.tsv,.csv,text/plain" data-ankifile="1" hidden></label>
-      <button type="button" class="btn" data-ankiesp="1">${H(T('Esporta per Anki'))}</button></div>
+      <label class="btn">${H(T('Importa da Anki'))} <input type="file"${iOS() ? '' : ' accept=".apkg,.colpkg,.txt,.tsv,.csv,text/plain"'} data-ankifile="1" hidden></label>
+      <button type="button" class="btn" data-ankiapkg="1">${H(T('Esporta il mazzo per Anki (.apkg)'))}</button>
+      <button type="button" class="btn" data-ankiesp="1">${H(T('Esporta come testo'))}</button></div>
     <div id="ankiPrev"></div><p id="ankiMsg" class="small" role="status"></p></div>`);
 }
 let imp = null;
@@ -272,10 +275,12 @@ function anteprima() {
   el.innerHTML = `<div class="card ankiprev"><b>${H(T('Anteprima'))}</b>
     <p class="small">${H(T('# carte nuove'))
       .replace('#', nuove.length)}${dop ? ' · ' + H(T('# doppioni saltati')).replace('#', dop) : ''}${imp.scartate ? ' · ' + H(T('# righe senza fronte o retro')).replace('#', imp.scartate) : ''}</p>
+    ${imp.apkg ? `<p class="small">${[imp.occ.length ? H(T('# immagini coperte')).replace('#', imp.occ.length) : '', imp.nImg ? H(T('# carte con immagine')).replace('#', imp.nImg) : '', imp.nRip ? H(T('# carte già ripassate: tengono le date di Anki')).replace('#', imp.nRip) : ''].filter(Boolean).join(' · ')}</p>
+      ${imp.avvisi.includes('forme') ? `<p class="small mut">${H(T('Alcune immagini coperte di Anki usano forme che Memoria non legge: restano fuori.'))}</p>` : ''}` : ''}
     <label class="small">${H(T('Esame'))} <select data-ankiex="1">${Object.keys(Ex).map(k => `<option value="${H(k)}"${k === imp.ex ? ' selected' : ''}>${H(Ex[k].n || k)}</option>`).join('')}</select></label>
     <ol class="small ankil">${imp.carte.slice(0, 30).map(c => `<li${c.doppione ? ' class="mut"' : ''}><b>${H(c.q)}</b> → ${H(c.a)}${c.doppione ? ' · ' + H(T('doppione')) : ''}</li>`).join('')}</ol>
     ${imp.carte.length > 30 ? `<p class="small mut">${H(T('… e altre #.')).replace('#', imp.carte.length - 30)}</p>` : ''}
-    <div class="row"><button type="button" class="btn" data-ankino="1">${H(T('Annulla'))}</button><button type="button" class="btn pri" data-ankisi="1"${nuove.length ? '' : ' disabled'}>${H(T('Importa # carte')).replace('#', nuove.length)}</button></div></div>`;
+    <div class="row"><button type="button" class="btn" data-ankino="1">${H(T('Annulla'))}</button><button type="button" class="btn pri" data-ankisi="1"${nuove.length || (imp.occ && imp.occ.length) ? '' : ' disabled'}>${H(T('Importa # carte')).replace('#', nuove.length + (imp.occ ? imp.occ.reduce((a, o) => a + o.carte.length, 0) : 0))}</button></div></div>`;
 }
 document.addEventListener('change', async e => {
   const t = e.target;
@@ -288,6 +293,7 @@ document.addEventListener('change', async e => {
   }
   if (t.dataset && t.dataset.ankifile && t.files && t.files[0]) {
     const f = t.files[0]; t.value = '';
+    if (/\.(apkg|colpkg)$/i.test(f.name)) { leggiApkg(f); return; }
     if (f.size > 20e6) { $('ankiMsg').textContent = T('File troppo grande.'); return; }
     const txt = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result || '')); r.onerror = () => ok(''); r.readAsText(f, 'utf-8'); });
     const r = ANKI.leggi(txt);
@@ -298,8 +304,10 @@ document.addEventListener('change', async e => {
   if (t.dataset && t.dataset.ankiex && imp) imp.ex = t.value;
 });
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-ankisi],[data-ankino],[data-ankiesp]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-ankisi],[data-ankino],[data-ankiesp],[data-ankiapkg]'); if (!b) return;
+  if (b.dataset.ankiapkg) { b.disabled = true; esportaApkg().catch(() => { $('ankiMsg').textContent = T('Esportazione non riuscita.'); }).finally(() => { b.disabled = false; }); return; }
   if (b.dataset.ankino) { imp = null; anteprima(); return; }
+  if (b.dataset.ankisi && imp && imp.apkg) { b.disabled = true; importaApkg().catch(() => { $('ankiMsg').textContent = T('Importazione non riuscita: il pacchetto non è leggibile.'); }); return; }
   if (b.dataset.ankisi && imp) {
     const L = imp.carte.filter(c => !c.doppione).map(c => ({ q: c.q, a: c.a, ex: imp.ex, u: null, tag: c.tag }));
     const k = PI.addCards(L); imp = null; anteprima();
@@ -314,6 +322,115 @@ document.addEventListener('click', e => {
     $('ankiMsg').textContent = T('# carte esportate per Anki.').replace('#', C.length) + (n ? ' ' + T('Le carte con immagine restano nell\'app.') : '');
   }
 });
+
+/* ---------- pacchetti di Anki (.apkg): mazzo intero con immagini e ripassi (logica in web/apkg.js) ---------- */
+const APKG = window.APKG;
+async function leggiApkg(f) {
+  const m = $('ankiMsg');
+  if (!APKG) { m.textContent = T('Importazione non riuscita: il pacchetto non è leggibile.'); return; }
+  if (f.size > 300e6) { m.textContent = T('File troppo grande.'); return; }
+  m.textContent = T('Lettura del mazzo…');
+  try {
+    const buf = f.arrayBuffer ? await f.arrayBuffer() : await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsArrayBuffer(f); });
+    const r = await APKG.leggi(new Uint8Array(buf));
+    const conImg = r.carte.filter(c => c.imgQ), senza = ANKI.doppioni(r.carte.filter(c => !c.imgQ), Object.values(PI.cardsAll()));
+    const carte = [...senza, ...conImg.map(c => Object.assign({}, c, { doppione: false }))];
+    imp = { apkg: true, carte, occ: r.occlusioni.filter(o => o.img && r.immagini[o.img]), immagini: r.immagini, avvisi: r.avvisi, scartate: 0,
+      nImg: carte.filter(c => !c.doppione && (c.imgQ || c.imgA)).length, nRip: carte.filter(c => !c.doppione && c.due).length + r.occlusioni.reduce((a, o) => a + o.carte.filter(x => x.due).length, 0),
+      ex: ($('fcEx') && $('fcEx').value) || Object.keys(E())[0] || '' };
+    m.textContent = carte.length || imp.occ.length ? '' : T('Nel mazzo non ci sono carte da importare.');
+    anteprima();
+  } catch (e) { imp = null; anteprima(); m.textContent = T('Importazione non riuscita: il pacchetto non è leggibile.'); }
+}
+// un'immagine del pacchetto diventa un'immagine di Memoria (intera sul computer, leggera nel piano)
+async function immagineDa(nome, dati, extra) {
+  const src = APKG.dataUrl(dati), foto = await carica(src);
+  const p = riduci(foto, PIENA, 0.85), l = riduci(foto, LEGGERA, 0.7);
+  const x = OCC.pulisci(Object.assign({ id: OCC.nuovoId(), alt: '', w: p.w, h: p.h, fonte: 'file', nome: String(nome).slice(0, 200), modo: 'una', rett: [], creata: PI.today(), ts: Date.now(), l: l.src }, extra ? extra(foto) : {}));
+  if (!x) return null;
+  piene[x.id] = p.src;
+  if (api()) { try { await api()('db/set', { path: 'immagini/' + x.id, data: { src: p.src } }); } catch (e) { /* resta la versione leggera */ } }
+  return x;
+}
+async function importaApkg() {
+  const I = imp, oggi = PI.today(), m = $('ankiMsg');
+  m.textContent = T('Importazione…');
+  const nuove = I.carte.filter(c => !c.doppione), immagini = {}, occ = [];
+  for (const n of new Set(nuove.flatMap(c => [c.imgQ, c.imgA]).filter(Boolean))) if (I.immagini[n]) immagini[n] = await immagineDa(n, I.immagini[n]);
+  for (const o of I.occ) {
+    let P = [];
+    const x = await immagineDa(o.img, I.immagini[o.img], foto => {
+      const rr = APKG.riquadri(o, foto.naturalWidth || foto.width, foto.naturalHeight || foto.height);
+      P = rr.rett.map(q => ({ n: q.n, q: OCC.pulisciRett({ x: q.x, y: q.y, w: q.w, h: q.h, r: (o.titolo ? o.titolo + ' · ' : '') + T('parte') + ' ' + q.n }) })).filter(p => p.q).slice(0, OCC.MAX_RETT);
+      return { alt: o.titolo || '', modo: rr.modo, rett: P.map(p => p.q) };
+    });
+    if (x && x.rett.length) occ.push({ x, n: P.map(p => p.n), o });
+  }
+  const L = nuove.map(c => ({ q: c.q, a: c.a, ex: I.ex, u: null, tag: c.tag }));
+  const chiavi = PI.addCards(L);
+  let tot = chiavi.length;
+  PI.applica(st => {
+    const log = [];
+    chiavi.forEach((k, i) => {
+      const c = nuove[i], d = st.cards[k]; if (!d) return;
+      Object.assign(d, APKG.campi(c, oggi));
+      const fq = c.imgQ && immagini[c.imgQ], fa = c.imgA && immagini[c.imgA];
+      if (fq || fa) d.fig = Object.assign({}, fq ? { q: fq.id } : {}, fa ? { a: fa.id } : {});
+      for (const x of c.log || []) log.push({ k, d: x.d, g: x.g, iv: x.iv });
+    });
+    const imgs = {}; for (const v of Object.values(immagini)) if (v) imgs[v.id] = v;
+    for (const { x, n, o } of occ) {
+      imgs[x.id] = x;
+      const r = OCC.sincronizza(st.cards, x, I.ex, '', oggi, domani()); st.cards = r.cards; tot += r.conti.nuove;
+      x.rett.forEach((q, i) => {
+        const k = OCC.chiave(x.id, q.id), s = o.carte.find(c => c.n === n[i]); if (!st.cards[k] || !s) return;
+        Object.assign(st.cards[k], APKG.campi(s, oggi), { at: oggi });
+        for (const y of s.log || []) log.push({ k, d: y.d, g: y.g, iv: y.iv });
+      });
+    }
+    st.occImg = Object.assign({}, st.occImg || {}, imgs);
+    if (log.length && window.RIPASSO) st.ripLog = window.RIPASSO.unisciLog(st.ripLog, log);
+  });
+  imp = null; anteprima();
+  m.textContent = T('# carte importate da Anki, con le date di ripasso.').replace('#', tot);
+}
+async function esportaApkg() {
+  const m = $('ankiMsg'), Ex = E(), C = PI.cardsAll(), occImg = PI.st.occImg || {};
+  m.textContent = T('Preparazione del mazzo…');
+  const L = APKG.daMemoria(C, PI.st.ripLog, ex => Ex[ex] ? (Ex[ex].n || Ex[ex].k || ex) : ''), immagini = {};
+  const file = async id => {
+    const im = occImg[id]; if (!im) return '';
+    const d = APKG.daDataUrl((await piena(id)) || im.l); if (!d) return '';
+    const n = 'memoria-' + id + (/png/.test(d.mime) ? '.png' : /webp/.test(d.mime) ? '.webp' : '.jpg');
+    immagini[n] = d.dati; return n;
+  };
+  for (const c of L) {
+    const o = C[c.k];
+    if (o.occ) {
+      const im = occImg[o.occ.img], R = im ? im.rett.filter(q => !q.proposto && q.r) : [], i = R.findIndex(q => q.id === o.occ.r), n = i >= 0 && await file(o.occ.img);
+      if (n) c.occ = { img: n, rett: R, i, modo: im.modo };
+    }
+    if (o.fig) { if (o.fig.q) c.imgQ = await file(o.fig.q); if (o.fig.a) c.imgA = await file(o.fig.a); }
+  }
+  const b = APKG.scrivi(L, immagini, PI.today(), { mazzo: 'Memoria' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/octet-stream' })); a.download = 'memoria-flashcard.apkg'; document.body.append(a); a.click(); a.remove();
+  m.textContent = T('# carte esportate per Anki, con immagini e date di ripasso.').replace('#', L.length);
+}
+// carta importata con un'immagine sul fronte o sul retro
+function figura(box, c, shown) {
+  const I = PI.st.occImg || {};
+  const fig = (id, testo) => {
+    const im = I[id]; if (!im) return;
+    const src = srcDi(im); if (!src && !api()) return;
+    const d = document.createElement('div'); d.className = 'occfig';
+    d.innerHTML = `<div class="occwrap"><div class="occst"><img data-occimg="${H(im.id)}" src="${H(src)}" alt="${H(im.alt || im.nome || testo || T('Immagine'))}"></div></div>`;
+    box.append(d);
+    if (!piene[im.id] && api()) piena(im.id).then(s => { const x = s && d.querySelector('img'); if (x) x.src = s; });
+  };
+  if (c.fig.q) fig(c.fig.q, c.q);
+  if (c.q && c.q !== '[immagine]') box.append(document.createTextNode(c.q));
+  if (shown && c.fig.a) fig(c.fig.a, c.a);
+}
 barra();
-window.OCCUI = { disegna, apri, modifica, ritaglia, ed: () => ed, anteprima: () => imp };
+window.OCCUI = { figura, disegna, apri, modifica, ritaglia, ed: () => ed, anteprima: () => imp };
 })();

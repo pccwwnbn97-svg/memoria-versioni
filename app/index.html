@@ -816,7 +816,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   </div>
 </header>
 <nav class="scroll" aria-label="Parti della sessione">
-  <a href="#sessione">Sessione guidata</a><a href="#flash">Flashcard</a><a href="#orale">Orale simulato</a><a href="#deboli">Punti deboli</a><a href="#libero">Studio libero</a><a href="#argomenti">Argomenti</a><a href="#prepara">Prepara le sessioni</a><a href="#metodo">Come è fatta una sessione</a><a href="#reel">Video-lezioni</a><a href="#piano">← Planner</a>
+  <a href="#sessione">Sessione guidata</a><a href="#flash">Flashcard</a><a href="#misto">Ripasso misto</a><a href="#orale">Orale simulato</a><a href="#deboli">Punti deboli</a><a href="#libero">Studio libero</a><a href="#argomenti">Argomenti</a><a href="#prepara">Prepara le sessioni</a><a href="#metodo">Come è fatta una sessione</a><a href="#reel">Video-lezioni</a><a href="#piano">← Planner</a>
 </nav>
 <main>
 <section class="band soft" id="sessione">
@@ -874,6 +874,14 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         </details>
       </div>
     </div>
+  </div>
+</section>
+
+<section class="band" id="misto" aria-labelledby="mxT">
+  <div class="wrap">
+    <h2 id="mxT">Ripasso misto</h2>
+    <p class="sub mut">Domande di argomenti e materie diverse, mescolate: flashcard, errori aperti e prove d'esame salvate degli argomenti già studiati. Funziona anche senza IA.</p>
+    <div class="card" id="mxBox"></div>
   </div>
 </section>
 
@@ -1022,7 +1030,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 </main>
 </div>
 
-<script src="cfu.js"></script><script src="lettura.js"></script><script src="errori.js"></script><script src="occlusione.js"></script><script src="anki.js"></script><script src="prove.js"></script><script src="fsrs.js"></script><script src="ripasso.js"></script><script src="padronanza.js"></script><script src="novita.js"></script><script src="festivita.js"></script><script src="moduli.js"></script><script src="argomenti.js"></script><script src="sessioni.js"></script><script src="promemoria.js"></script><script src="eventi.js"></script><script src="porta.js"></script><script src="motori.js"></script><script src="dati/atenei.js"></script><script src="dati/esempi.js"></script><script src="dati/chiusure.js"></script>
+<script src="cfu.js"></script><script src="lettura.js"></script><script src="errori.js"></script><script src="occlusione.js"></script><script src="misto.js"></script><script src="anki.js"></script><script src="apkg.js"></script><script src="prove.js"></script><script src="fsrs.js"></script><script src="ripasso.js"></script><script src="padronanza.js"></script><script src="novita.js"></script><script src="festivita.js"></script><script src="moduli.js"></script><script src="argomenti.js"></script><script src="sessioni.js"></script><script src="promemoria.js"></script><script src="eventi.js"></script><script src="porta.js"></script><script src="motori.js"></script><script src="dati/atenei.js"></script><script src="dati/esempi.js"></script><script src="dati/chiusure.js"></script>
 <script>
 /* Contesto del corso per i prompt dell'IA: corso di laurea e disciplina del profilo, mai una materia fissa. */
 window.NS_DISC_NOMI = { neuro: 'Neuroscienze', psicologia: 'Psicologia', sanitarie: 'Professioni sanitarie', fisica: 'Fisica', giurisprudenza: 'Giurisprudenza', 'servizio-sociale': 'Servizio sociale', architettura: 'Architettura', economia: 'Economia', formazione: 'Scienze della formazione', informatica: 'Informatica', ingegneria: 'Ingegneria', lettere: 'Lettere e storia', lingue: 'Lingue', 'scienze-politiche': 'Scienze politiche' };
@@ -2124,7 +2132,7 @@ function renderCards() {
   } else if (cur) {
     const c = CA[cur];
     const tg = document.createElement('span'); tg.className = 'tg'; tg.textContent = E[c.ex] ? E[c.ex].k + (cU(c) != null && E[c.ex].u[cU(c)] ? ' · ' + E[c.ex].u[cU(c)][0].split(':')[0] : '') : xName(c.ex); box.append(tg);
-    if (c.occ && window.OCCUI) window.OCCUI.disegna(box, c, shown, cur); else box.append(document.createTextNode(c.q));
+    if (c.occ && window.OCCUI) window.OCCUI.disegna(box, c, shown, cur); else if (c.fig && window.OCCUI) window.OCCUI.figura(box, c, shown); else box.append(document.createTextNode(c.q));
     if (shown) { const a = document.createElement('div'); a.className = 'a'; a.textContent = c.a; box.append(a);
       // carta nata leggendo un file: dal retro si torna a quella pagina
       if (c.src && c.src.path && window.GUIDA && window.GUIDA.desk && window.GUIDA.desk()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.dataset.fcsrc = JSON.stringify(c.src); b.textContent = 'Torna alla pagina' + (c.src.pag ? ' ' + c.src.pag : ''); box.append(b); } }
@@ -2571,7 +2579,7 @@ window.PIANO = {
 </script>
 <script src="tavole.js"></script><script src="mecdiag.js"></script>
 <!--pacchetto:prima-->
-<script src="organizza.js"></script><script src="consigli.js"></script><script src="impegni.js"></script><script src="scelte.js"></script><script src="storico.js"></script><script src="esamiedit.js"></script><script src="elenco.js"></script><script src="prepara.js"></script><script src="lab.js"></script><script src="tutor.js"></script><script src="guida.js"></script><script src="tutorui.js"></script><script src="leggi.js"></script><script src="archivio.js"></script><script src="padronanzaui.js"></script><script src="profilo.js"></script><script src="dati/momenti.js"></script><script src="momenti.js"></script><script src="notifiche.js"></script><script src="modi/dottorato.js"></script><script src="modi/scopri.js"></script><script src="modi/reel.js"></script><script src="modi/mente.js"></script><script src="struttura.js"></script><script src="esame.js"></script><script src="occlusioneui.js"></script><script src="proveui.js"></script><script src="completa.js"></script><script src="impostazioni.js"></script><script src="corsofile.js"></script><script src="versione.js"></script><script src="aggiorna-telefono.js"></script><script src="installa.js"></script>
+<script src="organizza.js"></script><script src="consigli.js"></script><script src="impegni.js"></script><script src="scelte.js"></script><script src="storico.js"></script><script src="esamiedit.js"></script><script src="elenco.js"></script><script src="prepara.js"></script><script src="lab.js"></script><script src="tutor.js"></script><script src="guida.js"></script><script src="tutorui.js"></script><script src="leggi.js"></script><script src="archivio.js"></script><script src="padronanzaui.js"></script><script src="profilo.js"></script><script src="dati/momenti.js"></script><script src="momenti.js"></script><script src="notifiche.js"></script><script src="modi/dottorato.js"></script><script src="modi/scopri.js"></script><script src="modi/reel.js"></script><script src="modi/mente.js"></script><script src="struttura.js"></script><script src="esame.js"></script><script src="occlusioneui.js"></script><script src="mistoui.js"></script><script src="proveui.js"></script><script src="completa.js"></script><script src="impostazioni.js"></script><script src="corsofile.js"></script><script src="versione.js"></script><script src="aggiorna-telefono.js"></script><script src="installa.js"></script>
 <script src="modi/segnali.js"></script>
 <!--pacchetto:dopo-->
 <script src="onboarding.js"></script>

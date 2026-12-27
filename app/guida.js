@@ -551,10 +551,13 @@ const ACT = {
       const units = sim ? E[S.ex].u.map((_, i) => i) : weekUnits(S);
       const w = openWeak(S.ex).slice(0, 6).map(x => x[1].t);
       const ref = await groundText(S.ex, units.slice(0, 6), w.join(' '));
-      const r = await ask(ctxText(S.ex, units, w.length ? `Punti deboli aperti dello studente: ${w.join('; ')}\n` : '') + refBlock(ref) + `\nScrivi ${n} domande ${sim ? 'd\'esame nel formato reale dell\'esame' : 'brevi e miste, una per argomento quando possibile'}, in italiano, mescolando gli argomenti${w.length ? ' e includendo almeno 2 domande sui punti deboli' : ''}. Per ognuna indica i punti chiave attesi. Rispondi solo con JSON: {"domande": [{"q": "…", "punti": ["…"]}]}`);
+      const r = await ask(ctxText(S.ex, units, w.length ? `Punti deboli aperti dello studente: ${w.join('; ')}\n` : '') + refBlock(ref) + `\nScrivi ${n} domande ${sim ? 'd\'esame nel formato reale dell\'esame' : 'brevi e miste, una per argomento quando possibile'}, in italiano, mescolando gli argomenti${w.length ? ' e includendo almeno 2 domande sui punti deboli' : ''}. Per ognuna indica i punti chiave attesi e il numero dell'argomento a cui appartiene (da questo elenco: ${units.map((u, i) => `${i + 1}. ${E[S.ex].u[u][0]}`).join('; ')}). Rispondi solo con JSON: {"domande": [{"q": "…", "punti": ["…"], "arg": 1}]}`);
       const d = Array.isArray(r.domande) ? r.domande.filter(x => x && x.q).slice(0, n) : [];
       if (!d.length) throw { code: 'invalid_json' };
-      S.quiz = d.map(x => ({ q: String(x.q), p: arr(x.punti) })); delete S.fb.quiz;
+      // ogni domanda con il codice del suo argomento: anche il quiz misto conta per la padronanza
+      const elenco = units.map(k => ({ uid: E[S.ex].u[k][2], titolo: E[S.ex].u[k][0] }));
+      const uidDi = x => window.MISTO ? window.MISTO.uidDomanda(x, elenco) : '';
+      S.quiz = d.map(x => ({ q: String(x.q), p: arr(x.punti), uid: uidDi(x) || '' })); delete S.fb.quiz;
       for (let i = 0; i < 10; i++) delete S.t['z' + i];
       persist(); reStep(id);
     });
@@ -570,10 +573,10 @@ const ACT = {
       // risposte sotto il 6 nell'archivio degli errori, da sole, con un avviso e «Togli»; prove per la padronanza (sessione su un argomento)
       const da = b.dataset.m === 'sim' || id === 'sim' ? 'simulazione' : 'quiz', uT = S.tipo === 'u' && E[S.ex] && E[S.ex].u[S.u] ? E[S.ex].u[S.u][2] : '';
       if (window.ERRORI && PI.addErrori) {
-        const nuovi = PI.addErrori(window.ERRORI.daQuiz(S.quiz, as, r.r, { ex: S.ex, uid: uT, da }));
+        const nuovi = PI.addErrori(window.ERRORI.daQuiz(S.quiz, as, r.r, { ex: S.ex, uid: uT, da }).map(v => v.uid ? v : Object.assign(v, { uid: (S.quiz.find(q => q.q === v.domanda) || {}).uid || '' })));
         if (nuovi.length && window.ARCHIVIO) { const m = $('gm-' + id) || document.querySelector('[data-msg="' + id + '"]'); window.ARCHIVIO.avvisa(nuovi, m); }
       }
-      if (uT && PI.addProva) r.r.forEach(x => { const p = Number(x && x.punti); if (isFinite(p)) PI.addProva({ uid: uT, ex: S.ex, da, ok: p / 10 }); });
+      if (PI.addProva) r.r.forEach((x, i) => { const p = Number(x && x.punti), u = uT || (S.quiz[i] && S.quiz[i].uid); if (u && isFinite(p)) PI.addProva({ uid: u, ex: S.ex, da, ok: p / 10 }); });
     });
   },
   gapsrc: (b, S, id) => {

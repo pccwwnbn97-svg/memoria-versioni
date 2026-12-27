@@ -1,5 +1,5 @@
 /* Anki, formato testo (File › Esporta › «Note in testo semplice» e File › Importa): fronte, retro, etichette.
-   Solo logica (test/anki.test.js). Il formato .apkg non c'è: vedi MIGLIORIE.md.
+   Solo logica (test/anki.test.js). Il mazzo completo .apkg è in web/apkg.js.
    Un file importato è testo da mostrare, mai codice: HTML e script si tolgono, le entità si traducono. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
