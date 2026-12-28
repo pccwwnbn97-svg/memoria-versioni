@@ -5,7 +5,8 @@
    - .ics: esporta gli impegni; importa senza doppioni (stesso UID, oppure stesso titolo, giorno e ora). Gli impegni
      importati non cambiano il piano finché non scegli tu l'effetto. */
 (function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.EVENTI = f(); })(typeof self !== 'undefined' ? self : this, function () {
-  const TIPI = { lezione: 'Lezione o laboratorio', lavoro: 'Lavoro', visita: 'Visita o appuntamento', viaggio: 'Viaggio', altro: 'Altro' };
+  // «scadenza»: tappe e scadenze di progetti, dottorato e tesi (PLAN-6): stesso calendario di studio e impegni
+  const TIPI = { lezione: 'Lezione o laboratorio', lavoro: 'Lavoro', visita: 'Visita o appuntamento', viaggio: 'Viaggio', scadenza: 'Scadenza', scrittura: 'Scrittura della tesi', altro: 'Altro' };
   const EFFETTI = {
     nostudio: ['Non studio', 'Quel giorno il piano non mette sessioni.'],
     meno: ['Studio meno', 'Quel giorno il piano toglie i minuti che indichi.'],
@@ -28,6 +29,9 @@
       if (O.test(e.ora || '')) o.ora = e.ora;
       if (o.rip !== 'no') o.fino = D.test(e.fino || '') && e.fino >= e.d ? (e.fino <= add(e.d, 731) ? e.fino : add(e.d, 731)) : add(e.d, 182);
       if (o.effetto === 'meno') o.meno = Math.max(10, Math.min(600, Math.round((+e.meno || 60) / 5) * 5));
+      // scadenze: fatta o no, il lavoro a cui appartengono (codice di web/lavori.js) e la categoria (congresso, relazione…)
+      if (o.tipo === 'scrittura' && /^(pj|pc|ts|cn)-[a-z0-9]{4,16}$/.test(e.lav || '')) o.lav = e.lav;
+      if (o.tipo === 'scadenza') { o.fatto = !!e.fatto; if (/^(pj|pc|ts|cn)-[a-z0-9]{4,16}$/.test(e.lav || '')) o.lav = e.lav; if (/^[a-z]{2,12}$/.test(e.cat || '')) o.cat = e.cat; if (/^(regola|mano|bando)$/.test(e.fonte || '')) o.fonte = e.fonte; if (+e.mod > 0) o.mod = +e.mod; }
       return o;
     });
   }

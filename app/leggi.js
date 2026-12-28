@@ -103,6 +103,8 @@ function dipingi() {
     const r = LT.ritrova(root.textContent, n.a); if (!r) continue;
     segna(root, r.i, r.j, 'hl-' + n.colore + (n.tipo === 'nota' ? ' hl-nota' : ''), id, tit);
   }
+  // le parole già salvate in «Le mie parole»: un segno leggero, dopo le note (dentro un'evidenziazione non si segna)
+  if (window.PAROLEUI) for (const root of b.querySelectorAll('.pg .tl, .vsl, .vhost, .vtxt')) window.PAROLEUI.segnaIn(root, segna);
 }
 // file riaperto, magari cambiato: le note si rimettono al loro posto o restano «da ricollegare»
 function ricollega() {
@@ -120,7 +122,7 @@ function barra() {
   if (bar) return bar;
   bar = document.createElement('div'); bar.id = 'lnBar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', T('Azioni sul testo selezionato')); bar.hidden = true;
   bar.innerHTML = `<span class="lnev">${COL.map(([c, n]) => `<button type="button" class="hlb hl-${c}" data-ev="${c}" title="${T('Evidenzia')}: ${T(n)}" aria-label="${T('Evidenzia')}: ${T(n)}">${T(n)}</button>`).join('')}</span>
-    <button type="button" data-la="nota">${T('Nota')}</button><button type="button" data-la="carta">${T('Flashcard')}</button><button type="button" data-la="spiega">${T('Spiegamelo')}</button><button type="button" data-la="dubbio">${T('Non l\'ho capito')}</button>`;
+    <button type="button" data-la="nota">${T('Nota')}</button><button type="button" data-la="carta">${T('Flashcard')}</button><button type="button" data-la="spiega">${T('Spiegamelo')}</button><button type="button" data-la="parola">${T('Non la conosco')}</button><button type="button" data-la="dubbio">${T('Non l\'ho capito')}</button>`;
   document.body.appendChild(bar);
   bar.addEventListener('mousedown', e => e.preventDefault());   // la selezione resta
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !sel) return; azione(b.dataset.ev ? 'evid' : b.dataset.la, b.dataset.ev); });
@@ -144,6 +146,9 @@ function azione(a, colore) {
   if (a === 'nota') return pop('nota', { base: baseNota, frase, p });
   if (a === 'carta') return pop('carta', { base: baseNota, frase, p });
   if (a === 'dubbio') return pop('dubbio', { base: baseNota, frase, p });
+  // «Le mie parole» (web/paroleui.js): la parola con la frase intera in cui compare, il file e la pagina
+  if (a === 'parola' && window.PAROLEUI) { const T0 = s.testo, i0 = Math.max(T0.lastIndexOf('.', s.i - 1), T0.lastIndexOf('\n', s.i - 1)) + 1, j1 = T0.slice(s.j).search(/[.!?\n]/), j0 = j1 < 0 ? T0.length : s.j + j1 + 1;
+    window.PAROLEUI.apri({ p: frase.slice(0, 80), frase: { t: LT.piano(T0.slice(i0, j0)).slice(0, 500), path, nome: base(path), pag: s.pag || 0 }, ex: p.ex, uid: p.uid }); return; }
   if (a === 'spiega') {
     if (conIA()) v.chat(T('Spiegami questo passaggio') + ': «' + frase.slice(0, 600) + '»', frase.slice(0, 200));
     else msg(T('Senza IA: rileggi le righe prima e dopo, poi cerca la frase nelle slide o nelle sbobine. Puoi segnarla con «Non l\'ho capito».'));
@@ -217,7 +222,7 @@ function montaColonna() {
       <input id="lnQ" type="search" placeholder="${T('Cerca nelle note')}" aria-label="${T('Cerca nelle note')}"></div>
       <p id="lnMsg" class="small" role="status"></p><p id="lnScan" class="small mut" hidden>${T('Questo PDF non ha testo (forse è una scansione): trascina sulla pagina per fare un riquadro, oppure usa «Nota su questa pagina».')}</p>
       <ol id="lnList"></ol>
-      <div class="row"><button type="button" class="btn sm" data-ln="esporta">${T('Esporta in un file di testo')}</button><button type="button" class="btn sm" data-occrit="1" aria-pressed="false">${T('Ritaglia per una flashcard')}</button></div>
+      <div class="row"><button type="button" class="btn sm" data-ln="esporta">${T('Esporta in un file di testo')}</button><button type="button" class="btn sm" data-ln="voce">${T('Leggi a voce')}</button><button type="button" class="btn sm" data-occrit="1" aria-pressed="false">${T('Ritaglia per una flashcard')}</button></div>
       <label class="small">${T('Domande durante la lettura')} <select id="lnDom"><option value="spente">${T('Spente')}</option><option value="5">${T('Ogni 5 pagine')}</option><option value="capitolo">${T('A fine capitolo')}</option></select></label>
       <div id="lnAV"></div></aside>`);
     el.addEventListener('click', colClick);
@@ -254,6 +259,8 @@ function colClick(e) {
   if (b.dataset.ln === 'col') { colAperta = !colAperta; montaColonna(); return; }
   if (b.dataset.ln === 'domanda') { domanda(); return; }
   if (b.dataset.ln === 'esporta') { esporta(); return; }
+  // lettura a voce della pagina in vista, con la parola letta evidenziata (web/facile.js)
+  if (b.dataset.ln === 'voce' && window.FACILE) { const bd = v.body(), n = (v.doc() && v.doc().page) || 0, root = (n && bd.querySelector(`.pg[data-n="${n}"] .tl`)) || bd.querySelector('.pg .tl, .vsl, .vhost, .vtxt'); const r = window.FACILE.voce(root); if (r === 'manca') msg(T('La lettura a voce non è disponibile su questo dispositivo.')); b.textContent = r === 'parte' ? T('Ferma la lettura') : T('Leggi a voce'); return; }
   if (b.dataset.vai) { const n = LET().note[b.dataset.vai]; if (n) vai(Object.assign({ __id: b.dataset.vai }, n)); return; }
   if (b.dataset.del && b.closest('#lnCol')) { delete LET().note[b.dataset.del]; salva(); dipingi(); colonna(); return; }
   if (b.dataset.pgnota) { const n = +b.dataset.pgnota; pop('riquadro', { base: { path: v.path(), nome: base(v.path()), pag: n, box: { x: 0, y: 0, w: 1, h: 1 } }, p: proposta(v.path()) }); return; }

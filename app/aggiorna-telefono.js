@@ -1,5 +1,5 @@
 /* App del telefono allineata a quella del computer: stesso numero di versione (web/versione.js, scritto da
-   mobile/copia-web.js) e, quando esce una versione nuova, un avviso con «Aggiorna» che scarica il file per Android.
+   mobile/copia-web.js) e, quando esce una versione nuova, l'icona degli aggiornamenti (web/aggiorna.js) scarica il file per Android.
    Android non permette di installare da soli fuori dal Play Store: il file si apre e si conferma. Grazie alla firma
    fissa si installa sopra quella vecchia e i dati restano. Sul computer (c'è NS.api) non fa niente.
    Controlla al massimo una volta ogni 12 ore. */
@@ -8,17 +8,8 @@
   const piuNuova = (a, b) => { const x = String(a).replace(/^v/, '').split('.').map(Number), y = String(b).replace(/^v/, '').split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
   const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   const K = 'memoria.aggiornaTelefono';
-  function mostra(ver, url) {
-    if (document.getElementById('aggTel')) return;
-    const d = document.createElement('div');
-    d.id = 'aggTel'; d.setAttribute('role', 'status');
-    d.innerHTML = '<span></span> <a class="btn pri" rel="noopener"></a> <button class="btn" type="button"></button>';
-    d.querySelector('span').textContent = 'È uscita la versione ' + ver + ' di Memoria, la stessa del computer.';
-    const a = d.querySelector('a'); a.href = url; a.textContent = 'Aggiorna';
-    const b = d.querySelector('button'); b.textContent = 'Più tardi';
-    b.onclick = () => { d.remove(); if (LS) LS.setItem(K, JSON.stringify({ at: Date.now(), ver: '' })); };
-    document.body.prepend(d);
-  }
+  // niente riquadro: la versione nuova passa all'icona degli aggiornamenti (web/aggiorna.js), in alto sul telefono
+  function mostra(ver, url) { window.dispatchEvent(new CustomEvent('memoria-aggiornamento', { detail: { ver, url } })); }
   async function controlla(forza) {
     if (!app || !app.versione || !app.owner || (window.NS && window.NS.api)) return null;
     const v = document.getElementById('telVer'); if (v) v.textContent = 'Versione dell\'app: ' + app.versione;

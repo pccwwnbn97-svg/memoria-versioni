@@ -34,7 +34,7 @@ const leggi = box => {
 function riga(x) {
   const e = x.e;
   return `<li draggable="true" data-eu="${H(e.uid)}" data-ed="${H(x.d)}"><span><b>${H(e.titolo)}</b> <span class="small mut">${H(PI.shortD(x.d))}${e.ora ? ' ' + H(e.ora) : ''} · ${H(EV.TIPI[e.tipo])} · ${H(EV.EFFETTI[e.effetto][0])}${e.effetto === 'meno' ? ' (' + e.meno + ' min)' : ''}${e.rip !== 'no' ? ' · si ripete' : ''}</span></span>
-    <span class="row"><button type="button" class="lnk" data-ev="mod">Modifica</button><label class="small">Sposta a <input type="date" data-ev-sposta="1" value="${H(x.d)}" aria-label="Sposta ${H(e.titolo)} a un altro giorno"></label><button type="button" class="lnk" data-ev="tog">Togli</button></span></li>`;
+    <span class="row">${e.tipo === 'scadenza' ? `<button type="button" class="lnk" data-ev="fatta" aria-pressed="${!!e.fatto}">${e.fatto ? '✓ Fatta' : 'Segna fatta'}</button>` : ''}<button type="button" class="lnk" data-ev="mod">Modifica</button><label class="small">Sposta a <input type="date" data-ev-sposta="1" value="${H(x.d)}" aria-label="Sposta ${H(e.titolo)} a un altro giorno"></label><button type="button" class="lnk" data-ev="tog">Togli</button></span></li>`;
 }
 function render() {
   const box = $('evCfg'); if (!box) return;
@@ -56,8 +56,9 @@ function render() {
     <div class="row"><button type="button" class="btn" data-ev="esporta">Esporta (.ics)</button><label class="btn">Importa (.ics) <input type="file" accept=".ics,text/calendar" data-ev-imp="1" hidden></label></div>`;
 }
 // cambia gli impegni: se cambia il piano, prima l'anteprima
-function cambia(f, testo, und) {
-  const prova = st => { st.eventi = EV.pulisci(f(JSON.parse(JSON.stringify(st.eventi)))); };
+// «extra»: un cambio in più nello stesso passo (per le scadenze tolte: la data, perché il telefono non le rimetta)
+function cambia(f, testo, und, extra) {
+  const prova = st => { st.eventi = EV.pulisci(f(JSON.parse(JSON.stringify(st.eventi)))); if (extra) extra(st); };
   let r = null; try { r = PI.anteprima(prova); } catch (e) { r = null; }
   const tocca = r && JSON.stringify(r.prima.sess) !== JSON.stringify(r.dopo.sess);
   const fai = () => { PI.applica(prova); annulla = und ? { testo, f: und } : null; modifica = null; render(); };
@@ -75,12 +76,15 @@ document.addEventListener('click', e => {
     const o = leggi(box), msg = $('evMsg');
     if (!o.titolo.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(o.d)) { msg.textContent = 'Scrivi un titolo e scegli il giorno.'; return; }
     const id = modifica && modifica.uid;
-    cambia(L => id ? L.map(x => x.uid === id ? Object.assign({ uid: id }, o) : x) : [...L, Object.assign({ uid: EV.nuovoUid() }, o)], (id ? 'Impegno modificato: ' : 'Impegno aggiunto: ') + o.titolo.trim(), () => prima);
+    // modificando una scadenza restano «fatta», il progetto e la categoria
+    cambia(L => id ? L.map(x => x.uid === id ? Object.assign({ uid: id, fatto: x.fatto, lav: x.lav, cat: x.cat, fonte: x.fonte, mod: Date.now() }, o) : x) : [...L, Object.assign({ uid: EV.nuovoUid(), mod: Date.now() }, o)], (id ? 'Impegno modificato: ' : 'Impegno aggiunto: ') + o.titolo.trim(), () => prima);
   }
   else if (k === 'chiudi') { modifica = null; render(); }
   else if (k === 'mod' && ev) { modifica = ev; render(); }
-  else if (k === 'tog' && ev) cambia(L => L.filter(x => x.uid !== uid), 'Impegno tolto: ' + ev.titolo, () => prima);
-  else if (k === 'annulla' && annulla) { const und = annulla.f(); annulla = null; PI.applica(st => { st.eventi = EV.pulisci(und); }); render(); }
+  else if (k === 'fatta' && ev) cambia(L => L.map(x => x.uid === uid ? Object.assign({}, x, { fatto: !x.fatto, mod: Date.now() }) : x), (ev.fatto ? 'Da fare: ' : 'Fatta: ') + ev.titolo, () => prima);
+  else if (k === 'tog' && ev) cambia(L => L.filter(x => x.uid !== uid), 'Impegno tolto: ' + ev.titolo, () => prima, ev.tipo === 'scadenza' ? st => { st.tolti = Object.assign({}, st.tolti, { [uid]: Date.now() }); } : null);
+  // annullare rimette le scadenze con una data più nuova di quella in cui erano state tolte
+  else if (k === 'annulla' && annulla) { const und = annulla.f(), ora = Date.now(); annulla = null; PI.applica(st => { st.eventi = EV.pulisci(und.map(x => x.tipo === 'scadenza' && st.tolti && st.tolti[x.uid] ? Object.assign({}, x, { mod: ora }) : x)); }); render(); }
   else if (k === 'esporta') {
     const blob = new Blob([EV.ics(PI.st.eventi)], { type: 'text/calendar' }), a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'impegni.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);

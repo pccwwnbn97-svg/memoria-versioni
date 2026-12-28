@@ -516,7 +516,7 @@ $('aRun').onclick = run;
 async function save(name, data, type) {
   const L = window.LAB, dl = L && L.dl;
   if (dl && dl.save) { try { await dl.save({ filename: name, data, mimeType: type }); $('aErr').textContent = 'File scaricato.'; return; } catch (e) { console.warn(e); } }
-  $('aErr').textContent = 'Il download funziona aprendo l\'app su claude.ai.';
+  $('aErr').textContent = 'Il download non è disponibile in questa vista.';
 }
 $('aSvgDl').onclick = () => { if (lastChart) save('grafico.svg', '<?xml version="1.0" encoding="UTF-8"?>\n' + lastChart(true), 'image/svg+xml'); };
 $('aCsvDl').onclick = () => { if (lastCsv) save('risultati.csv', '\ufeff' + lastCsv, 'text/csv'); };

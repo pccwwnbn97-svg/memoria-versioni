@@ -121,7 +121,9 @@ const sample = () => L.sample && L.sample();
 function ctxText(ex, units, extra) {
   const e = E[ex];
   return `Sei un tutor per uno studente di ${window.nsCorso()} (Italia).\nEsame: ${e.n}. Formato d'esame: ${e.fmt}\n` +
-    (units.length ? `Argomento: ${units.map(u => e.u[u][0]).join('; ')}\nFonti del corso: ${units.map(u => e.u[u][1]).join('; ')}\n` : '') + (extra || '');
+    (units.length ? `Argomento: ${units.map(u => e.u[u][0]).join('; ')}\nFonti del corso: ${units.map(u => e.u[u][1]).join('; ')}\n` : '') + (extra || '') +
+    // PLAN-11, punto 5: «più passaggi ed esempi» scelto dalla persona; all'IA non arriva mai da dove parte
+    (((PI.st.daDove || {})[e.padre || ex] || {}).passi ? 'Spiega con più passaggi intermedi ed esempi concreti; non togliere argomenti e non abbassare il livello richiesto.\n' : '');
 }
 const pasCache = {};
 async function ground(ex, units, q2) {
@@ -207,7 +209,7 @@ function blankBody(kind, S, f) {
   const T = target(kind, S);
   const lead = kind === 'blank1' && T.pre ? `Prima di studiare, scrivi tutto quello che sai già su <b>${H(T.label)}</b>. Anche poco va bene: serve a preparare la mente.`
     : kind === 'blankr' ? `Senza guardare nulla, scrivi tutto quello che sai su ${T.weak && T.weak.length ? 'questi punti deboli:' : '<b>' + H(T.label) + '</b>.'}${T.weak && T.weak.length ? li(T.weak) : ''}`
-    : `Chiudi tutto. Per 5 minuti scrivi (o detta) tutto quello che ricordi di <b>${H(T.label)}</b>: concetti, meccanismi, esempi, nomi. Poi Claude lo confronta con il materiale del corso.`;
+    : `Chiudi tutto. Per 5 minuti scrivi (o detta) tutto quello che ricordi di <b>${H(T.label)}</b>: concetti, meccanismi, esempi, nomi. Poi l'IA lo confronta con il materiale del corso.`;
   return `<p>${lead}</p>${ta(S, f, 'Scrivi qui, senza guardare…', 170)}
     <div class="row">${tmrB(kind === 'blank1' || kind === 'blankr' ? 300 : 600)}${mic(f)}<button type="button" class="btn pri" data-act="cmp" data-k="${kind}" data-f="${f}">Confronta con il materiale</button></div>${fbBlank(S.fb[f])}`;
 }
@@ -251,7 +253,7 @@ function body(id, S) {
     }
     case 'mkcards': {
       const pr = S.props;
-      return `<p>Claude propone carte in inglese partendo da quello che <b>non</b> ricordavi oggi (pagina bianca, spiegazioni, domande). Modificale, togli quelle inutili e aggiungi le altre.</p>
+      return `<p>L'IA propone carte in inglese partendo da quello che <b>non</b> ricordavi oggi (pagina bianca, spiegazioni, domande). Modificale, togli quelle inutili e aggiungi le altre.</p>
         <div class="row"><button type="button" class="btn pri" data-act="props">Proponi le flashcard</button></div>
         ${pr.length ? `<ul class="gcards">${pr.map((c, i) => `<li class="${c.on ? '' : 'off'}"><input type="checkbox" data-pon="${i}" ${c.on ? 'checked' : ''} aria-label="Includi"><div><input data-pq="${i}" value="${H(c.q)}" aria-label="Domanda"><textarea data-pa="${i}" aria-label="Risposta">${H(c.a)}</textarea></div></li>`).join('')}</ul>
         <div class="row"><button type="button" class="btn pri" data-act="addprops">Aggiungi le carte selezionate</button></div>` : ''}
@@ -298,7 +300,7 @@ function panoBody(S) {
 }
 function lessonBody(S) {
   const r = S.fb.lesson, ut = unitT(S.ex, S.u);
-  return `<p>Claude ti spiega <b>${H(ut)}</b> passo per passo, partendo dalle basi e usando i materiali del corso quando ci sono. Leggi con calma; dopo ogni parte rispondi alla domanda di controllo (puoi guardare la risposta).</p>
+  return `<p>L'IA ti spiega <b>${H(ut)}</b> passo per passo, partendo dalle basi e usando i materiali del corso quando ci sono. Leggi con calma; dopo ogni parte rispondi alla domanda di controllo (puoi guardare la risposta).</p>
     <div class="row"><button type="button" class="btn${r ? '' : ' pri'}" data-act="lesson">${r ? 'Rispiega in un altro modo' : 'Spiegami l\'argomento'}</button></div>
     ${r ? `<div class="gfb">${r.intro ? `<p>${H(r.intro)}</p>` : ''}
       ${(Array.isArray(r.sezioni) ? r.sezioni : []).map((x, i) => `<section class="gless"><h4>${i + 1}. ${H(x && x.titolo)}</h4><p>${H(x && x.spiegazione)}</p>${x && x.esempio ? `<p class="small"><b>Esempio:</b> ${H(x.esempio)}</p>` : ''}${x && x.domanda ? `<details><summary class="small"><b>Controllo:</b> ${H(x.domanda)}</summary><p class="small mut">${H(x.risposta || '')}</p></details>` : ''}</section>`).join('')}
@@ -312,7 +314,7 @@ function cardsBody(S) {
   if (!rv.k || !list.some(x => x[0] === rv.k)) { rv.k = list[0][0]; rv.shown = false; }
   const c = list.find(x => x[0] === rv.k)[1], tag = E[c.ex] ? E[c.ex].k : (L.coName ? L.coName(c.ex) : '');
   return `<p class="small mut">${list.length} ${list.length === 1 ? 'carta' : 'carte'} da ripassare${S.n.rev ? ' · già fatte oggi: ' + S.n.rev : ''}</p>
-    <div class="fc"><span class="tg">${H(tag)}</span>${H(c.q)}${rv.shown ? `<div class="a">${H(c.a)}</div>` : ''}</div>
+    <div class="fc" data-ponte><span class="tg">${H(tag)}</span>${H(c.q)}${rv.shown ? `<div class="a">${H(c.a)}</div>` : ''}</div>
     <div class="row">${rv.shown ? '<button type="button" class="btn" data-act="rvno">Non la sapevo</button><button type="button" class="btn pri" data-act="rvyes">La sapevo</button>' : '<button type="button" class="btn pri" data-act="rvshow">Mostra la risposta</button>'}</div>`;
 }
 function closeBody(S) {
@@ -360,8 +362,8 @@ function goto(id) {
   const el = $('gs-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function run(btn, id, fn) {
-  if (!sample()) { msg(id, 'Le funzioni con Claude funzionano aprendo l\'app su claude.ai.'); return; }
-  btn.disabled = true; const old = btn.textContent; btn.textContent = 'Claude sta pensando…'; msg(id, '');
+  if (!sample()) { msg(id, 'Nessuna IA collegata: la colleghi da Impostazioni › IA. Ci sono strade gratuite: Gemini con un account Google, oppure Ollama sul tuo computer.'); return; }
+  btn.disabled = true; const old = btn.textContent; btn.textContent = 'L\'IA sta pensando…'; msg(id, '');
   Promise.resolve().then(fn).catch(e => { console.warn(e); msg(id, e && e.msg ? e.msg : e && e.code === 'invalid_json' ? 'Risposta non valida: riprova.' : 'Non è riuscito: riprova tra poco.'); })
     .finally(() => { btn.disabled = false; btn.textContent = old; });
 }
@@ -741,12 +743,12 @@ async function fsRender() {
   const foc = document.activeElement && document.activeElement.id === 'fsQ' ? document.activeElement.selectionStart : null;
   if (!desk || !desk.fs) {
     let st = 'unavailable'; try { st = desk && desk.install ? await desk.install.state() : 'unavailable'; } catch (e) {}
-    box.innerHTML = st === 'available' ? `<p>Per aprire i file del computer installa l'app dal Claude desktop: avrà una finestra sua e potrà leggere le tue cartelle.</p><div class="row"><button type="button" class="btn pri" data-fs="install">Installa come app</button></div>`
+    box.innerHTML = st === 'available' ? `<p>Per aprire i file del computer serve Memoria installata sul computer: ha una finestra sua e può leggere le tue cartelle.</p><div class="row"><button type="button" class="btn pri" data-fs="install">Installa come app</button></div>`
       : st === 'installed' ? `<p>L'app è già installata su questo computer: aprila per collegare le cartelle.</p><div class="row"><button type="button" class="btn pri" data-fs="openapp">Apri l'app</button></div>`
-      : `<p class="mut">Qui il browser non può aprire file del computer. Apri l'artifact nel Claude desktop e scegli «Installa come app»: nell'app installata questa sezione apre le tue cartelle.</p>`;
+      : `<p class="mut">Qui il browser non può aprire file del computer. Apri Memoria installata sul computer: lì questa sezione apre le tue cartelle.</p>`;
     return;
   }
-  if (!fsOk) { box.innerHTML = `<p>L'app è installata. Per sfogliare le cartelle degli esami serve l'accesso ai file: il Claude desktop ti chiede conferma una volta.</p><div class="row"><button type="button" class="btn pri" data-fs="grant">Collega le cartelle</button></div>`; return; }
+  if (!fsOk) { box.innerHTML = `<p>L'app è installata. Per sfogliare le cartelle degli esami serve l'accesso ai file: Memoria ti chiede conferma una volta.</p><div class="row"><button type="button" class="btn pri" data-fs="grant">Collega le cartelle</button></div>`; return; }
   const S = rec(), ex = fsEx || S.ex, pins = (cfg().pin[ex] || []).filter(Boolean);
   const crumbs = []; const r = rootDir(); let rel = cwd.startsWith(r) ? cwd.slice(r.length) : cwd;
   crumbs.push(`<button type="button" class="lnk" data-cd="${H(cwd.startsWith(r) ? r : '/')}">${H(cwd.startsWith(r) ? base(r) : '/')}</button>`);
@@ -782,7 +784,7 @@ async function fsClick(e) {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   try {
-    if (d.fs === 'install') { const r = await desk.install.request(); if (r === 'installed') fsMsg('Installazione avviata: poi apri l\'app dal Claude desktop.'); fsRender(); return; }
+    if (d.fs === 'install') { const r = await desk.install.request(); if (r === 'installed') fsMsg('Installazione avviata: poi apri Memoria.'); fsRender(); return; }
     if (d.fs === 'openapp') { if (desk.install.open) await desk.install.open(); return; }
     if (d.fs === 'grant') {
       const r = await desk.permissions.request(['full-access']);
@@ -863,7 +865,7 @@ function vwMount() {
   vw.id = 'viewer'; vw.hidden = true; vw.setAttribute('aria-label', 'Lettore file');
   vw.innerHTML = `<header><div class="vt"><b id="vwName"></b><span id="vwInfo" class="small mut"></span></div>
     <div class="vctl"><button type="button" class="x" data-vw="out" title="Rimpicciolisci" aria-label="Rimpicciolisci">−</button><button type="button" class="x" data-vw="in" title="Ingrandisci" aria-label="Ingrandisci">+</button>
-    <button type="button" class="btn sm" data-vw="wide" id="vwWide">Schermo intero</button><button type="button" class="btn sm" data-vw="ext">Apri con ${OS.app}</button><button type="button" class="btn sm pri" data-vw="chat">Chiedi a Claude</button>
+    <button type="button" class="btn sm" data-vw="wide" id="vwWide">Schermo intero</button><button type="button" class="btn sm" data-vw="ext">Apri con ${OS.app}</button><button type="button" class="btn sm pri" data-vw="chat">Chiedi all'IA</button>
     <button type="button" class="x" data-vw="close" aria-label="Chiudi il lettore" title="Chiudi (Esc)">×</button></div></header>
     <div id="vwBody" class="vbody" tabindex="0"></div>`;
   document.body.appendChild(vw);
@@ -1159,7 +1161,7 @@ async function chWrite(title, md) {
   if (fsOk && cwd && rec0.path && rec0.path.startsWith(cwd)) { fsOpen(cwd).then(fsRender); }
   return rec0;
 }
-function chSaveFile(q, answer) { chWrite(q.replace(/\s+/g, ' ').slice(0, 80) || 'Risposta di Claude', answer); }
+function chSaveFile(q, answer) { chWrite(q.replace(/\s+/g, ' ').slice(0, 80) || 'Risposta dell\'IA', answer); }
 function chSaveConv() {
   const c = chConv(); if (!c || !c.m.length) { chFlash('La conversazione è vuota.'); return; }
   chWrite('Chat · ' + (c.t || 'conversazione'), c.m.map(m => m.r === 'user' ? `## ❓ ${m.c.replace(/\n+/g, ' ')}` : m.c + (m.src && m.src.length ? '\n\nFonti: ' + m.src.map(x => `[${x.title || x.url}](${x.url})`).join(' · ') : '')).join('\n\n'));
@@ -1187,25 +1189,24 @@ function chSave() {
 }
 function chatMount() {
   const fab = document.createElement('button');
-  fab.type = 'button'; fab.id = 'chatFab'; fab.title = 'Chiedi a Claude'; fab.setAttribute('aria-label', 'Apri la chat con Claude'); fab.setAttribute('aria-expanded', 'false');
+  fab.type = 'button'; fab.id = 'chatFab'; fab.title = 'Chiedi all\'IA'; fab.setAttribute('aria-label', 'Apri la chat con l\'IA'); fab.setAttribute('aria-expanded', 'false');
   fab.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 6.5a1.5 1.5 0 1 0 0 .01zm5 0a1.5 1.5 0 1 0 0 .01zm5 0a1.5 1.5 0 1 0 0 .01z"/></svg>';
-  // nella barra in alto accanto al menu: non copre più il contenuto (calendario, tabelle) quando la finestra è piccola
-  const bar = document.querySelector('.mnw');
-  if (bar) { bar.insertBefore(fab, bar.firstChild); fab.classList.add('inbar'); } else document.body.appendChild(fab);
+  // pulsante in basso a destra, sempre visibile; la pagina lascia spazio sotto perché non copra altri pulsanti;
+  // durante le simulazioni d'esame è nascosto (html.in-prova, web/lab.css)
+  document.body.appendChild(fab);
   chatEl = document.createElement('section');
-  chatEl.id = 'chatPanel'; chatEl.hidden = true; chatEl.setAttribute('aria-label', 'Chat con Claude');
-  chatEl.innerHTML = `<header><b>Chiedi a Claude</b><span class="chuse" id="chUse"></span><span class="sp"></span>
+  chatEl.id = 'chatPanel'; chatEl.hidden = true; chatEl.setAttribute('aria-label', 'Chat con l\'IA');
+  chatEl.innerHTML = `<header><b>Chiedi all'IA</b><span class="chuse" id="chUse"></span><span class="sp"></span>
       <button type="button" class="btn sm" id="chFilesB" aria-expanded="false" title="File salvati dalla chat">File</button><button type="button" class="btn sm" id="chHist" aria-expanded="false">Cronologia</button><button type="button" class="btn sm" id="chNew">Nuova</button>
       <button type="button" class="x" id="chatX" aria-label="Chiudi la chat">×</button></header>
-    <div class="chctx" id="chCtx" hidden><span id="chCtxT"></span><button type="button" class="chip" id="chImg" aria-pressed="false" title="Manda a Claude l'immagine della pagina, utile per figure e schemi">📷 Pagina</button><button type="button" class="x" id="chCtxX" aria-label="Non usare il file" title="Usa o ignora il file aperto">×</button></div>
+    <div class="chctx" id="chCtx" hidden><span id="chCtxT"></span><button type="button" class="chip" id="chImg" aria-pressed="false" title="Manda all'IA l'immagine della pagina, utile per figure e schemi">📷 Pagina</button><button type="button" class="x" id="chCtxX" aria-label="Non usare il file" title="Usa o ignora il file aperto">×</button></div>
     <ul class="chhist" id="chList" hidden></ul>
     <div class="chhist" id="chFiles" hidden></div>
     <div class="chmsgs" id="chMsgs"></div>
     <div class="chsug" id="chSug" hidden></div>
     <div class="tubar" id="tuBar"></div>
-    <div class="chcomp"><textarea id="chQ" rows="1" placeholder="Chiedi qualsiasi cosa…" aria-label="Messaggio per Claude"></textarea>
-      <div class="chbar"><button type="button" class="chip" id="chPub" aria-pressed="false" title="Claude cerca articoli su PubMed e li cita">🔬 Articoli</button><button type="button" class="chip" id="chIdea" aria-pressed="false">💡 Idee</button><span class="sp"></span>
-      <a class="small" href="https://claude.ai/artifact/5aYeSQDUupydZhwrzwyEto" target="_blank" rel="noopener" title="La chat con ricerca web libera, in una finestra a parte">Web ↗</a>
+    <div class="chcomp"><textarea id="chQ" rows="1" placeholder="Chiedi qualsiasi cosa…" aria-label="Messaggio per l'IA"></textarea>
+      <div class="chbar"><button type="button" class="chip" id="chPub" aria-pressed="false" title="L'IA cerca articoli su PubMed e li cita">🔬 Articoli</button><button type="button" class="chip" id="chIdea" aria-pressed="false">💡 Idee</button><span class="sp"></span>
       <button type="button" class="chsend" id="chSend" aria-label="Invia" disabled>↑</button></div>
       <p class="small mut" id="chFoot" aria-live="polite"></p></div>`;
   document.body.appendChild(chatEl);
@@ -1250,8 +1251,8 @@ function chFlash(t) { const f = $('chFoot'); f.textContent = t; clearTimeout(chF
 const USEK = 'chat-uso-5h';
 const useLog = () => { try { const a = JSON.parse(localStorage.getItem(USEK) || '[]'); return Array.isArray(a) ? a.filter(t => Date.now() - t < 5 * 36e5) : []; } catch (e) { return []; } };
 const useAdd = () => { const a = useLog(); a.push(Date.now()); try { localStorage.setItem(USEK, JSON.stringify(a.slice(-500))); } catch (e) {} chUse(); };
-function chUse() { const el = $('chUse'); if (!el) return; const n = useLog().length; el.textContent = n + (n === 1 ? ' domanda' : ' domande') + ' · 5 h'; el.title = n + ' domande fatte a Claude da questa app nelle ultime 5 ore, su questo dispositivo. La percentuale del limite dell\'account la vedi su claude.ai › Impostazioni › Utilizzo.'; }
-const chFootTxt = () => !L.sample ? 'La chat funziona aprendo l\'app su claude.ai o nell\'app installata.' : 'Claude può sbagliare: verifica i punti importanti.';
+function chUse() { const el = $('chUse'); if (!el) return; const n = useLog().length; el.textContent = n + (n === 1 ? ' domanda' : ' domande') + ' · 5 h'; el.title = n + ' domande fatte all\'IA da questa app nelle ultime 5 ore, su questo dispositivo.'; }
+const chFootTxt = () => !L.sample ? 'Per la chat serve un\'IA collegata: la colleghi da Impostazioni › IA.' : 'L\'IA può sbagliare: verifica i punti importanti.';
 async function chatToggle(on) {
   const open = on == null ? chatEl.hidden : on;
   chUse();
@@ -1363,7 +1364,7 @@ async function pageBlob(n) {
   if (!pg) return null;
   return await new Promise(r => pg.toBlob(b => r(b), 'image/jpeg', 0.85));
 }
-const CHERR = { not_granted: 'Per usare la chat consenti a questa pagina di usare Claude.', sampling_disabled: 'Claude non è disponibile per questo account.', rate_limited: 'Hai fatto molte richieste: riprova tra poco.', session_expired: 'Accedi di nuovo a Claude e riprova.', refused: 'Claude non risponde a questa richiesta: prova a riformularla.', empty_completion: 'Nessuna risposta: prova a riformulare.', prompt_too_large: 'La conversazione è troppo lunga: inizia una nuova chat.', image_rejected: 'L\'immagine della pagina non è stata accettata: riprova senza 📷.', tools_unavailable: 'La ricerca articoli qui non è disponibile: spegni 🔬.' };
+const CHERR = { not_granted: 'Memoria non ha il permesso di usare l\'IA: controlla Impostazioni › IA.', sampling_disabled: 'L\'IA non è disponibile: controlla Impostazioni › IA.', rate_limited: 'Hai fatto molte richieste: riprova tra poco.', session_expired: 'Accedi di nuovo all\'IA da Impostazioni › IA e riprova.', refused: 'L\'IA non risponde a questa richiesta: prova a riformularla.', empty_completion: 'Nessuna risposta: prova a riformulare.', prompt_too_large: 'La conversazione è troppo lunga: inizia una nuova chat.', image_rejected: 'L\'immagine della pagina non è stata accettata: riprova senza 📷.', tools_unavailable: 'La ricerca articoli qui non è disponibile: spegni 🔬.' };
 function chSubmit() {
   if (chBusy) { if (chCtl) chCtl.abort(); return; }
   const q = $('chQ'), t = q.value.trim(); if (!t) return;
@@ -1417,7 +1418,7 @@ async function chSend(text, regen) {
   } catch (e) {
     msg.c = e && e.text && e.code !== 'refused' ? e.text : (e && e.code === 'refused' ? '' : msg.c);
     console.warn('chat', e && e.code, e && e.reason, e && e.message);
-    if (!(e && e.code === 'cancelled')) msg.err = e && e.code === 'rate_limited' ? (e.reason === 'usage_limit' ? 'Hai raggiunto il limite di utilizzo del tuo account Claude: la chat torna disponibile quando il limite si azzera (lo vedi su claude.ai, Impostazioni › Utilizzo).' : 'Troppe richieste ravvicinate: aspetta un minuto e premi Rigenera.') : (CHERR[e && e.code] || (window.claude && window.claude.local && e && e.message && e.message !== e.code ? e.message : 'Qualcosa non ha funzionato (' + String(e && e.code || 'errore') + '): riprova.'));
+    if (!(e && e.code === 'cancelled')) msg.err = e && e.code === 'rate_limited' ? (e.reason === 'usage_limit' ? 'Hai raggiunto il limite di utilizzo del tuo account dell\'IA: la chat torna disponibile quando il limite si azzera.' : 'Troppe richieste ravvicinate: aspetta un minuto e premi Rigenera.') : (CHERR[e && e.code] || (window.claude && window.claude.local && e && e.message && e.message !== e.code ? e.message : 'Qualcosa non ha funzionato (' + String(e && e.code || 'errore') + '): riprova.'));
     else if (!msg.c) msg.err = 'Interrotta.';
   } finally {
     if (src.length) msg.src = src.slice(0, 10);

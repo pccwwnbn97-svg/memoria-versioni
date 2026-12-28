@@ -103,26 +103,48 @@ function seguito(id, k) {
 }
 
 /* ---------- pagina «Storico» nel profilo ---------- */
-const F = { esame: '', esito: '', nascondi: false };
-function righe() {
-  return lista().filter(t => noto(t.id) && (!F.esame || t.id === F.esame) && (!F.esito || t.esito === F.esito) && !(F.nascondi && RESTA.has(t.esito)))
-    .sort((a, b) => a.d < b.d ? 1 : -1);
+/* Un elenco solo, per data: tentativi d'esame e sessioni guidate (punto 9 delle modifiche A).
+   Filtri: materia, tipo (tentativo / sessione guidata), periodo, esito (solo tentativi); «Nascondi i tentativi non superati». */
+const F = { esame: '', esito: '', nascondi: false, tipo: '', periodo: '' };
+const PERIODI = { '30': 'Ultimi 30 giorni', '90': 'Ultimi 3 mesi', '365': 'Ultimo anno' };
+// sessioni guidate con un risultato (richiamo iniziale e/o orale simulato), da web/guida.js
+function sessioni() {
+  const S = window.GUIDA && window.GUIDA.sessions ? window.GUIDA.sessions() : {};
+  return Object.entries(S || {}).map(([d, x]) => {
+    if (!x || !x.fb || !noto(x.ex)) return null;
+    const c = x.fb.bp1 && +x.fb.bp1.copertura, o = x.fb.oral && +x.fb.oral.voto;
+    const cop = c >= 0 && c <= 100 ? Math.round(c) : null, vo = o >= 18 && o <= 30 ? o : null;
+    if (cop == null && vo == null) return null;
+    return { tipo: 'sessione', id: x.ex, d: d.slice(0, 10), cop, vo };
+  }).filter(Boolean);
 }
+function righe() {
+  const da = F.periodo ? (() => { const x = new Date(PI.today() + 'T12:00:00'); x.setDate(x.getDate() - (+F.periodo)); return x.toISOString().slice(0, 10); })() : '';
+  const T = lista().map(t => Object.assign({ tipo: 'esame' }, t));
+  const X = F.esito ? [] : sessioni();
+  return T.concat(X).filter(t => noto(t.id) && (!F.esame || t.id === F.esame) && (!F.tipo || t.tipo === F.tipo) && (!da || (t.d && t.d >= da))
+      && (t.tipo !== 'esame' || ((!F.esito || t.esito === F.esito) && !(F.nascondi && RESTA.has(t.esito)))))
+    .sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+}
+const esitoDi = t => t.tipo === 'sessione' ? 'Sessione guidata' + (t.cop != null ? ' · richiamo ' + t.cop + '%' : '') : (ESITI[t.esito] || t.esito);
+const votoRiga = t => t.tipo === 'sessione' ? (t.vo != null ? String(t.vo) : '') : votoDi(t);
 function renderStorico() {
   const box = $('pfStorico'); if (!box) return;
   F.nascondi = !!PI.st.nascondiNonSup;
-  const R = righe(), ids = [...new Set(lista().map(t => t.id))].filter(noto);
+  const R = righe(), ids = [...new Set(lista().map(t => t.id).concat(sessioni().map(t => t.id)))].filter(noto);
   box.innerHTML = `<div class="row stobar">
-      <label class="small">Esame <select data-sto="esame"><option value="">Tutti</option>${ids.map(id => `<option value="${H(id)}"${F.esame === id ? ' selected' : ''}>${H(nome(id))}</option>`).join('')}</select></label>
+      <label class="small">Materia <select data-sto="esame"><option value="">Tutti</option>${ids.map(id => `<option value="${H(id)}"${F.esame === id ? ' selected' : ''}>${H(nome(id))}</option>`).join('')}</select></label>
+      <label class="small">Tipo <select data-sto="tipo"><option value="">Tutti</option><option value="esame"${F.tipo === 'esame' ? ' selected' : ''}>Tentativi d'esame</option><option value="sessione"${F.tipo === 'sessione' ? ' selected' : ''}>Sessioni guidate</option></select></label>
+      <label class="small">Periodo <select data-sto="periodo"><option value="">Sempre</option>${Object.entries(PERIODI).map(([k, v]) => `<option value="${k}"${F.periodo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="small">Esito <select data-sto="esito"><option value="">Tutti</option>${Object.entries(ESITI).map(([k, v]) => `<option value="${k}"${F.esito === k ? ' selected' : ''}>${H(v)}</option>`).join('')}</select></label>
       <label class="small"><input type="checkbox" data-sto="nascondi"${F.nascondi ? ' checked' : ''}> Nascondi i tentativi non superati</label>
       <button type="button" class="btn" data-sto-csv="1">Scarica per il foglio di calcolo</button><button type="button" class="btn" data-sto-print="1">Pagina da stampare</button></div>
-    ${R.length ? `<table class="stotab"><thead><tr><th>Data</th><th>Esame</th><th>Esito</th><th>Voto</th></tr></thead><tbody>${R.map(t => `<tr><td>${t.d ? H(PI.shortD(t.d)) : '<span class="mut">data non indicata</span>'}</td><td>${H(nome(t.id))}</td><td>${H(ESITI[t.esito] || t.esito)}</td><td>${H(votoDi(t))}</td></tr>`).join('')}</tbody></table>`
+    ${R.length ? `<table class="stotab"><thead><tr><th>Data</th><th>Materia</th><th>Esito</th><th>Voto</th></tr></thead><tbody>${R.map(t => `<tr class="sto-${t.tipo}"><td>${t.d ? H(PI.shortD(t.d)) : '<span class="mut">data non indicata</span>'}</td><td>${H(nome(t.id))}</td><td>${H(esitoDi(t))}</td><td>${H(votoRiga(t))}</td></tr>`).join('')}</tbody></table>`
       : `<p class="small mut">${lista().length ? 'Nessun tentativo con questi filtri.' : 'Qui trovi ogni appello a cui hai partecipato, con il suo esito. Dopo la data di un appello il planner ti chiede com\'è andata.'}</p>`}`;
 }
 const csv = () => {
   const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  return ['data;esame;esito;voto', ...righe().map(t => [t.d, nome(t.id), ESITI[t.esito] || t.esito, votoDi(t)].map(q).join(';'))].join('\n');
+  return ['data;esame;esito;voto', ...righe().map(t => [t.d, nome(t.id), esitoDi(t), votoRiga(t)].map(q).join(';'))].join('\n');
 };
 document.addEventListener('change', e => {
   const t = e.target; if (!t.dataset || !t.dataset.sto) return;
@@ -145,6 +167,13 @@ document.addEventListener('click', e => {
 });
 
 window.addEventListener('piano-update', () => { renderChiedi(); renderStorico(); });
+// tornando al Profilo dopo la pagina di un esame: di nuovo tutto l'elenco
+// e ogni volta che si apre la scheda Storico: le sessioni guidate nuove entrano nell'elenco
+window.addEventListener('hashchange', () => {
+  if (!/^#(profilo|pf-)/.test(location.hash)) return;
+  if (F.daEsame) { F.esame = ''; F.tipo = ''; F.daEsame = false; }
+  renderStorico();
+});
 chiudiSospeso();
 window.STORICO = { ESITI, daChiedere, registra, csv, righe, di, renderStorico, renderChiedi, chiudiSospeso, filtri: F };
 renderChiedi(); renderStorico();

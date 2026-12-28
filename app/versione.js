@@ -1,1 +1,1 @@
-window.MEMORIA_APP = {"versione":"1.0.13","web":true};
+window.MEMORIA_APP = {"versione":"1.0.14","web":true};

@@ -237,7 +237,7 @@ const desktop = {
       }
       return out;
     },
-    async manage() { window.alert('Notifiche: si attivano dalle impostazioni del browser.\nCartelle: si cambiano nelle Impostazioni (menu in alto a destra).'); }
+    async manage() { window.alert('Notifiche: si attivano dalle impostazioni del browser.\nCartelle: si cambiano in Impostazioni (menu a sinistra).'); }
   },
   notification: {
     async show(o) {
@@ -285,7 +285,7 @@ if (INFO.allowExec) {
 }
 
 else {
-  const off = 'Avviare le analisi è disattivato: attivalo nelle Impostazioni (menu in alto a destra), alla voce IA.';
+  const off = 'Avviare le analisi è disattivato: attivalo in Impostazioni › IA.';
   desktop.childProcess = {
     exec: async () => { throw Object.assign(new Error(off), { code: 'exec_disabled' }); },
     spawn() { const c = listeners(); c.stdout = listeners(); c.stderr = listeners(); c.kill = () => {}; setTimeout(() => c.emit('error', new Error(off)), 0); return c; }

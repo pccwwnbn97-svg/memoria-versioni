@@ -18,20 +18,21 @@ const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const date = (l, nome) => `<div class="esm-ap" data-aplist="${nome}">${(l || []).map(d => `<input type="date" value="${H(d)}" aria-label="Appello">`).join('')}<button type="button" class="btn nsob-mini" data-apadd="1">+ Appello</button></div>`;
 const campo = (t, html) => `<label class="esm-f"><span class="small mut">${t}</span>${html}</label>`;
 
+// stato, CFU, voto e data: stesso pezzo di tutte le pagine (web/statomoduli.js)
+const SM = window.STATOMOD;
 function rigaModulo(m, sup) {
-  const fatto = MO && MO.fatto(m);
-  return `<div class="esm-mod">
+  const st = SM.statoModulo(m);
+  return `<div class="esm-mod${st === 'sup' ? ' sup' : ''}">
     ${campo('Nome del modulo', `<input data-m="n" value="${H(m.n)}" aria-label="Nome del modulo">`)}
-    ${campo('CFU', `<select data-m="cfu" aria-label="CFU del modulo">${optCfu(m.cfu, 30)}</select>`)}
-    ${campo('Voto', `<select data-m="voto" aria-label="Voto del modulo">${optVoto(m.voto)}</select>`)}
-    ${campo('Data del voto', `<input type="date" data-m="d" value="${H(m.d || '')}" aria-label="Data del voto">`)}
+    ${campo('CFU', SM.menuCfu(m.cfu, 'data-m="cfu"', 'CFU del modulo'))}
+    ${campo('Stato', SM.menuStato(st, 'data-m="stato"', 'Stato del modulo'))}
+    ${SM.votoData(m, 'data-m="voto"', 'data-m="d"', m.n)}
     ${campo('Cartella', `<input data-m="cartella" value="${H(m.cartella || '')}" placeholder="cartella del modulo (facoltativa)" aria-label="Cartella del modulo">`)}
-    <label class="small esm-sup"><input type="checkbox" data-m="sup" ${fatto && !(MO && MO.votoNum(m.voto) != null) ? 'checked' : ''}> Superato senza voto (idoneità)</label>
-    ${sup ? '' : `<div class="esm-f"><span class="small mut">Appelli del modulo</span>${date(m.appelli || (m.exam ? [m.exam] : []), 'mod')}</div>`}
+    ${sup || st !== 'prep' ? '' : `<div class="esm-f"><span class="small mut">Appelli del modulo</span>${date(m.appelli || (m.exam ? [m.exam] : []), 'mod')}</div>`}
     <button type="button" class="btn nsob-del" data-mdel="1" aria-label="Togli il modulo">✕</button>
   </div>`;
 }
-const moduliBox = (M, sup) => `<div class="esm-mods"><span class="small mut">Moduli</span>${(M || []).map(m => rigaModulo(m, sup)).join('')}
+const moduliBox = (M, sup, x) => `<div class="esm-mods"><span class="small mut">Moduli</span> ${x ? SM.etichetta(x) : ''}${x && SM.avvisoSomma(x) ? `<p class="small nsob-avv" role="status">${H(SM.avvisoSomma(x))}</p>` : ''}${(M || []).map(m => rigaModulo(m, sup)).join('')}
   <button type="button" class="btn" data-madd="${sup ? 'sup' : 'esame'}">+ Aggiungi modulo</button>
   <p class="small mut">Un esame con più docenti o parti: un modulo per ciascuno, ognuno con CFU, voto e cartella. Con due o più moduli gli appelli si scelgono nei moduli.</p></div>`;
 
@@ -49,7 +50,7 @@ function schedaEsame(k) {
       ${campo('Docenti', `<input data-c="docenti" value="${H(docentiDi(k))}" placeholder="cognomi, separati da virgola" aria-label="Docenti">`)}
     </div>
     ${M.length >= 2 ? '' : `<div class="esm-f"><span class="small mut">Appelli</span>${date(x.appelli || [], 'esame')}</div>`}
-    ${moduliBox(M, false)}
+    ${moduliBox(M, false, x)}
     <div class="row"><button type="button" class="btn" data-salva="esame">Salva</button><button type="button" class="btn" data-annulla="1">Annulla</button><span class="small" data-msg role="status"></span></div>
   </details>`;
 }
@@ -62,7 +63,7 @@ function schedaSup(f) {
       ${campo('Data', `<input type="date" data-c="d" value="${H(f.d || '')}" aria-label="Data">`)}
       ${campo('Cartella del materiale', `<input data-c="cartella" value="${H(f.cartella || '')}" aria-label="Cartella del materiale">`)}
     </div>
-    ${moduliBox(f.moduli, true)}
+    ${moduliBox(f.moduli, true, f)}
     <div class="row"><button type="button" class="btn" data-salva="sup">Salva</button><button type="button" class="btn" data-annulla="1">Annulla</button><span class="small" data-msg role="status"></span></div>
   </details>`;
 }
@@ -92,10 +93,9 @@ const leggiDate = box => box ? [...box.querySelectorAll('input[type=date]')].map
 function leggiModuli(card, sup) {
   return [...card.querySelectorAll('.esm-mod')].map(r => {
     const g = n => { const i = r.querySelector(`[data-m="${n}"]`); return i ? (i.type === 'checkbox' ? i.checked : i.value.trim()) : ''; };
-    const m = { n: g('n'), cfu: g('cfu'), cartella: g('cartella') };
-    if (g('voto')) m.voto = g('voto');
-    if (g('d')) m.d = g('d');
-    if (g('sup') || m.voto) m.sup = true;
+    const m = { n: g('n'), cfu: g('cfu') === '__altro' ? '' : g('cfu'), cartella: g('cartella') }, st = g('stato') || (sup ? 'sup' : 'prep');
+    if (st === 'sup') { m.sup = true; if (g('voto')) m.voto = g('voto'); if (g('d')) m.d = g('d'); }
+    if (st === 'no') m.no = true;
     if (!sup) { const ap = leggiDate(r.querySelector('[data-aplist]')); if (ap.length) { m.appelli = ap; m.exam = ap.find(d => d >= oggi()) || ap[ap.length - 1]; } }
     return m;
   }).filter(m => m.n);
@@ -139,16 +139,25 @@ document.addEventListener('click', e => {
   const card = t.closest('.esm'), box = t.closest('#esUni');
   if (!card && !box) return;
   if (t.dataset.apadd) { const i = document.createElement('input'); i.type = 'date'; i.setAttribute('aria-label', window.I18N ? window.I18N.t('Appello') : 'Appello'); t.before(i); i.focus(); return; }
-  if (t.dataset.madd) { t.insertAdjacentHTML('beforebegin', rigaModulo({ n: '', cfu: '' }, t.dataset.madd === 'sup')); return; }
+  if (t.dataset.madd) {
+    // l'ultimo modulo propone i CFU che mancano al totale dell'esame
+    const c = leggi(card, t.dataset.madd === 'sup'), r = SM.cfuMancanti({ cfu: c.cfu, moduli: [...c.moduli, {}] }, c.moduli.length);
+    t.insertAdjacentHTML('beforebegin', rigaModulo({ n: '', cfu: r || '', sup: t.dataset.madd === 'sup' || undefined }, t.dataset.madd === 'sup')); return;
+  }
   if (t.dataset.mdel) { t.closest('.esm-mod').remove(); return; }
   if (t.dataset.annulla) { if (card && card.closest('#exPan') && window.ESAME) window.ESAME.render(); else render(); return; }
   if (t.dataset.salva) { salva(card, t.dataset.salva === 'sup'); return; }
   if (t.dataset.unisci) unisci(box);
 });
 document.addEventListener('change', e => {
-  // con un voto il modulo è superato: la casella «senza voto» non serve
-  const t = e.target; if (!t.closest || !t.closest('.esm-mod')) return;
-  if (t.dataset.m === 'voto' && t.value) { const c = t.closest('.esm-mod').querySelector('[data-m="sup"]'); if (c) c.checked = false; }
+  // stato del modulo: togliere «Superato» con voto o data chiede conferma (senza conferma non cambia niente)
+  const t = e.target; if (!t.closest || !t.closest('.esm-mod') || t.dataset.m !== 'stato') return;
+  const r = t.closest('.esm-mod'), card = r.closest('.esm'), sup = !!(card && card.dataset.sup);
+  const g = n => { const i = r.querySelector(`[data-m="${n}"]`); return i ? i.value.trim() : ''; };
+  const ap = leggiDate(r.querySelector('[data-aplist]'));
+  const prima = Object.assign({ n: g('n'), cfu: g('cfu'), cartella: g('cartella') }, ap.length ? { appelli: ap } : {}, r.classList.contains('sup') ? { sup: true, voto: g('voto') || undefined, d: g('d') || undefined } : {});
+  const n = SM.cambiaModulo(prima, t.value, SM.conferma);
+  r.outerHTML = rigaModulo(n || prima, sup);
 });
 render();
 window.ESAMIEDIT = { render, leggi, scheda: (k, aperta) => NSP.esami && NSP.esami[k] ? schedaEsame(k).replace('<details class="esm"', aperta ? '<details open class="esm"' : '<details class="esm"') : '' };

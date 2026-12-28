@@ -37,17 +37,20 @@ function renderTop() {
   const hr = new Date().getHours();
   $('pfH').textContent = (hr < 13 ? 'Buongiorno' : hr < 18 ? 'Buon pomeriggio' : 'Buonasera') + ', ecco il tuo studio';
   const nx = PI.nextExam && PI.nextExam();
-  $('pfSub').textContent = `${(window.NS_PROFILE || {}).corsoDiLaurea || 'Il tuo percorso'} · ${dl > 0 ? dl + ' giorni alla scadenza (' + GRAD.split('-').reverse().join('/') + ')' : 'scadenza raggiunta'}${nx ? ' · prossimo esame: ' + E[nx.id].k + ' il ' + fmtD(nx.ex) : ''}`;
+  if (L.funzione && !L.funzione('appelli')) $('pfSub').textContent = (window.NS_PROFILE || {}).corsoDiLaurea || 'Il tuo percorso';   // niente scadenze d'esame
+  else $('pfSub').textContent = `${(window.NS_PROFILE || {}).corsoDiLaurea || 'Il tuo percorso'} · ${dl > 0 ? dl + ' giorni alla scadenza (' + GRAD.split('-').reverse().join('/') + ')' : 'scadenza raggiunta'}${nx ? ' · prossimo esame: ' + E[nx.id].k + ' il ' + fmtD(nx.ex) : ''}`;
   const k = [
     [hrs(s.tot), 'ore di studio registrate'],
     [s.streak, s.streak === 1 ? 'giorno con studio' : 'giorni con studio'],
     [s.sesDone, 'sessioni guidate'],
     [s.cards.length, 'flashcard nel mazzo'],
     [s.files, 'file nella galleria'],
-    [`${s.passed}/${s.tutti}`, 'esami superati'],
   ];
-  if (f && f.media) k.push([f.media.toFixed(2).replace('.', ','), 'media degli esami fatti']);
-  if (f && f.cfu) k.push([f.cfu, 'CFU degli esami fatti']);
+  // esami, voti e CFU solo dove ci sono (web/modalita.js: PhD e Curiosi non li hanno)
+  const fz = x => !L.funzione || L.funzione(x);
+  if (fz('appelli')) k.push([`${s.passed}/${s.tutti}`, 'esami superati']);
+  if (f && f.media && fz('media')) k.push([f.media.toFixed(2).replace('.', ','), 'media degli esami fatti']);
+  if (f && f.cfu && fz('cfu')) k.push([f.cfu, 'CFU degli esami fatti']);
   $('pfKpi').innerHTML = k.map(([b, l]) => `<div class="kpi"><b>${H(b)}</b><span>${H(l)}</span></div>`).join('');
 }
 
@@ -115,7 +118,8 @@ function cardChart() {
 }
 function lineChart(pts, max, unit, label, color, min) {
   min = min || 0;
-  if (pts.length < 1) return `<div class="ch"><div class="chhead"><h3>${label}</h3></div><p class="small mut">Ancora nessun dato: compare dopo le prime sessioni guidate.</p></div>`;
+  // con meno di 3 sessioni il grafico non dice niente: non compare
+  if (pts.length < 3) return '';
   const W = 560, Hh = 180, pl = 46, pr = 12, pt = 12, pb = 26, n = pts.length;
   const x = i => pl + (n === 1 ? (W - pl - pr) / 2 : i * (W - pl - pr) / (n - 1)), y = v => pt + (1 - (v - min) / (max - min)) * (Hh - pt - pb);
   const avg = pts.reduce((a, p) => a + p.v, 0) / n;
@@ -132,9 +136,10 @@ function renderSessions() {
   for (const d of ds) { const x = ses[d]; if (!x || !x.fb) continue;
     const c = x.fb.bp1 && +x.fb.bp1.copertura; if (c >= 0 && c <= 100) cov.push({ d, v: Math.round(c), ex: x.ex });
     const o = x.fb.oral && +x.fb.oral.voto; if (o >= 18 && o <= 30) vot.push({ d, v: o, ex: x.ex }); }
-  const ch = G() ? G().chats() : { list: [] };
-  $('pfSes').innerHTML = `<div class="pf2">${lineChart(cov.slice(-20), 100, '%', 'Pagina bianca: quanto ricordi all\'inizio', '#d4336c')}${lineChart(vot.slice(-20), 30, '', 'Orale simulato: voto', '#3d6fe0', 18)}</div>
-    <p class="small mut" style="margin-top:12px">${ch.list.length} conversazioni con Claude salvate · ${G() ? G().uses5h() : 0} domande nelle ultime 5 ore su questo dispositivo.</p>`;
+  // Storico (punto 9): due grafici piccoli, richiamo iniziale e orale simulato; senza dati la parte non compare
+  const g = lineChart(cov.slice(-20), 100, '%', 'Richiamo iniziale', '#d4336c') + lineChart(vot.slice(-20), 30, '', 'Orale simulato: voto', '#3d6fe0', 18);
+  $('pfSes').innerHTML = g ? `<div class="pf2 pfmini">${g}</div>` : '';
+  const sez = $('pf-sessioni'); if (sez) sez.classList.toggle('vuota', !g);
 }
 
 /* ---------------- galleria ---------------- */

@@ -33,7 +33,9 @@ function giorni(P, k) {
 }
 function render() {
   const box = $('pdPag'); if (!box) return;
-  const L0 = esami(); if (!L0.length) { box.innerHTML = '<p class="small mut">Aggiungi un esame per vedere la padronanza dei suoi argomenti.</p>'; return; }
+  // un concorso (o un altro lavoro) aperto nella sua pagina: la sua padronanza, anche se non è fra gli esami del piano
+  const L0 = esami(); if (K && E[K] && E[K].lavoro && (E[K].u || []).length && !L0.includes(K)) L0.push(K);
+  if (!L0.length) { box.innerHTML = '<p class="small mut">Aggiungi un esame per vedere la padronanza dei suoi argomenti.</p>'; return; }
   if (!L0.includes(K)) K = L0[0];
   const ns = nonSuperato(K);
   let L = livelli(K); if (ns) L = PD.ordinaDaiFragili(L);

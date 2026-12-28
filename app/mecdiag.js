@@ -458,7 +458,7 @@ function render(el, D, opt) {
     const nm = id => L.byId.get(id).nome;
     panel.innerHTML = `<p class="mdtxt">Tocca una molecola per <b>bloccarla</b> (come un knockout o un farmaco). Lo schema mostra cosa si spegne a valle e cosa viene liberato dall'inibizione.</p>
       ${st.ko.size ? `<div class="mdinfo"><p><b>Bloccato:</b> ${[...st.ko].map(nm).map(H).join(', ')}</p><p><b>Si spegne:</b> ${off.length ? off.map(nm).map(H).join(', ') : 'nulla, ci sono vie alternative'}</p>${disin.length ? `<p><b>Liberato dall'inibizione:</b> ${[...new Set(disin)].map(nm).map(H).join(', ')}</p>` : ''}
-      <div class="mdnav">${opt.ask ? '<button type="button" class="btn sm" data-a="koask">Cosa succede davvero? Chiedi a Claude</button>' : ''}<button type="button" class="btn sm" data-a="koreset">Togli i blocchi</button></div><div class="mdko"></div></div>` : ''}`;
+      <div class="mdnav">${opt.ask ? '<button type="button" class="btn sm" data-a="koask">Cosa succede davvero? Chiedi all\'IA</button>' : ''}<button type="button" class="btn sm" data-a="koreset">Togli i blocchi</button></div><div class="mdko"></div></div>` : ''}`;
   }
   function quiz() {
     if (!st.hid) {
@@ -495,7 +495,7 @@ function render(el, D, opt) {
       else if (k === 'speak') speak();
       else if (k === 'mol' && opt.onMol) { const n = L.byId.get(a.dataset.id); opt.onMol(n.nome, n.tipo); }
       else if (k === 'koreset') { st.ko.clear(); koRun(); }
-      else if (k === 'koask' && opt.ask) { const box = el.querySelector('.mdko'); a.disabled = true; box.innerHTML = '<p class="mut">Claude ci pensa…</p>'; try { const r = await opt.ask([...st.ko].map(id => L.byId.get(id).nome), D); box.innerHTML = `<p>${H(r)}</p>`; } catch (er) { box.innerHTML = `<p class="mut">${H(er && er.msg || 'Non riesco a chiederlo ora.')}</p>`; } a.disabled = false; }
+      else if (k === 'koask' && opt.ask) { const box = el.querySelector('.mdko'); a.disabled = true; box.innerHTML = '<p class="mut">L\'IA ci pensa…</p>'; try { const r = await opt.ask([...st.ko].map(id => L.byId.get(id).nome), D); box.innerHTML = `<p>${H(r)}</p>`; } catch (er) { box.innerHTML = `<p class="mut">${H(er && er.msg || 'Non riesco a chiederlo ora.')}</p>`; } a.disabled = false; }
       else if (k === 'qnew') { st.hid = null; quiz(); }
       else if (k === 'qans') { const ok = st.qsel && L.byId.get(st.qsel).nome === a.dataset.o; if (ok) { st.hid.set(st.qsel, true); st.qsel = null; quiz(); } else { const m = el.querySelector('.mdq'); if (m) m.textContent = 'No, riprova: pensa a cosa arriva prima e cosa dopo.'; } }
       return;

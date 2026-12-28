@@ -15,7 +15,8 @@ let cfg = null;      // { minuti, pesi: {ex: 0-1}, nascondi, proposta }
 let ses = null;      // { domande, i, fase, scelta, voti: [], argomenti }
 
 const esamiAperti = () => Object.keys(E()).filter(id => PI.exStatus(id) !== 'passed' && (E()[id].u || []).length);
-const argomentiDi = esami => esami.flatMap(ex => (E()[ex].u || []).filter(u => u && u[2]).map(u => ({ ex, uid: u[2], titolo: u[0], esame: E()[ex].n || ex })));
+// un esame o un lavoro eliminato mentre la sessione mista lo ricordava si salta
+const argomentiDi = esami => esami.filter(ex => E()[ex]).flatMap(ex => (E()[ex].u || []).filter(u => u && u[2]).map(u => ({ ex, uid: u[2], titolo: u[0], esame: E()[ex].n || ex })));
 const studiato = uid => { try { return !!PI.argStato(uid) || PA.dati(PI.st, uid, oggi()).n > 0; } catch (e) { return false; } };
 const livello = uid => { try { return PA.livello(PI.st, uid, oggi()).liv; } catch (e) { return 'inizio'; } };
 const titolo = uid => { for (const ex of Object.keys(E())) { const u = (E()[ex].u || []).find(x => x && x[2] === uid); if (u) return u[0]; } return ''; };
@@ -117,6 +118,8 @@ function vota(v, g) {
     const k = d.k.slice(4);
     PI.applica(st => { if (st.weak[k]) { st.weak[k] = window.ERRORI.ripassa(st.weak[k], v === 'si', oggi()); if (st.weak[k].due <= oggi()) st.weak[k].due = domani(); } });
   }
+  // gioco: le carte avvisano già da sole (PI.gradeCard); errori e prove d'esame da qui
+  if (d.tipo !== 'carta') { try { window.dispatchEvent(new CustomEvent('memoria-risposta', { detail: { k: d.k, g: v === 'si' ? 3 : v === 'parte' ? 2 : 1, ok: v !== 'no', err: d.tipo === 'errore', misto: true } })); } catch (e) { /* niente */ } }
   // le flashcard contano già come flashcard; errori e prove d'esame come «ripasso misto»
   if (d.tipo !== 'carta') { const p = M.prova(d, v, oggi()); if (p && PI.addProva) PI.addProva(p); }
   ses.voti.push({ uid: d.uid, ex: d.ex, v, tipo: ses.scelta ? ses.scelta === d.uid : null });
@@ -124,6 +127,7 @@ function vota(v, g) {
   disegna('[data-mx="avanti"]');
 }
 function fine(box) {
+  if (!ses.contato) { ses.contato = true; if (window.GIOCO) window.GIOCO.conta('misti'); }   // conteggio che parte ora (web/gioco/stato.js)
   const n = ses.voti.length, si = ses.voti.filter(x => x.v === 'si').length, tipi = ses.voti.filter(x => x.tipo != null), tg = tipi.filter(x => x.tipo).length;
   const uids = [...new Set(ses.voti.map(x => x.uid))];
   box.innerHTML = `<div class="mxq"><h3>${H(T('Ripasso misto finito'))}</h3>

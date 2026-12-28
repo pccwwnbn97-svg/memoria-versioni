@@ -53,6 +53,7 @@ function voce(k, e) {
     ${e.riform ? `<p class="small"><span class="iatag">Riformulata dall'IA</span> ${H(e.riform)}</p>` : ''}
     ${e.mia ? `<p class="small"><b>La mia risposta:</b> ${H(e.mia)}</p>` : ''}${e.giusta ? `<p class="small"><b>Giusta:</b> ${H(e.giusta)}</p>` : ''}${e.perche ? `<p class="small"><b>Perché:</b> ${H(e.perche)}</p>` : ''}
     <div class="row"><label class="small">Tipo <select data-ertipo="${H(k)}">${ER.TIPI.map(([v, n]) => `<option value="${v}" ${v === e.tipo ? 'selected' : ''}>${H(n)}</option>`).join('')}</select></label>
+      ${window.DUEMODI && window.DUEMODI.sceltaHtml ? window.DUEMODI.sceltaHtml('data-ercol', k, e.ex, false) : ''}
       ${ch ? `<button type="button" class="btn sm" data-erapri="${H(k)}">Riapri</button>` : `<button type="button" class="btn sm" data-erchiudi="${H(k)}">Chiudi: ora la so</button>`}
       ${e.path ? `<button type="button" class="btn sm" data-dapri-err="${H(k)}">Apri la pagina${e.pag ? ' ' + e.pag : ''}</button>` : ''}
       <button type="button" class="btn sm" data-ertogli="${H(k)}">Togli</button></div></details></li>`;
@@ -66,6 +67,9 @@ function render() {
   $('wkList').innerHTML = L.length ? L.slice(0, 300).map(([k, e]) => voce(k, e)).join('') : `<li><span class="mut">${F.stato === 'chiuso' ? 'Nessun errore chiuso con questi filtri.' : 'Nessun errore aperto con questi filtri.'}</span></li>`;
 }
 document.addEventListener('change', e => {
+  // «Collega a…»: l'errore passa a un altro esame o lavoro (l'argomento era di quello di prima, quindi si toglie)
+  const c = e.target.closest && e.target.closest('[data-ercol]');
+  if (c) { if (!E[c.value]) return; PI.applica(s => { const x = s.weak[c.dataset.ercol]; if (x) { x.ex = c.value; delete x.uid; x.colMod = Date.now(); } }); return; }
   const t = e.target.closest && e.target.closest('[data-ertipo]'); if (!t) return;
   PI.applica(s => { if (s.weak[t.dataset.ertipo]) s.weak[t.dataset.ertipo].tipo = t.value; });
 });

@@ -154,9 +154,21 @@ const portaEl = (ch, id) => (portaDa && portaDa.closest('[data-porta-box]') && p
 document.addEventListener('click', e => {
   if (!e.target.closest('[data-porta="scarica"]') || !window.PORTA) return;
   portaDa = e.target;
-  const blob = new Blob([JSON.stringify(window.PORTA.esporta(PI.st, window.NS_PROFILE))], { type: 'application/json' }), a = document.createElement('a');
+  const o = window.PORTA.esporta(PI.st, window.NS_PROFILE);
+  // ore e testi del tirocinio (gli allegati restano sul computer)
+  if (window.LAB && window.LAB.tirStore && window.TIROCINIO) o.tirocinio = window.TIROCINIO.perTelefono(window.LAB.tirStore.data);
+  // il gioco (web/gioco/stato.js): oggetti, Dubbi amici, personaggio; le lettere solo dove lo dice web/gioco/lettere.js
+  if (window.GIOCO && window.GIOCO_STATO) o.gioco = window.GIOCO.stato();
+  // testi privati (web/privato.js): nella copia sempre, nel file del telefono solo se scelto ogni volta
+  if (window.PRIVATO) window.PRIVATO.nelFile(o, !!portaDa.closest('[data-porta-box]'));
+  // altre parti che viaggiano nel file (concorsi: banche dei quiz; ricevute e titoli solo nella copia): ognuna decide cosa mettere
+  const extra = [];
+  for (const x of window.PORTA_EXTRA || []) { try { const m = x.esporta(o, !!portaDa.closest('[data-porta-box]')); if (m) extra.push(m); } catch (er) { /* una parte che non risponde non ferma il file */ } }
+  const blob = new Blob([JSON.stringify(o)], { type: 'application/json' }), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'memoria-piano-' + PI.today() + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  portaEl('msg', 'portaMsg').textContent = portaDa.closest('[data-porta-box]') ? 'Copia scaricata: tienila dove vuoi.' : 'File scaricato: aprilo nell\'app sul telefono.';
+  portaEl('msg', 'portaMsg').textContent = (portaDa.closest('[data-porta-box]') ? 'Copia scaricata: tienila dove vuoi.' : 'File scaricato: aprilo nell\'app sul telefono.') + (extra.length ? ' ' + extra.join(' ') : '');
+  // sulla copia: anche una copia controllata dei testi privati nella cartella dati (scritta, riaperta, confrontata)
+  if (portaDa.closest('[data-porta-box]') && window.PRIVATO && o.privato) { const m = portaEl('msg', 'portaMsg'); window.PRIVATO.copiaControllata(PI.today()).then(r => { if (!r) return; const sp = document.createElement('span'); sp.textContent = r.ok ? 'Le lettere hanno anche una copia controllata nella cartella dei dati.' : 'La copia controllata delle lettere non è riuscita: riprova.'; m.append(' ', sp); }); }
 });
 document.addEventListener('change', e => {
   const t = e.target; if (!t.dataset || !t.dataset.portaFile || !t.files || !t.files[0] || !window.PORTA) return;
@@ -166,10 +178,15 @@ document.addEventListener('change', e => {
     let u; try { u = window.PORTA.unisci(PI.st, window.PORTA.leggi(String(r.result || ''))); } catch (er) { portaEl('msg', 'portaMsg').textContent = er.message; return; }
     // sul telefono non ci sono le Impostazioni: corso ed esami arrivano dal file del computer
     const prof = !(window.NS && window.NS.api) ? window.PORTA.leggiProfilo(String(r.result || '')) : null;
+    // ore del tirocinio segnate sull'altro dispositivo: si sommano senza doppioni
+    let tir = null; try { const f = JSON.parse(String(r.result || '')); if (f && f.tirocinio && window.LAB && window.LAB.tirStore && window.TIROCINIO) tir = window.TIROCINIO.unisci(window.LAB.tirStore.data, f.tirocinio); } catch (er) { tir = null; }
+    if (tir) u.conti.nuovi += tir.conti.nuovi;
+    // il gioco: oggetti uniti (data più vecchia), personaggio più recente; le scelte restano di questo dispositivo
+    let gio = null, lett = null; try { const f = JSON.parse(String(r.result || '')); if (f && f.gioco && window.GIOCO && window.GIOCO_STATO) gio = window.GIOCO_STATO.unisci(window.GIOCO.stato(), f.gioco); if (f && (f.privato || f.lettere)) lett = f; } catch (er) { gio = null; }
     const c = u.conti, ant = portaEl('ant', 'portaAnt');
     ant.innerHTML = `<div class="ant"><p class="small"><span>Dal file: ${c.nuovi} cose nuove, ${c.aggiornati} più recenti, ${c.tenutiEntrambi} note tenute in due versioni.</span></p>
       <div class="row"><button type="button" class="btn" data-ap="si">Applica</button><button type="button" class="btn" data-ap="no">Annulla</button></div></div>`;
-    ant.onclick = ev => { const b = ev.target.closest('[data-ap]'); if (!b) return; ant.onclick = null; ant.innerHTML = ''; if (b.dataset.ap === 'si') { PI.applica(st => { for (const k of Object.keys(u.piano)) st[k] = u.piano[k]; }); portaEl('msg', 'portaMsg').textContent = 'Piani uniti.';
+    ant.onclick = ev => { const b = ev.target.closest('[data-ap]'); if (!b) return; ant.onclick = null; ant.innerHTML = ''; if (b.dataset.ap === 'si') { PI.applica(st => { for (const k of Object.keys(u.piano)) st[k] = u.piano[k]; }); { let f0 = null; try { f0 = JSON.parse(String(r.result || '')); } catch (er) { f0 = null; } if (f0) for (const x of window.PORTA_EXTRA || []) { try { x.importa(f0); } catch (er) { /* una parte rovinata non ferma le altre */ } } } if (tir) { window.LAB.tirStore.data = Object.assign(window.LAB.tirStore.data, tir.reg); window.LAB.tirStore.save(); } if (gio) window.GIOCO.cambia(() => gio); if (lett && window.PRIVATO) window.PRIVATO.dalFile(lett); portaEl('msg', 'portaMsg').textContent = 'Piani uniti.';
       if (prof) { try { localStorage.setItem('memoria.profilo', JSON.stringify(prof)); portaEl('msg', 'portaMsg').textContent = 'Piani uniti, con il corso e gli esami del computer: l\'app si riapre.'; setTimeout(() => location.reload(), 1200); } catch (er) { portaEl('msg', 'portaMsg').textContent = 'Piani uniti, ma non riesco a salvare gli esami su questo telefono.'; } } } };
   };
   r.readAsText(t.files[0]);

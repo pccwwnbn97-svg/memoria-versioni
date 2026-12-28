@@ -34,6 +34,7 @@
       riform: s(e.riform, 1000), card: s(e.card, 40)
     };
     if (e.mano) v.mano = 1;    // chiuso o riaperto a mano
+    if (+e.colMod > 0) v.colMod = Math.round(+e.colMod);   // «Collega a…»: quando è stato cambiato l'esame (con il telefono vince il più recente)
     return v;
   }
   function pulisci(weak, oggi) {

@@ -9,7 +9,7 @@ const H = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.char
 const T = t => (window.I18N && window.I18N.t ? window.I18N.t(t) : t);
 const NSP = window.NS_PROFILE || {}, INFO = (window.NS && window.NS.info) || {};
 const desk = () => !!(window.NS && window.NS.api);
-const MODI = { studente: 'Studente', phd: 'Dottorato', curioso: 'Curioso' };
+const MODI = Object.fromEntries(window.MODALITA.elenco().map(m => [m.k, m.breve || m.nome]));
 
 /* ---------- Aspetto: colori chiari, scuri o come il sistema (resta su questo dispositivo) ---------- */
 const TEMA = 'memoria.tema';
@@ -18,12 +18,24 @@ function tema(v) {
 }
 try { tema(localStorage.getItem(TEMA) || ''); } catch (e) { /* niente */ }
 
+// PLAN-6, punto 4: funzioni spente in questa modalità che si possono accendere (web/modalita.js, «accendibili»).
+// La scelta sta nel piano (st.funzioni): copia dei dati e telefono.
+const FUNZT = { piano: ['Piano', 'Calendario, sessioni e impegni, come per gli esami.'], padronanza: ['Padronanza', 'Quanto sai di ogni argomento, dalle prove delle sessioni.'], simulazioni: ['Prova a voce', 'Domande a voce con il timer, come un orale.'] };
+function funzioniHtml() {
+  const M = window.MODALITA, PI = window.PIANO, mode = (window.LAB && window.LAB.mode) || 'studente', acc = (M.di(mode).accendibili || []);
+  if (!acc.length || !PI || !PI.st) return '';
+  return `<fieldset class="impfz"><legend class="small"><b>${H(T('Funzioni da accendere'))}</b></legend>${acc.map(f => `<label class="small"><input type="checkbox" data-funz="${f}"${M.accesa(mode, f, PI.st.funzioni) ? ' checked' : ''}> <b>${H(T((FUNZT[f] || [f])[0]))}</b> · ${H(T((FUNZT[f] || ['', ''])[1]))}</label>`).join('<br>')}</fieldset>`;
+}
+document.addEventListener('change', e => {
+  const c = e.target.closest && e.target.closest('[data-funz]'); if (!c || !window.PIANO || !window.PIANO.funzione) return;
+  window.PIANO.funzione(c.dataset.funz, c.checked);
+});
 function schede() {
   const c = $('impCorso');
   if (c) {
     const uni = NSP.universita && NSP.universita.nome;
     c.innerHTML = `<h3>${H(T('Corso e modalità'))}</h3><p class="small">${H(T(MODI[NSP.modalita || 'studente'] || 'Studente'))}${NSP.corsoDiLaurea ? ' · ' + H(NSP.corsoDiLaurea) : ''}${uni ? ' · ' + H(uni) : ''}</p>
-      <div class="row"><button type="button" class="btn" data-imp="corso">${H(T('Cambia'))}</button></div>`;
+      <div class="row"><button type="button" class="btn" data-imp="corso">${H(T('Cambia'))}</button></div>${funzioniHtml()}${window.DUEMODI ? window.DUEMODI.impostazioniHtml() : ''}`;
   }
   const ia = $('impIa');
   if (ia) {

@@ -232,28 +232,8 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 </head>
 <body>
 <div id="err" role="alert"></div>
-<script>window.addEventListener('error',function(e){var b=document.getElementById('err');if(b){b.style.display='block';b.textContent='Errore nella pagina: '+(e.message||'sconosciuto')+'. Scrivilo a Claude per sistemarlo.';}});</script>
-<div class="mnw">
-  <a class="mnp" id="mnProf" href="#profilo" title="Profilo" aria-label="Apri il profilo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.5-8 5.5V21h16v-1.5c0-3-3.6-5.5-8-5.5z"/></svg></a>
-  <button class="mnb" id="mnBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="mnList"><span class="mni" aria-hidden="true">☰</span><span id="mnCur">Home</span><span aria-hidden="true">▾</span></button>
-  <nav class="mnl" id="mnList" hidden aria-label="Sezioni dell'app">
-    <a href="#home" data-v="home" class="mtop"><b>Home</b><small>Novità, curiosità, ripasso lampo</small></a>
-    <a href="#dottorato" data-v="dottorato" class="mtop"><b>Dottorato</b><small>Percorso, scadenze, pubblicazioni, diario</small></a>
-    <a href="#scopri" data-v="scopri" class="mtop"><b>Scopri</b><small>Domanda del giorno, percorsi, sorprese</small></a>
-    <details class="mgrp" data-g="studia"><summary><b>Studia</b><small>Sessione di studio, flashcard e video</small></summary>
-      <a href="#studio" data-v="studio">Sessione di studio</a>
-    </details>
-    <details class="mgrp" data-g="impara"><summary><b>Impara</b><small>Atlante e meccanismi</small></summary>
-      <a href="#atlante" data-v="atlante">Atlante</a>
-      <a href="#meccanismi" data-v="meccanismi">Meccanismi</a>
-    </details>
-    <details class="mgrp" data-g="ricerca"><summary><b>Ricerca</b><small>Articoli, molecole e farmaci, bioinformatica</small></summary>
-      <a href="#articoli" data-v="articoli">Articoli</a>
-      <a href="#molecole" data-v="molecole">Molecole e farmaci</a>
-      <a href="#bio" data-v="bio">Bioinformatica</a>
-    </details>
-  </nav>
-</div>
+<script>window.addEventListener('error',function(e){var b=document.getElementById('err');if(b){b.style.display='block';b.textContent='Errore nella pagina: '+(e.message||'sconosciuto')+'. Ricarica la pagina; se succede di nuovo, segnalalo.';}});</script>
+<!-- il menu ☰ in alto a destra è stato tolto: l'elenco delle pagine è un dato in web/lab.js (LAB.pagine), il menu è a sinistra (web/struttura.js) -->
 
 <!-- ============ HOME ============ -->
 <div class="view hlight" id="v-home" hidden>
@@ -263,12 +243,13 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         <p class="eyebrow" id="hDate"></p>
         <h1 id="hHello">Ciao</h1>
         <p class="sub" id="hToday">Apri il planner per vedere il programma di oggi.</p>
-        <div class="row hbtn"><a class="btn pri" href="#piano">Apri il planner</a><a class="btn" href="#studio">Inizia una sessione</a><a class="btn" href="#flash" id="hDue">Flashcard di oggi</a></div>
+        <div class="row hbtn"><a class="btn pri" href="#sessione" id="hInizia">Inizia</a></div>
       </div>
       <div class="box" id="hNext"><span class="lbl">Prossimo esame</span><span class="big">—</span></div>
     </div>
   </header>
   <section class="band hcomp" aria-label="Completa la configurazione"><div class="wrap"><div id="hCompleta" hidden></div></div></section>
+  <section class="band hmappa" aria-label="Mappa del percorso"><div class="wrap"><div id="hMappa" hidden></div></div></section>
   <section class="band hsett" id="hSett">
     <div class="wrap">
       <div class="hrow"><h2>Oggi e questa settimana</h2><a class="btn" href="#cal">Apri il calendario</a></div>
@@ -290,8 +271,8 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
           <button type="button" role="tab" id="hTabN" data-htab="novita" aria-selected="false" aria-controls="hPanN">Ultime novità</button>
         </div>
         <div class="hpan" id="hPanF" role="tabpanel" aria-labelledby="hTabF">
-          <div class="hrow"><p class="mut small">Curiosità legate a quello che studi oggi e agli esami passati, scritte da Claude. Ogni curiosità dice a quale materia appartiene.</p><button class="btn" id="hFacts" type="button" hidden>Altre curiosità</button></div>
-          <div class="facts" id="hFactBox"><p class="mut">Le curiosità compaiono aprendo l'app su claude.ai.</p></div>
+          <div class="hrow"><p class="mut small">Curiosità legate a quello che studi oggi e agli esami passati, scritte dall'IA. Ogni curiosità dice a quale materia appartiene.</p><button class="btn" id="hFacts" type="button" hidden>Altre curiosità</button></div>
+          <div class="facts" id="hFactBox"><p class="mut">Le curiosità compaiono quando colleghi un'IA (Impostazioni › IA).</p></div>
           <p class="msg" id="hFactMsg" aria-live="polite"></p>
         </div>
         <div class="hpan" id="hPanN" role="tabpanel" aria-labelledby="hTabN" hidden>
@@ -331,16 +312,33 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
       <div class="row" style="margin-top:14px"><a class="btn" href="#esami">Apri date e argomenti nel Planner</a></div>
     </div>
   </section>
+  <section class="band" id="tiEx" hidden><div class="wrap"><h2>Tirocini e attività</h2><div class="pfex" id="tiExL"></div></div></section>
   <section class="band" id="pf-modifica"><div class="wrap"><div id="esMod"></div></div></section>
+</div>
+<!-- ============ PAGINA DEL TIROCINIO (web/tiropag.js) ============ -->
+<!-- ============ PROGETTI E PERCORSI (web/lavoriui.js): l'elenco, la terza voce del menu di PhD e Curiosi ============ -->
+<div class="view" id="v-lavori" hidden>
+  <header class="band top"><div class="wrap"><h1 id="lvT">Progetti</h1><p class="sub" id="lvSub"></p></div></header>
+  <section class="band"><div class="wrap" id="lvBox"></div></section>
+</div>
+<div class="view" id="v-tirocinio" hidden>
+  <header class="band top">
+    <div class="wrap">
+      <p class="small"><a href="#dafare">← Esami da fare</a></p>
+      <h1 id="tpT">Tirocinio</h1>
+      <p class="sub" id="tpSub"></p>
+    </div>
+  </header>
+  <section class="band"><div class="wrap" id="tpPan"></div></section>
 </div>
 <!-- ============ PAGINA DELL'ESAME (web/esame.js) ============ -->
 <div class="view" id="v-esame" hidden>
   <header class="band top">
     <div class="wrap">
-      <p class="small"><a href="#dafare">← Esami da fare</a></p>
+      <p class="small"><a href="#dafare" id="exBack">← Esami da fare</a></p>
       <h1 id="exT" class="ext">Esame</h1>
       <p class="sub" id="exSub"></p>
-      <div class="row"><label class="small">Esame <select id="exSel"></select></label></div>
+      <div class="row"><label class="small"><span id="exSelL">Esame</span> <select id="exSel"></select></label></div>
       <div class="extabs" role="tablist" aria-label="Sezioni dell'esame" id="exTabs"></div>
     </div>
   </header>
@@ -367,7 +365,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
       <p class="sub small mut">Segna le ore man mano che le fai. Ogni anno ha i suoi CFU, quindi le sue ore: 1 CFU = 25 ore, se il tuo corso usa un altro valore cambialo.</p>
       <div id="fAtt"></div>
       <details class="small"><summary>Aggiungi un tirocinio o un'attività</summary>
-        <div class="row tiadd"><input id="tiN" placeholder="Es. Tirocinio in laboratorio" aria-label="Nome"><input id="tiA" type="number" min="1" max="6" placeholder="Anno" aria-label="Anno di corso"><input id="tiC" type="number" min="1" max="60" placeholder="CFU" aria-label="CFU"><button class="btn" id="tiAdd" type="button">Aggiungi</button></div>
+        <div class="row tiadd"><input id="tiN" placeholder="Es. Tirocinio in laboratorio" aria-label="Nome"><input id="tiA" type="number" min="1" max="6" placeholder="Anno" aria-label="Anno di corso"><select id="tiC" aria-label="CFU"></select><button class="btn" id="tiAdd" type="button">Aggiungi</button></div>
       </details>
     </div>
   </section>
@@ -376,15 +374,15 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
       <div class="hrow"><h2 id="fWT"></h2><button class="btn" id="fClose" type="button">Chiudi</button></div>
       <div class="two">
         <div class="card">
-          <h3>Ripasso con Claude</h3>
+          <h3>Ripasso con l'IA</h3>
           <label for="fTopic">Argomento (facoltativo)</label>
-          <input id="fTopic" placeholder="Es. trasporto assonale, vie piramidali, LTP">
+          <input id="fTopic" placeholder="Es. un argomento del tuo esame" data-esempio="Es. #">
           <div class="row">
             <button class="btn pri" id="fAsk" type="button">Domanda d'orale</button>
             <button class="btn" id="fGen" type="button">Crea 8 flashcard</button>
             <button class="btn" id="fSum" type="button">Riassunto</button>
           </div>
-          <p class="small mut">Claude usa i passaggi dei tuoi materiali del corso che parlano dell'argomento.</p>
+          <p class="small mut">L'IA usa i passaggi dei tuoi materiali del corso che parlano dell'argomento.</p>
           <p class="msg" id="fMsg" aria-live="polite"></p>
           <div id="fQ" class="fc" hidden></div>
           <div id="fAnsW" hidden>
@@ -416,22 +414,23 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         <select id="cEx" aria-label="Corso"></select>
         <input id="cQ" placeholder="Es. dove si parla di un concetto, di un autore, di una definizione?" aria-label="Cosa cerchi">
         <button class="btn pri" id="cGo" type="button">Cerca</button>
+        <button class="btn" id="cAskApri" type="button" hidden aria-expanded="false" aria-controls="cAskBox">Chiedi all'IA</button>
       </div>
     </div>
   </header>
   <section class="band">
-    <div class="wrap two2">
-      <div>
-        <p class="small mut" id="cInfo"></p>
-        <div id="cHits" class="hits"></div>
-      </div>
-      <aside class="card side">
-        <h3>Chiedi a Claude</h3>
-        <p class="small mut">Claude risponde usando solo i passaggi trovati e cita file e pagina di ognuno.</p>
+    <div class="wrap">
+      <!-- «Chiedi all'IA»: si apre dal pulsante accanto a Cerca, solo dopo una ricerca con risultati; si chiude con ✕ -->
+      <aside class="card side cask" id="cAskBox" aria-labelledby="cAskT" hidden>
+        <button type="button" class="x" id="cAskX" aria-label="Chiudi «Chiedi all'IA»">✕</button>
+        <h3 id="cAskT">Chiedi all'IA</h3>
+        <p class="small mut">L'IA risponde usando solo i passaggi trovati e cita file e pagina di ognuno.</p>
         <button class="btn pri" id="cAsk" type="button" disabled>Rispondi con queste fonti</button>
         <p class="msg" id="cMsg" aria-live="polite"></p>
         <div id="cAns" class="out"></div>
       </aside>
+      <p class="small mut" id="cInfo"></p>
+      <div id="cHits" class="hits"></div>
     </div>
   </section>
   <div id="cFile" class="cfile"></div>
@@ -471,7 +470,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   <header class="band top">
     <div class="wrap">
       <h1>Meccanismi</h1>
-      <p class="sub">Schemi animati: le molecole disegnate nei loro compartimenti, un racconto passo per passo con analogie semplici, l'esperimento «blocca una molecola» e il quiz. Scegli uno schema pronto o scrivi un processo e Claude lo disegna.</p>
+      <p class="sub">Schemi animati: le molecole disegnate nei loro compartimenti, un racconto passo per passo con analogie semplici, l'esperimento «blocca una molecola» e il quiz. Scegli uno schema pronto o scrivi un processo e l'IA lo disegna.</p>
       <div class="sbar">
         <input id="mQ" placeholder="Es. LTP NMDA-dipendente, via Nrf2/Keap1, mitofagia PINK1/Parkin" aria-label="Meccanismo">
         <select id="mEx" aria-label="Corso di riferimento"></select>
@@ -503,10 +502,12 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   <header class="band top">
     <div class="wrap">
       <h1>Articoli</h1>
-      <p class="sub">Cerca su PubMed, scorri i preprint di bioRxiv, salva gli articoli e prepara una scheda da journal club.</p>
+      <p class="sub">Cerca su PubMed e su OpenAlex (tutte le materie), scorri i preprint di bioRxiv, segui i tuoi siti, salva gli articoli e prepara una scheda da journal club.</p>
       <div class="tabs" role="tablist" id="rTabs">
         <button class="tab on" type="button" data-t="pub" role="tab" aria-selected="true">PubMed</button>
         <button class="tab" type="button" data-t="bio" role="tab" aria-selected="false">bioRxiv</button>
+        <button class="tab" type="button" data-t="oa" role="tab" aria-selected="false">OpenAlex</button>
+        <button class="tab" type="button" data-t="siti" role="tab" aria-selected="false">I miei siti</button>
         <button class="tab" type="button" data-t="lib" role="tab" aria-selected="false">Libreria <span id="rLibN"></span></button>
       </div>
     </div>
@@ -533,6 +534,18 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         <p class="small mut" id="bInfo"></p>
         <div id="bList" class="arts"></div>
       </div>
+      <div id="rOa" hidden>
+        <div class="sbar light">
+          <input id="oQ" placeholder="Parole da cercare, in qualsiasi materia" aria-label="Cerca su OpenAlex">
+          <select id="oY" aria-label="Periodo"><option value="">Tutti gli anni</option><option value="5">Ultimi 5 anni</option><option value="1">Ultimo anno</option></select>
+          <select id="oS" aria-label="Ordine"><option value="">Più pertinenti</option><option value="recent">Più recenti</option><option value="cited">Più citati</option></select>
+          <button class="btn pri" id="oGo" type="button">Cerca</button>
+        </div>
+        <p class="small mut" id="oInfo">OpenAlex raccoglie articoli di tutte le materie. Esce dall'app solo quello che scrivi qui.</p>
+        <div id="oList" class="arts"></div>
+        <div class="row"><button class="btn" id="oMore" type="button" hidden>Altri risultati</button></div>
+      </div>
+      <div id="rSiti" hidden></div>
       <div id="rLib" hidden>
         <input id="lQ" placeholder="Cerca nella libreria" aria-label="Cerca nella libreria" style="width:100%;margin-bottom:14px">
         <div id="lList" class="arts"></div>
@@ -586,14 +599,15 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 
 <main>
 <section class="band" id="cal">
-  <div class="wrap calw">
-    <div>
+  <div class="wrap calw chiuso" id="calW">
+    <div id="calCol">
       <div class="nav">
         <button class="btn" id="prevM" type="button" aria-label="Mese precedente">‹</button>
         <h2 id="mLabel"></h2>
         <button class="btn" id="goToday" type="button">Oggi</button>
         <button class="btn" id="nextM" type="button" aria-label="Mese successivo">›</button>
       </div>
+      <div class="row small calvis" role="group" aria-label="Vista del calendario"><button class="btn" type="button" id="calSett" aria-pressed="false">Settimana</button><button class="btn" type="button" id="calPiena">Larghezza piena</button></div>
       <div id="insSug" hidden></div>
       <div id="esitoBox" hidden></div>
       <div class="wk"><span>lun</span><span>mar</span><span>mer</span><span>gio</span><span>ven</span><span>sab</span><span>dom</span></div>
@@ -601,16 +615,21 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
       <div class="stats" id="stats"></div>
       <div class="card" id="evCfg"></div>
     </div>
-    <aside class="day" aria-live="polite">
+    <div class="calres" id="calRes" role="separator" aria-orientation="vertical" aria-label="Larghezza del calendario: trascina, frecce sinistra e destra, doppio clic per tornare com'era" tabindex="0" aria-valuemin="40" aria-valuemax="100" aria-valuenow="100"></div>
+    <aside class="day" id="dayPan" aria-live="polite" aria-label="Giorno scelto" hidden>
+      <div class="daymaniglia" id="dayDrag" aria-hidden="true"></div>
+      <button type="button" class="x dayx" id="dayX" aria-label="Chiudi il giorno">✕</button>
       <div id="dayInfo"></div>
+      <details class="daymenu" id="stMenu"><summary aria-label="Altre azioni sul giorno">⋯</summary>
       <div class="st" id="stBtns">
         <button class="btn" type="button" data-s="ok">Fatto</button>
         <button class="btn" type="button" data-s="half">A metà</button>
         <button class="btn" type="button" data-s="skip">Saltato</button>
         <button class="btn" type="button" data-s="">Azzera</button>
-      </div>
-      <label for="note" class="small mut">Note del giorno: argomenti fatti, dubbi da chiarire</label>
-      <textarea id="note" placeholder="Es. finito Western blot, rivedere differenza ChIP / EMSA"></textarea>
+      </div></details>
+      <details id="noteBox"><summary class="small">Nota del giorno</summary>
+      <label for="note" class="small mut">Argomenti fatti, dubbi da chiarire</label>
+      <textarea id="note" placeholder="Argomenti fatti, dubbi da chiarire"></textarea></details>
     </aside>
   </div>
 </section>
@@ -668,6 +687,9 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   <a href="#galleria">Galleria</a><a href="#pf-attivita">Attività</a><a href="#pf-sessioni">Sessioni guidate</a><a href="#pf-storico">Storico</a><a href="#padronanza">Padronanza</a><a href="#fatti">Esami superati</a>
 </nav>
 <main>
+<section class="band" id="pf-mappa">
+  <div class="wrap"><h2>Il tuo percorso</h2><div id="pfMappa"></div></div>
+</section>
 <section class="band" id="galleria">
   <div class="wrap">
     <div class="gh"><div><h2>Galleria</h2><p class="mut" style="margin-top:6px">Tutto quello che hai prodotto studiando: risposte e chat salvate, appunti delle sessioni. Clic per aprirlo nel lettore.</p></div><button type="button" class="btn sm" id="glScan">Aggiorna dalle cartelle</button></div>
@@ -691,18 +713,18 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
     <div class="pfheat" id="pfHeat" aria-label="Calendario delle ultime 8 settimane"></div>
   </div>
 </section>
-<section class="band" id="pf-storico">
-  <div class="wrap">
-    <h2>Storico degli esami</h2>
-    <p class="mut" style="margin-top:6px">Ogni appello con il suo esito. Solo tu lo vedi.</p>
-    <div id="pfStorico"></div>
-  </div>
-</section>
 <section class="band soft" id="pf-sessioni">
   <div class="wrap">
-    <h2>Sessioni guidate</h2>
-    <p class="mut" style="margin-top:6px">Come vai nel richiamo iniziale e nell'orale simulato, sessione dopo sessione.</p>
+    <h2>Come vanno le sessioni guidate</h2>
+    <p class="mut" style="margin-top:6px">Richiamo iniziale e orale simulato, sessione dopo sessione. I grafici compaiono dopo tre sessioni.</p>
     <div class="pfses" id="pfSes"></div>
+  </div>
+</section>
+<section class="band" id="pf-storico">
+  <div class="wrap">
+    <h2>Storico</h2>
+    <p class="mut" style="margin-top:6px">Appelli e sessioni guidate, per data. Solo tu lo vedi.</p>
+    <div id="pfStorico"></div>
   </div>
 </section>
 </main>
@@ -717,7 +739,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   </div>
 </header>
 <nav class="scroll" aria-label="Parti delle impostazioni" id="impNav">
-  <a href="#impostazioni/studio">Studio</a><a href="#impostazioni/notifiche">Notifiche</a><a href="#impostazioni/ia" data-desk="1">IA</a><a href="#impostazioni/cartelle" data-desk="1">Cartelle</a><a href="#impostazioni/telefono">Telefono</a><a href="#impostazioni/aspetto">Aspetto e lingua</a><a href="#impostazioni/dati">Dati</a>
+  <a href="#impostazioni/studio">Studio</a><a href="#impostazioni/notifiche">Notifiche</a><a href="#impostazioni/ia" data-desk="1">IA</a><a href="#impostazioni/cartelle" data-desk="1">Cartelle</a><a href="#impostazioni/telefono">Telefono</a><a href="#impostazioni/aspetto">Aspetto e lingua</a><a href="#impostazioni/dati">Dati</a><a href="#impostazioni/perche">Perché esiste Memoria</a>
 </nav>
 <main>
 <section class="band impsez" id="imp-studio" data-sez="studio">
@@ -745,7 +767,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
     <div class="rem">
       <div class="rc">
         <h3>Notifiche sul computer</h3>
-        <p class="small">Nell'app desktop di Claude puoi installare questa pagina come app. Ogni giorno, all'ora che scegli, ti avvisa dell'argomento del giorno, e ti ricorda gli esami 14, 7 e 1 giorno prima. Le notifiche arrivano finché l'app è aperta, anche in secondo piano.</p>
+        <p class="small">Con Memoria installata sul computer, ogni giorno, all'ora che scegli, ti avvisa dell'argomento del giorno, e ti ricorda gli esami 14, 7 e 1 giorno prima. Le notifiche arrivano finché l'app è aperta, anche in secondo piano.</p>
         <label for="remind">Ora del promemoria</label>
         <input type="time" id="remind" value="09:00" style="max-width:160px">
         <div class="row" id="deskBtns"></div>
@@ -780,6 +802,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         <p class="small">Scarica il tuo piano in un file e aprilo nell'app sul telefono; quando torni, unisci qui il file del telefono. Non si perde niente: per ogni sessione vale la più recente, le note diverse dello stesso giorno restano tutte e due. Il file esce dal computer solo se lo sposti tu.</p>
         <p class="small">Il file porta anche il corso e gli esami (non le cartelle): sul telefono non ci sono le Impostazioni, quindi la prima volta apri qui il file scaricato dal computer.</p>
         <p class="small">Note ed evidenziazioni dei file vanno e tornano con il piano e sul telefono si leggono, ma i file restano sul computer: il lettore c'è solo qui.</p>
+        <p class="small">Progetti, percorsi, tesi, scadenze, diario e scoperte vanno e tornano, e sul telefono si leggono e si modificano. Restano sul computer, e il telefono lo dice: i file dei dati e gli allegati, il file Word della tesi, il testo del regolamento e il registro dell'uso dell'IA.</p>
         <div class="row"><button class="btn" type="button" data-porta="scarica">Scarica il file del piano</button><label class="btn">Unisci un file <input type="file" accept=".json,application/json" data-porta-file="1" hidden></label></div>
         <div id="portaAnt"></div><p class="msg small" id="portaMsg" aria-live="polite"></p>
         <p class="small mut" id="telVer"></p>
@@ -789,7 +812,11 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 <section class="band soft impsez" id="imp-aspetto" data-sez="aspetto">
   <div class="wrap"><h2>Aspetto e lingua</h2>
     <div class="impg"><div class="card impc"><h3>Lingua</h3><p><label>🌐 Lingua dell'app <span id="pfLang" class="implang"></span></label> <span class="mut">Flashcard e materiali restano nella loro lingua.</span></p><p class="small mut">Flashcard e materiali restano nella loro lingua.</p></div>
-    <div class="card impc"><h3>Aspetto</h3><label>Colori <select id="impTema"><option value="">Come il sistema</option><option value="light">Chiari</option><option value="dark">Scuri</option></select></label></div></div>
+    <div class="card impc"><h3>Aspetto</h3><label>Colori <select id="impTema"><option value="">Come il sistema</option><option value="light">Chiari</option><option value="dark">Scuri</option></select></label><p><label>Mappa del percorso <select id="impMappa"><option value="montagna">Montagna</option><option value="linea">Linea</option></select></label></p><p><label><input type="checkbox" id="impGioco"> La montagna (il gioco)</label> <span class="small mut">Sulla mappa e nel ripasso. Spento, l'app è come prima; quello che hai trovato resta.</span></p><p><label><input type="checkbox" id="impSuoni"> Suoni del gioco</label></p><p><label><input type="checkbox" id="impFermo"> Ferma le animazioni</label> <span class="small mut">Niente movimenti: nuvole, personaggio, coriandoli.</span></p></div>
+    <div class="card impc" id="impCodice"><h3>Codice per i testi privati</h3></div>
+    <div class="card impc"><div id="impLettere"><h3>Lettere</h3></div></div>
+    <div class="card impc"><div id="impCompagni"><h3>Compagni di spedizione</h3></div></div>
+    <div class="card impc" id="impRifugio"><h3>Rifugio</h3><p class="small">Una baita con la porta aperta, per le giornate storte. C'è sempre, anche con il gioco spento e senza internet.</p><div class="row"><button type="button" class="btn" data-rf-apri="">Entra nel Rifugio</button></div><p><button type="button" class="lnk" data-rf-apri="aiuto">È più di una giornata storta</button></p></div></div>
   </div>
 </section>
 <section class="band impsez" id="imp-dati" data-sez="dati">
@@ -805,6 +832,28 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
     </div>
   </div>
 </section>
+<!-- PLAN-11, punto 1: perché esiste Memoria. Fonti e date del controllo in docs/SCOPO.md -->
+<section class="band soft impsez" id="imp-perche" data-sez="perche" aria-labelledby="pcT">
+  <div class="wrap perche"><h2 id="pcT">Perché esiste Memoria</h2>
+    <p class="big">Chi parte più indietro deve trovare di più, non di meno. E quello che impari serve anche a qualcun altro.</p>
+    <h3>Sei promesse</h3>
+    <ol>
+      <li><b>Le mie parole.</b> Una parola che non conosci la puoi segnare e spiegare con parole tue, con la frase in cui l'hai trovata.</li>
+      <li><b>Spiegalo a qualcuno.</b> Quello che hai capito lo puoi spiegare a chi parte da zero e mandarglielo come vuoi; chi lo riceve può dirti dove non ha capito.</li>
+      <li><b>I foglietti.</b> Per scrivere bastano foglietti: un'idea alla volta, poi i mucchi, poi l'ordine. Anche insieme ad altre persone.</li>
+      <li><b>Parti diverse.</b> Chi parte da zero trova più strada: basi, passaggi, sessioni corte. Mai argomenti in meno o un traguardo più basso.</li>
+      <li><b>A chi serve.</b> Puoi scrivere a chi serve quello che studi. Resta tuo e non va da nessuna parte.</li>
+      <li><b>Fuori dai libri.</b> Quello che studi si può collegare a quello che succede intorno a te; le domande le fai tu, le risposte le scrivi tu.</li>
+    </ol>
+    <h3>Che cosa Memoria non farà mai</h3>
+    <ul><li>Vendere i tuoi dati.</li><li>Fare classifiche di persone.</li><li>Far pagare chi studia. Tutto funziona anche senza IA e senza account.</li></ul>
+    <h3>Da dove viene</h3>
+    <p>Memoria è ispirata alla scuola di Barbiana di don Lorenzo Milani. Non è stata approvata da lui, dai suoi allievi o da una fondazione: è solo un'idea presa da lì.</p>
+    <p><i lang="it" translate="no">Lettera a una professoressa</i> (1967) è firmata «Scuola di Barbiana»: un'opera scritta insieme ai ragazzi, con un metodo di scrittura collettiva. Secondo Cristiana De Santis (2025) quel metodo fu messo a punto attraverso lo scambio con il maestro Mario Lodi; quanto abbia contato ciascuno è un tema che gli studi continuano ad approfondire.</p>
+    <p><span>Correggere insieme il testo era una</span> <q lang="it" translate="no">gara a chi scopre parole da levare, [...] frasi troppo lunghe, due concetti in una frase sola</q><br><span class="small">Cioè: togliere le parole in più, accorciare le frasi lunghe, un'idea per frase.</span><br><span class="small mut" lang="it" translate="no">Scuola di Barbiana, <i>Lettera a una professoressa</i>, Libreria Editrice Fiorentina, 1967, p. 126 (la pagina è quella indicata nello studio); citata in C. De Santis, «Se la grammatica serve a capire la Costituzione: don Milani e l'equivoco della grammatica», <i>Italiano LinguaDue</i> 17 (2), 2025, p. 361.</span></p>
+    <p class="small mut">Le domande dei Foglietti vengono da qui. Fonti e date del controllo: docs/SCOPO.md, nella cartella dell'app.</p>
+  </div>
+</section>
 </main>
 </div>
 
@@ -816,7 +865,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   </div>
 </header>
 <nav class="scroll" aria-label="Parti della sessione">
-  <a href="#sessione">Sessione guidata</a><a href="#flash">Flashcard</a><a href="#misto">Ripasso misto</a><a href="#orale">Orale simulato</a><a href="#deboli">Punti deboli</a><a href="#libero">Studio libero</a><a href="#argomenti">Argomenti</a><a href="#prepara">Prepara le sessioni</a><a href="#metodo">Come è fatta una sessione</a><a href="#reel">Video-lezioni</a><a href="#piano">← Planner</a>
+  <a href="#sessione">Sessione guidata</a><a href="#flash">Flashcard</a><a href="#misto">Ripasso misto</a><a href="#orale">Orale simulato</a><a href="#deboli">Punti deboli</a><a href="#libero">Studio libero</a><a href="#argomenti">Argomenti</a><a href="#prepara">Prepara le sessioni</a><a href="#metodo">Come è fatta una sessione</a><a href="#reel">Video-lezioni</a><a href="#corso">Materiale del corso</a><a href="#piano">← Planner</a>
 </nav>
 <main>
 <section class="band soft" id="sessione">
@@ -866,7 +915,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         <div class="sel2"><select id="fcEx" aria-label="Esame"></select><select id="fcU" aria-label="Argomento"></select></div>
         <label for="fcQ">Domanda</label><textarea id="fcQ" style="min-height:64px"></textarea>
         <label for="fcA">Risposta</label><textarea id="fcA" style="min-height:80px"></textarea>
-        <div class="row"><button class="btn pri" id="fcAdd" type="button">Aggiungi</button><button class="btn" id="fcGen" type="button" hidden>Crea 6 carte con Claude</button></div>
+        <div class="row"><button class="btn pri" id="fcAdd" type="button">Aggiungi</button><button class="btn" id="fcGen" type="button" hidden>Crea 6 carte con l'IA</button></div>
         <p class="msg" id="fcMsg" aria-live="polite"></p>
         <details><summary>Tutte le flashcard (<span id="fcN">0</span>)</summary>
           <input id="fcSearch" placeholder="Cerca nelle carte" style="margin:10px 0" aria-label="Cerca nelle carte">
@@ -887,8 +936,8 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 
 <section class="band soft" id="orale">
   <div class="wrap">
-    <h2>Orale simulato con Claude</h2>
-    <p class="mut" style="margin-top:8px;max-width:70ch">Claude non vede le tue slide: lavora sull'argomento scelto e sugli appunti che incolli qui. Ogni richiesta usa il tuo account Claude; la prima volta ti chiede il permesso.</p>
+    <h2>Orale simulato con l'IA</h2>
+    <p class="mut" style="margin-top:8px;max-width:70ch">L'IA non vede le tue slide: lavora sull'argomento scelto e sugli appunti che incolli qui. Ogni richiesta usa l'IA che hai collegato in Impostazioni › IA.</p>
     <div class="two">
       <div class="card">
         <div class="sel2"><select id="orEx" aria-label="Esame"></select><select id="orU" aria-label="Argomento"></select></div>
@@ -923,7 +972,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
     <p class="mut" style="margin-top:8px;max-width:70ch">Segna i concetti che non ti tornano. Li ritrovi nel pannello del giorno il sabato e nei giorni di ripasso prima dell'esame. Quando li sai, spuntali.</p>
     <div class="row" style="margin-top:16px">
       <select id="wkEx" aria-label="Esame" style="max-width:280px"></select>
-      <input id="wkT" placeholder="Es. differenza tra ChIP ed EMSA" style="flex:1;min-width:200px" aria-label="Nuovo punto debole">
+      <input id="wkT" placeholder="Es. un concetto che confondi con un altro" data-esempio="Es. rivedere #" style="flex:1;min-width:200px" aria-label="Nuovo punto debole">
       <button class="btn pri" id="wkAdd" type="button">Aggiungi</button>
     </div>
     <ul class="list" id="wkList" style="margin-top:14px"></ul>
@@ -973,7 +1022,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
           <input id="frD" type="date" aria-label="Giorno" style="max-width:170px">
           <input id="frMin" type="number" min="1" max="720" placeholder="Minuti" aria-label="Minuti" style="max-width:110px">
         </div>
-        <input id="frT" placeholder="Cosa hai studiato (es. riletto vie del cAMP)" aria-label="Cosa hai studiato" style="width:100%;margin-top:10px">
+        <input id="frT" placeholder="Cosa hai studiato (es. riletto un capitolo)" data-esempio="Cosa hai studiato (es. riletto #)" aria-label="Cosa hai studiato" style="width:100%;margin-top:10px">
         <button class="btn" id="frAdd" type="button" style="margin-top:10px">Aggiungi a mano</button>
       </div>
     </div>
@@ -1030,7 +1079,8 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 </main>
 </div>
 
-<script src="cfu.js"></script><script src="lettura.js"></script><script src="errori.js"></script><script src="occlusione.js"></script><script src="misto.js"></script><script src="anki.js"></script><script src="apkg.js"></script><script src="prove.js"></script><script src="fsrs.js"></script><script src="ripasso.js"></script><script src="padronanza.js"></script><script src="novita.js"></script><script src="festivita.js"></script><script src="moduli.js"></script><script src="argomenti.js"></script><script src="sessioni.js"></script><script src="promemoria.js"></script><script src="eventi.js"></script><script src="porta.js"></script><script src="motori.js"></script><script src="dati/atenei.js"></script><script src="dati/esempi.js"></script><script src="dati/chiusure.js"></script>
+<script src="modalita.js"></script><script src="lavori.js"></script><script src="concorsi/concorso.js"></script><script src="concorsi/bando.js"></script><script src="concorsi/quiz.js"></script><script src="concorsi/punti.js"></script><script src="concorsi/comuni.js"></script><script src="concorsi/tempo.js"></script><script src="concorsi/esiti.js"></script><script src="concorsi/titoli.js"></script><script src="concorsi/privati.js"></script>
+<script src="concorsi/scritti.js"></script><script src="concorsi/norme.js"></script><script src="phd.js"></script><script src="curioso.js"></script><script src="tesi.js"></script><script src="dati/domande.js"></script><script src="dati/fonti.js"></script><script src="leggianche.js"></script><script src="cfu.js"></script><script src="tirocinio.js"></script><script src="statomoduli.js"></script><script src="lettura.js"></script><script src="parole.js"></script><script src="lezione.js"></script><script src="basi.js"></script><script src="foglietti.js"></script><script src="achiserve.js"></script><script src="fuori.js"></script><script src="zaino.js"></script><script src="errori.js"></script><script src="occlusione.js"></script><script src="misto.js"></script><script src="anki.js"></script><script src="apkg.js"></script><script src="prove.js"></script><script src="fsrs.js"></script><script src="ripasso.js"></script><script src="padronanza.js"></script><script src="novita.js"></script><script src="festivita.js"></script><script src="moduli.js"></script><script src="argomenti.js"></script><script src="sessioni.js"></script><script src="promemoria.js"></script><script src="eventi.js"></script><script src="porta.js"></script><script src="motori.js"></script><script src="dati/atenei.js"></script><script src="dati/esempi.js"></script><script src="dati/chiusure.js"></script>
 <script>
 /* Contesto del corso per i prompt dell'IA: corso di laurea e disciplina del profilo, mai una materia fissa. */
 window.NS_DISC_NOMI = { neuro: 'Neuroscienze', psicologia: 'Psicologia', sanitarie: 'Professioni sanitarie', fisica: 'Fisica', giurisprudenza: 'Giurisprudenza', 'servizio-sociale': 'Servizio sociale', architettura: 'Architettura', economia: 'Economia', formazione: 'Scienze della formazione', informatica: 'Informatica', ingegneria: 'Ingegneria', lettere: 'Lettere e storia', lingue: 'Lingue', 'scienze-politiche': 'Scienze politiche' };
@@ -1080,7 +1130,7 @@ for (const k of ORDER) {
     E[id] = { mn: m.n, n: x.n + ' · ' + m.n, k: x.k + ' · ' + m.n, c: x.c, fmt: x.fmt, rip: x.rip, exam: m.exam || '', appelli: ap, u, cartella: m.cartella || x.cartella || '', padre: k, modulo: i, votoMod: MODS.votoNum(m.voto) != null ? m.voto : '' };
     const dd = +m.days || (+x.days ? Math.max(1, Math.round(x.days * w), u.length) : 0); if (dd) E[id].days = dd;
     if (x.scritto) E[id].scritto = true;
-    if (!MODS.fatto(m)) PORDER.push(id);   // i moduli già superati non entrano nel planner
+    if (!MODS.fatto(m) && !m.no) PORDER.push(id);   // i moduli già superati, o «non ancora», non entrano nel planner
   });
 }
 const SES = {
@@ -1175,6 +1225,19 @@ const clean = o => {
   s.nascondiNonSup = !!s.nascondiNonSup;
   // lettura attiva (web/lettura.js): note ed evidenziazioni dei file, pagine viste, dubbi aperti
   if (window.LETTURA) { s.lettura = window.LETTURA.pulisci(s.lettura); s.dubbi = window.LETTURA.pulisciDubbi(s.dubbi); }
+  // «Le mie parole» (web/parole.js, PLAN-11): voci con la frase, il file e la pagina; quelle tolte restano segnate per l'unione
+  s.parole = window.PAROLE ? window.PAROLE.pulisci(s.parole) : (s.parole && typeof s.parole === 'object' ? s.parole : {});
+  // «Spiegalo a qualcuno» (web/lezione.js, PLAN-11): le tue lezioni e quelle ricevute (già ripulite all'arrivo, ripulite di nuovo qui)
+  // «Parti diverse» (web/basi.js, PLAN-11): da dove parto (privato), basi degli argomenti (un argomento tolto sparisce), punto da cui riprendere
+  if (window.BASI) { s.daDove = window.BASI.pulisciDaDove(s.daDove); const V = []; for (const k of Object.keys(E)) for (const t of (E[k].u || [])) if (t[2]) V.push(t[2]); s.basi = window.BASI.pulisci(s.basi, V.length ? V : null); }
+  { const r = s.riprendi && typeof s.riprendi === 'object' ? s.riprendi : {}, o = {}; for (const [k, v] of Object.entries(r).slice(-500)) if (k.length <= 60 && v && typeof v.t === 'string' && v.t.trim()) o[k] = { t: v.t.slice(0, 200), d: /^\d{4}-\d{2}-\d{2}$/.test(v.d || '') ? v.d : '', ts: +v.ts || 0 }; s.riprendi = o; }
+  // «Fuori dai libri» (web/fuori.js, PLAN-11): collegamenti alla realtà e la scelta (una volta sola) della lettura a settimana
+  if (window.FUORI) { s.fuori = window.FUORI.pulisci(s.fuori); s.fuoriSett = window.FUORI.pulisciSett(s.fuoriSett); }
+  // «A chi serve» (web/achiserve.js, PLAN-11): una riga privata per esame, progetto o percorso
+  s.aChi = window.ACHISERVE ? window.ACHISERVE.pulisci(s.aChi) : {};
+  // «I foglietti» (web/foglietti.js, PLAN-11): tavoli, mucchi e foglietti, quelli tolti restano segnati per l'unione
+  s.fogli = window.FOGLIETTI ? window.FOGLIETTI.pulisci(s.fogli) : (s.fogli && typeof s.fogli === 'object' ? s.fogli : {});
+  if (window.LEZIONE) { s.lezioniMie = window.LEZIONE.pulisciMie(s.lezioniMie); s.lezioni = window.LEZIONE.pulisciRicevute(s.lezioni); }
   // archivio degli errori (web/errori.js): i punti deboli di prima diventano errori, con gli stessi codici
   if (window.ERRORI) s.weak = window.ERRORI.pulisci(s.weak, ds(new Date()));
   s.erroriLimite = Math.max(1, Math.min(100, Math.round(+s.erroriLimite || 15)));
@@ -1189,6 +1252,25 @@ const clean = o => {
   // padronanza (web/padronanza.js): prove della sessione e livelli scelti a mano
   if (window.PADRONANZA) { s.prove = window.PADRONANZA.pulisciProve(s.prove); s.padronanza = window.PADRONANZA.pulisciMano(s.padronanza); }
   s.eventi = window.EVENTI ? window.EVENTI.pulisci(s.eventi) : [];
+  // progetti, percorsi e tesi (web/lavori.js): codici fissi, eliminazioni segnate con la data
+  s.lavori = window.LAVORI ? window.LAVORI.pulisciTutti(s.lavori) : {};
+  // dottorato (web/phd.js): inizio, durata, corso, primo progetto e data del passaggio dalla pagina di prima
+  { const p = s.phd && typeof s.phd === 'object' ? s.phd : {}, o = {}; if (/^\d{4}-\d{2}-\d{2}$/.test(p.inizio || '')) o.inizio = p.inizio; if ([3, 4].includes(+p.anni)) o.anni = +p.anni; if (typeof p.scuola === 'string') o.scuola = p.scuola.slice(0, 120); if (window.LAVORI && window.LAVORI.valido(p.progetto)) o.progetto = p.progetto; if (+p.migrato) o.migrato = +p.migrato; s.phd = o; }
+  // Curiosi (web/curioso.js): scoperte con la data della modifica; interessi, ambito, percorsi di prima già passati, ricordi accesi o no
+  s.scoperte = window.CURIOSO ? window.CURIOSO.pulisciScoperte(s.scoperte) : {};
+  // registro dell'uso dell'IA nella tesi (PLAN-6, punto 14): fuori dai dati della tesi, si unisce voce per voce
+  s.registroIA = window.TESI ? window.TESI.pulisciRegistro(s.registroIA) : {};
+  { const c = s.curioso && typeof s.curioso === 'object' ? s.curioso : {}, o = {};
+    if (Array.isArray(c.interessi)) o.interessi = c.interessi.map(x => String(x || '').trim().slice(0, 60)).filter(Boolean).slice(0, 24);
+    if (typeof c.ambito === 'string') o.ambito = c.ambito.slice(0, 120);
+    if (c.da && typeof c.da === 'object') { o.da = {}; for (const [k, v] of Object.entries(c.da)) if (window.LAVORI && window.LAVORI.valido(v)) o.da[String(k).slice(0, 40)] = v; }
+    if (+c.migrato) o.migrato = +c.migrato; if (c.ricordi === false) o.ricordi = false; s.curioso = o; }
+  // scadenze tolte (codice → data): servono all'unione con il telefono, perché una scadenza tolta non torni
+  { const t = s.tolti && typeof s.tolti === 'object' ? s.tolti : {}, o = {}; for (const [k, v] of Object.entries(t).slice(-2000)) if (typeof k === 'string' && k.length <= 80 && +v > 0) o[k] = +v; s.tolti = o; }
+  // funzioni accese o spente a mano nelle Impostazioni (web/modalita.js: «accendibili»): solo vero/falso
+  { const f = {}; for (const [k, v] of Object.entries(s.funzioni && typeof s.funzioni === 'object' ? s.funzioni : {})) if (window.MODALITA && window.MODALITA.TUTTE.includes(k) && typeof v === 'boolean') f[k] = v; s.funzioni = f; }
+  // altre modalità accese oltre alla principale (PLAN-6, punto 5, web/duemodi.js): solo chiavi conosciute
+  { const m = s.modi && typeof s.modi === 'object' ? s.modi : {}, ok = window.MODALITA ? window.MODALITA.chiavi() : []; s.modi = { altre: (Array.isArray(m.altre) ? m.altre : []).filter((k, i, A) => ok.includes(k) && A.indexOf(k) === i).slice(0, 5), mod: +m.mod || 0 }; }
   // schede delle sessioni (web/prepara.js): solo riferimenti a file e pagine, mai i file
   for (const [u, c] of Object.entries(s.schede)) {
     if (!c || typeof c !== 'object') { delete s.schede[u]; continue; }
@@ -1210,7 +1292,8 @@ if (window.RIPASSO && !st.ripasso.migrato) {
 }
 
 const hot = window.claude && window.claude.hot;
-let sel = today(), month = sel.slice(0, 7);
+// il riquadro del giorno parte chiuso: si apre con un clic sul giorno (oggi resta evidenziato)
+let sel = today(), month = sel.slice(0, 7), dayOpen = false;
 
 /* ---------- plan ---------- */
 const exStatus = id => (E[id] && E[id].votoMod) ? 'passed' : (st.exams[id] && st.exams[id].status) || 'todo';
@@ -1220,8 +1303,14 @@ const userDate = id => st.exams[id] && validDate(st.exams[id].date) ? st.exams[i
 // appelli: quelli del profilo più quelli aggiunti qui (st.exams[id].appelli), meno quelli tolti. Si aggiungono man mano che si conoscono.
 const appelliOf = id => { const o = st.exams[id] || {}, via = new Set(o.tolti || []); return [...new Set([...(E[id].appelli || []), ...(o.appelli || [])])].filter(a => validDate(a) && !via.has(a)).sort(); };
 const dateOf = id => userDate(id) || (appelliOf(id).includes(E[id].exam) ? E[id].exam : '') || appelliOf(id).find(a => a >= today()) || '';
-function addAppello(id, d) {
+function addAppello(id, d, subito) {
   if (!E[id] || !validDate(d)) return;
+  if (!subito && periodoDi(id) && !dateOf(id) && window.ORGANIZZA && window.ORGANIZZA.anteprima) {
+    const riga = $('exams').querySelector(`[data-row="${id}"]`), box = document.createElement('div');
+    box.className = 'perant'; if (riga) riga.querySelector('.inf').appendChild(box); else return addAppello(id, d, true);
+    window.ORGANIZZA.anteprima(box, 'Con la data vera il piano cambia così', s => { const o = s.exams[id] = Object.assign({}, s.exams[id]); o.appelli = [...new Set([...(o.appelli || []), d])].sort(); o.tolti = (o.tolti || []).filter(x => x !== d); delete o.periodo; });
+    return;
+  }
   const o = st.exams[id] = Object.assign({}, st.exams[id]);
   o.appelli = [...new Set([...(o.appelli || []), d])].sort(); o.tolti = (o.tolti || []).filter(x => x !== d);
   save(); renderAll({ force: true });
@@ -1234,12 +1323,38 @@ function delAppello(id, d) {
   if (o.date === d) delete o.date;
   save(); renderAll({ force: true });
 }
+// periodo indicativo di un esame senza data: scelta del mese, bozza provvisoria, mese passato
+function periodoHtml(id) {
+  const m = periodoDi(id), b = P && P.blocks.find(x => x.id === id && x.prov);
+  const campo = `<label class="small">Periodo indicativo <input type="month" data-id="${id}" data-f="periodo" value="${m}" min="${START.slice(0, 7)}" aria-label="Periodo indicativo di ${H(E[id].n)}"></label>`;
+  if (periodoPassato(id)) return `<div class="w perpass" role="group" aria-label="Periodo passato"><p>Il periodo indicativo (${meseTxt(m)}) è passato senza una data. Cosa faccio?</p>
+    <div class="row"><button type="button" class="btn" data-per="dopo" data-id="${id}">Sposta al mese dopo</button><button type="button" class="btn" data-per="data" data-id="${id}">Inserisco la data</button><button type="button" class="btn" data-per="togli" data-id="${id}">Togli il periodo</button></div></div>`;
+  if (m && b) return `<p class="small"><span class="provt">Provvisoria</span> Bozza di studio ${b.n ? shortD(b.start) + ' → ' + shortD(b.end) : '—'}, fino a fine ${meseTxt(m)}. Niente conto alla rovescia né promemoria finché non c'è la data vera.</p>${campo}`;
+  return `<p class="w">Manca l'appello: quando lo conosci aggiungilo qui e il planner divide gli argomenti nei giorni prima. Intanto puoi scegliere un periodo indicativo: il planner prepara una bozza provvisoria.</p>${campo}`;
+}
+$('exams').addEventListener('click', e => {
+  const b = e.target.closest('[data-per]'); if (!b) return;
+  const id = b.dataset.id, m = periodoDi(id);
+  if (b.dataset.per === 'data') { const f = $('exams').querySelector(`[data-appadd="${id}"]`); if (f) f.focus(); return; }
+  PI_applicaPeriodo(id, b.dataset.per === 'dopo' && m ? (() => { const [y, mm] = m.split('-').map(Number); const d = new Date(y, mm, 1); return d.getFullYear() + '-' + pad(d.getMonth() + 1); })() : '');
+});
+function PI_applicaPeriodo(id, m) { const o = st.exams[id] = Object.assign({}, st.exams[id]); if (m) o.periodo = m; else delete o.periodo; save(); renderAll({ force: true }); }
 // riga «Appelli» con le date (✕ per toglierle) e un campo per aggiungerne: nel planner e nel profilo
 function appelliEd(id) {
   const A = appelliOf(id), cur = dateOf(id);
   return `<div class="appl"><span class="small mut">Appelli${A.length ? '' : ': aggiungili quando li conosci'}</span>${A.map(a => `<span class="appc${a === cur ? ' on' : ''}${a < today() ? ' old' : ''}" title="${a === cur ? 'Il planner prepara questo appello' : ''}">${shortD(a)}${a.slice(0, 4) !== today().slice(0, 4) ? ' ' + a.slice(0, 4) : ''}<button type="button" data-appdel="${id}" data-d="${a}" aria-label="Togli l'appello del ${long(a)}">✕</button></span>`).join('')}<input type="date" data-appadd="${id}" min="${START}" aria-label="Aggiungi un appello di ${String(E[id].n).replace(/[&"<>]/g, c => "&#" + c.charCodeAt(0) + ";")}" title="Aggiungi un appello"></div>`;
 }
-const daFissare = () => PORDER.filter(id => !dateOf(id) && exStatus(id) !== 'passed');
+/* Periodo indicativo (punto 12): per un esame senza data si sceglie un mese (st.exams[id].periodo = 'AAAA-MM').
+   Il planner prepara una bozza «provvisoria» fino alla fine del mese: niente conto alla rovescia, promemoria,
+   «Com'è andata?» né .ics (nextExam e le esportazioni saltano i blocchi provvisori). Con la data vera: anteprima
+   dei cambi. Se il mese passa senza data: si chiede cosa fare. */
+const periodoDi = id => { const v = st.exams[id] && st.exams[id].periodo; return /^\d{4}-(0[1-9]|1[0-2])$/.test(v || '') ? v : ''; };
+const fineMese = m => { const [y, mm] = m.split('-').map(Number); return ds(new Date(y, mm, 0)); };
+const periodoPassato = id => !!periodoDi(id) && !dateOf(id) && fineMese(periodoDi(id)) < today();
+// data per costruire il piano: quella vera, altrimenti la fine del periodo indicativo (se non è passato)
+const dataPiano = id => dateOf(id) || (periodoDi(id) && !periodoPassato(id) ? fineMese(periodoDi(id)) : '');
+const meseTxt = m => { const [y, mm] = m.split('-').map(Number); return MESI[mm - 1] + ' ' + y; };
+const daFissare = () => PORDER.filter(id => !dataPiano(id) && exStatus(id) !== 'passed');
 
 const pesi = id => daFare(id).map(i => +(st.pesiArg || {})[E[id].u[i][2]] || 1);
 // IDX: le posizioni degli argomenti ancora da fare (quelli già fatti nei giorni passati non si ripianificano)
@@ -1291,7 +1406,7 @@ function build(reserved) {
   let cur = START;
   const blocks = [], days = {}, extra = {}, quote = {}, taken = new Set([...Object.keys(passatiFissi()), ...Object.keys(manuali())]), anch = {}, manca = {};
   // solo gli esami con un appello: gli altri aspettano che l'appello venga inserito (daFissare)
-  const fixed = PORDER.filter(id => E[id].days).map(id => [id, dateOf(id)]).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x[1] || '')).sort((a, b) => a[1] < b[1] ? -1 : 1);
+  const fixed = PORDER.filter(id => E[id].days).map(id => [id, dataPiano(id)]).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x[1] || '')).sort((a, b) => a[1] < b[1] ? -1 : 1);
   for (const [id, ex] of fixed) {
     const D = [];
     // la data di inizio scelta a mano vale più del calcolo: prima di quella data non si studia questo esame
@@ -1318,8 +1433,8 @@ function build(reserved) {
     ids.forEach(id => { anch[id] = spread(r.giorni[id], daFare(id), pesi(id)); });
     Object.assign(quote, r.quote);
   }
-  for (const id of PORDER.filter(dateOf)) {
-    const U = E[id].u, IDX = daFare(id), user = dateOf(id);
+  for (const id of PORDER.filter(dataPiano)) {
+    const U = E[id].u, IDX = daFare(id), user = dataPiano(id);
     let slots = [];
     let d = cur, ui = 0, rip = 0, sinceSat = 0, week = [];
     if (anch[id]) { slots = anch[id]; d = cur; }
@@ -1345,7 +1460,7 @@ function build(reserved) {
     const ex = user;
     const cnt = {}; kept.forEach(s => { if (s.ph === 'u') { s.part = (cnt[s.u] = (cnt[s.u] || 0) + 1); } });
     kept.forEach((s, i) => { s.id = id; s.i = i; s.n = kept.length; if (s.ph === 'u') s.parts = cnt[s.u]; if (!days[s.d]) days[s.d] = s; else (extra[s.d] = extra[s.d] || []).push(s); });
-    blocks.push({ id, start: kept.length ? kept[0].d : cur, end, n: kept.length, ex, set: true, auto: !userDate(id) && !validDate(E[id].exam), left, units: U.length, manca: manca[id] || 0, inizio: inizioDi(id) });
+    blocks.push({ id, start: kept.length ? kept[0].d : cur, end, n: kept.length, ex, set: true, auto: !userDate(id) && !validDate(E[id].exam), left, units: U.length, manca: manca[id] || 0, inizio: inizioDi(id), prov: !dateOf(id) });
     if (kept.length && !anch[id]) cur = add(end, 1);
   }
   // giorni scelti a mano: esame e argomento come li hai scelti (segnati ✎)
@@ -1382,7 +1497,20 @@ function sessioni(R) {
   return out;
 }
 let P;
+// progetti, percorsi e tesi entrano nella stessa tabella degli esami (E), fuori dal calendario degli appelli (non sono in ORDER):
+// così flashcard, note, errori, dubbi, sessioni, lettura e ricerca li trattano come un esame, senza copie (web/lavori.js)
+function lavoriInE() {
+  const L = window.LAVORI; if (!L) return;
+  const vivi = new Set();
+  for (const v of L.vivi(st.lavori)) {
+    vivi.add(v.id);
+    E[v.id] = Object.assign(E[v.id] && E[v.id].lavoro ? E[v.id] : {}, { n: v.n, k: v.k, c: v.c, fmt: '', rip: '', exam: v.data || '', appelli: [], lavoro: v.tipo, u: v.u.length ? v.u : [['Argomenti da definire', '', 'a' + v.id.replace(/[^a-z0-9]/g, '').slice(0, 12)]] });
+  }
+  for (const k of Object.keys(E)) if (E[k].lavoro && !vivi.has(k)) delete E[k];
+  try { exOptsAgg(); } catch (e) { /* le scelte non sono ancora pronte: le riempie l'avvio, più sotto */ }
+}
 function plan() {
+  lavoriInE();
   let reserved = new Set(), R;
   for (let it = 0; it < 4; it++) {
     R = build(reserved);
@@ -1400,7 +1528,7 @@ function plan() {
     reserved = nr;
   }
   const exams = {};
-  for (const b of R.blocks) (exams[b.ex] = exams[b.ex] || []).push(b.id);
+  for (const b of R.blocks) if (!b.prov) (exams[b.ex] = exams[b.ex] || []).push(b.id);
   for (const r of reserved) if (r.includes('#')) { const [d, id] = r.split('#'); if (!(R.days[d] && R.days[d].manuale)) R.days[d] = { d, id, ph: 'fin' }; }
   const lastEx = R.blocks.reduce((a, b) => b.ex > a ? b.ex : a, START);
   for (let d = START; d < lastEx; d = add(d, 1)) {
@@ -1443,7 +1571,7 @@ function topic(x) {
   if (x.ph === 'rip2') return { t: 'Ripasso e recupero in vista dell\'esame', s: e.rip + ' · recupera anche i giorni saltati', lab: 'Giorno di margine' };
   return { t: 'Ripasso finale prima dell\'esame', s: e.rip, lab: 'Prima dell\'esame' };
 }
-const nextExam = () => P && P.blocks.find(b => b.ex >= today() && exStatus(b.id) !== 'passed');
+const nextExam = () => P && P.blocks.find(b => !b.prov && b.ex >= today() && exStatus(b.id) !== 'passed');
 
 /* ---------- save / sync ---------- */
 let doc = null, ready = false, timer = 0, chain = Promise.resolve();
@@ -1525,6 +1653,9 @@ function riassuntoSess(L, max) {
   return g.slice(0, m).map(z => E[z.id].k + ' ' + minTxt(z.min)).join(' + ') + (g.length > m ? ' +' + (g.length - m) : '');
 }
 const ESI = { ok: 'Fatta', half: 'A metà', skip: 'Saltata' };
+const DICO = { studio: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20a2 2 0 0 0 2 2h13v-4"/></svg>',
+  impegno: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>',
+  nota: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg>' };
 // riga di una sessione con i suoi pulsanti (Fatta / A metà / Saltata): si spuntano una per una
 function sessRiga(d, x, conTema) {
   const r = sedDi(d)[x.sid], es = r ? r.esito : '', tp = topic(x);
@@ -1532,7 +1663,8 @@ function sessRiga(d, x, conTema) {
     ${x.pausaPrima ? `<p class="small mut sesp">Pausa di ${x.pausaPrima} minuti prima di cambiare materia</p>` : ''}
     <div class="sesh"><span class="chip" style="--c:${E[x.id].c}">${E[x.id].k}</span><span class="small"><b>${x.ora || ''}</b> · ${x.dur === SS.durata(x.tipo, st.sessioni) ? `<span>${H(SS.nome(x.tipo, st.sessioni))}</span> ` : ''}${minTxt(x.dur)}${r && r.min && r.esito ? ` · <span>${r.min} minuti di studio</span>` : ''}</span></div>
     ${conTema ? `<p class="small">${tp.t}</p>` : ''}
-    <div class="row sesb">${Object.entries(ESI).map(([k, v]) => `<button type="button" class="btn${es === k ? ' on' : ''}" data-ses="${x.sid}" data-es="${k}" aria-pressed="${es === k}">${v}</button>`).join('')}</div>
+    <div class="row sesb"><label class="small"><input type="checkbox" data-ses="${x.sid}" data-es="ok"${es === 'ok' ? ' checked' : ''}> Fatta</label>
+      <details class="sesmenu"><summary aria-label="Altre azioni sulla sessione">⋯</summary><div class="row">${['half', 'skip'].map(k => `<button type="button" class="btn${es === k ? ' on' : ''}" data-ses="${x.sid}" data-es="${k}" aria-pressed="${es === k}">${ESI[k]}</button>`).join('')}<button type="button" class="btn" data-ses="${x.sid}" data-es="">Azzera</button></div></details></div>
   </div>`;
 }
 function renderHead() {
@@ -1576,10 +1708,10 @@ function cella(d, inM, t) {
   let lab = '', ph = '', c = '';
   if (!inM) cls.push('out');
   if (ex) { cls.push('ex'); lab = 'Esame'; ph = ex.map(id => E[id].k).join(', '); }
-  else if (info) { const L = sessDi(d); cls.push('s'); c = E[info.id].c; lab = L.length > 1 || (L[0] && L[0].dur !== SS.RIF) ? riassuntoSess(L) : E[info.id].k; ph = topic(info).t; if (d < t && !s) cls.push('miss'); if (new Set(L.map(x => x.id)).size > 1) cls.push('multi'); }
+  else if (info) { const L = sessDi(d); cls.push('s'); if (P.blocks.some(b => b.id === info.id && b.prov)) cls.push('prov'); c = E[info.id].c; lab = L.length > 1 || (L[0] && L[0].dur !== SS.RIF) ? riassuntoSess(L) : E[info.id].k; ph = topic(info).t; if (d < t && !s) cls.push('miss'); if (new Set(L.map(x => x.id)).size > 1) cls.push('multi'); }
   else cls.push('off');
   if (d === t) cls.push('tdy');
-  if (d === sel) cls.push('sel');
+  if (d === sel && dayOpen) cls.push('sel');
   // ✎: in questo giorno c'è una scelta tua (argomento, tipo di sessione o materia) che vale più del calcolo
   const tua = sessDi(d).some(x => x.manuale) || !!st.sessioni.perData[d] || st.insieme.some(g => g.manuale && g.manuale[d]);
   const mk = (s ? ST[s][1] : (st.notes[d] ? '•' : '')) + (tua ? '✎' : '');
@@ -1600,6 +1732,7 @@ function renderCal() {
     h += cella(d, k >= off && k < off + dim, t);
   }
   $('grid').innerHTML = h;
+  if (typeof settimana === 'function') settimana();
 
   const past = Object.keys(P.days).filter(d => d <= t);
   const done = past.filter(d => st.days[d] === 'ok').length;
@@ -1613,23 +1746,31 @@ function renderCal() {
 
 function renderDay(keepNote) {
   const d = sel, info = P.days[d], ex = P.exams[d];
-  let h = `<h3 style="text-transform:capitalize">${long(d)} ${pd(d).getFullYear()}</h3>`;
+  const libero = !info && !ex;
+  // giorno libero: una riga con la data e le icone Studio, Impegno, Nota
+  let h = libero ? `<div class="row dlib"><h3 style="text-transform:capitalize">${long(d)} ${pd(d).getFullYear()}</h3><span class="sp"></span>
+      <button class="btn dico" type="button" id="dFree" title="Studio libero" aria-label="Aggiungi studio libero">${DICO.studio}</button><button class="btn dico" type="button" data-dimp title="Impegno" aria-label="Aggiungi un impegno">${DICO.impegno}</button><button class="btn dico" type="button" data-dnota title="Nota" aria-label="Scrivi una nota">${DICO.nota}</button></div>`
+    : `<h3 style="text-transform:capitalize">${long(d)} ${pd(d).getFullYear()}</h3>`;
   if (ex) h += ex.map(id => `<span class="chip" style="--c:${E[id].c}">Esame · ${E[id].n}</span>`).join('') + `<p class="small mut">${ex.map(id => E[id].fmt).join(' ')}</p>`;
   if (info) {
     const tp = topic(info), b = P.blocks.find(x => x.id === info.id);
     h += `<span class="chip" style="--c:${E[info.id].c}">${E[info.id].n} · ${tp.lab}</span>
-      <p class="tp">${tp.t}</p>
-      <p class="small"><b>Fonti:</b> ${tp.s}</p>
-      <p class="small mut">Esame ${b.set ? 'il' : 'indicativo il'} ${long(b.ex)}</p>
+      <details class="small"><summary>Argomento e fonti</summary><p class="tp">${tp.t}</p>
+      <p class="small"><b>Fonti:</b> ${tp.s}</p></details>
+      <p class="small mut">${b.prov ? `<span class="provt">Provvisoria</span> Bozza: esame nel periodo indicativo (${meseTxt(periodoDi(info.id))}), data ancora da sapere` : `Esame ${b.set ? 'il' : 'indicativo il'} ${long(b.ex)}`}</p>
       ${['set', 'rip', 'fin', 'rip2'].includes(info.ph) ? weakHtml(info.id) : ''}
       <div class="sesl2"><p class="small"><b>${sessDi(d).length === 1 ? 'Una sessione' : sessDi(d).length + ' sessioni'}</b> · ${riassuntoSess(sessDi(d), 9)}</p>${sessDi(d).map(x => sessRiga(d, x, sessDi(d).length > 1)).join('')}</div>
       ${d === today() ? '<button class="btn pri" type="button" id="dStart">Avvia la sessione di oggi</button>' : ''}
-      <details open><summary>Struttura della sessione</summary>${sessDi(d)[0] && sessDi(d)[0].dur !== SS.RIF ? `<ol class="small">${SS.fasi(sessDi(d)[0].tipo, st.sessioni, sessDi(d)[0].dur).map(f => `<li><span>${f.n}</span> · <span>${f.min} minuti</span></li>`).join('')}</ol>` : sesHtml(info.ph)}</details>`;
-  } else if (!ex) h += `<p class="mut">Giorno libero: ${HOL.has(d) ? 'festivo' : pd(d).getDay() === 0 ? 'domenica' : EVB(d) ? 'impegno, niente studio' : 'nessuna sessione in programma'}.</p>`;
+      <details><summary>Struttura della sessione</summary>${sessDi(d)[0] && sessDi(d)[0].dur !== SS.RIF ? `<ol class="small">${SS.fasi(sessDi(d)[0].tipo, st.sessioni, sessDi(d)[0].dur).map(f => `<li><span>${f.n}</span> · <span>${f.min} minuti</span></li>`).join('')}</ol>` : sesHtml(info.ph)}</details>`;
+  } else if (!ex) h += `<p class="small mut">${HOL.has(d) ? 'Festivo' : pd(d).getDay() === 0 ? 'Domenica' : EVB(d) ? 'Impegno, niente studio' : 'Nessuna sessione in programma'}.</p>`;
   const fl = freeOf(d);
   if (fl.length) h += `<p class="small"><b>Studio libero:</b> ${fl.map(f => hm(f.min) + (E[f.ex] ? ' ' + E[f.ex].k : '') + (f.t ? ' · ' + H(f.t) : '')).join('; ')}</p>`;
-  h += `<button class="btn" type="button" id="dFree" style="margin-top:8px">+ Studio libero in questo giorno</button>`;
+  if (!libero) h += `<button class="btn" type="button" id="dFree" style="margin-top:8px">+ Studio libero in questo giorno</button>`;
   $('dayInfo').innerHTML = h;
+  // «Fatto / A metà / Saltato / Azzera» del giorno: nel menu ⋯, solo nei giorni con sessioni
+  $('stMenu').hidden = !info;
+  if (!keepNote) $('noteBox').open = false;
+  $('noteBox').querySelector('summary').textContent = st.notes[d] ? 'Nota del giorno ·  c\'è una nota' : 'Nota del giorno';
   for (const b of $('stBtns').children) b.classList.toggle('on', !!b.dataset.s && st.days[d] === b.dataset.s);
   if (!keepNote || document.activeElement !== $('note')) $('note').value = st.notes[d] || '';
   window.dispatchEvent(new CustomEvent('piano-giorno', { detail: d }));
@@ -1650,7 +1791,8 @@ function renderTL() {
     h += `<span class="nm">${E[b.id].n}<br><span class="small mut">appello ${shortD(b.ex)}${b.auto ? ' (il primo utile)' : ''}${pass ? ' · superato' : ''}</span></span>
       <div class="trk">${bg()}${b.n ? `<i class="bar" style="--c:${E[b.id].c};left:${pc(b.start)}%;width:${pc(add(b.end, 1)) - pc(b.start)}%;${pass ? 'opacity:.4' : ''}"></i>` : ''}<i class="ex" style="left:${pc(b.ex)}%"></i></div>`;
   }
-  if (!P.blocks.length) h = `<p class="nsapp">${P.daFissare.length ? 'Il planner si crea dopo aver inserito gli appelli: ' + P.daFissare.length + (P.daFissare.length === 1 ? ' esame aspetta' : ' esami aspettano') + ' le date. Scrivile qui sotto in «Esami» o nelle Impostazioni.' : 'Nessun esame da preparare.'}</p>`;
+  if (!P.blocks.length && window.LAB && window.LAB.funzione && !window.LAB.funzione('appelli')) h = `<p class="nsapp">Qui ci sono le tue sessioni, gli impegni e le scadenze. Aggiungili dal calendario: un clic su un giorno.</p>`;
+  else if (!P.blocks.length) h = `<p class="nsapp">${P.daFissare.length ? 'Il planner si crea dopo aver inserito gli appelli: ' + P.daFissare.length + (P.daFissare.length === 1 ? ' esame aspetta' : ' esami aspettano') + ' le date. Scrivile qui sotto in «Esami» o nelle Impostazioni.' : 'Nessun esame da preparare.'}</p>`;
   $('tl').innerHTML = h;
   const todo = P.blocks.filter(b => exStatus(b.id) !== 'passed');
   const lastTodo = todo.reduce((a, b) => b.ex > a ? b.ex : a, '');
@@ -1735,7 +1877,7 @@ const chipNome = id => E[id].padre ? `<span class="modn">${E[id].modulo + 1}</sp
 function renderExams(force) {
   renderSup();
   if (!force && $('exams').contains(document.activeElement)) return;
-  $('exams').innerHTML = P.blocks.map(b => {
+  $('exams').innerHTML = P.blocks.filter(b => !b.prov).map(b => {
     const e = st.exams[b.id] || {}, s = exStatus(b.id), U = E[b.id].u;
     return `<div class="exr ${s === 'passed' ? 'pass' : ''}" style="--c:${E[b.id].c}" data-row="${b.id}">
       <div class="inf"><span class="chip" style="--c:${E[b.id].c}">${chipNome(b.id)}</span>
@@ -1755,9 +1897,9 @@ function renderExams(force) {
       <div><label for="g-${b.id}">Voto</label><input id="g-${b.id}" data-id="${b.id}" data-f="grade" inputmode="numeric" maxlength="6" placeholder="—"></div>`}
       ${supApre === b.id ? supPanel(b.id) : ''}
     </div>`;
-  }).join('') + P.daFissare.map(id => `<div class="exr nsapp-r" style="--c:${E[id].c}" data-row="${id}">
+  }).join('') + [...P.blocks.filter(b => b.prov).map(b => b.id), ...P.daFissare].map(id => `<div class="exr nsapp-r${periodoDi(id) && !periodoPassato(id) ? ' prov' : ''}" style="--c:${E[id].c}" data-row="${id}">
       <div class="inf"><span class="chip" style="--c:${E[id].c}">${chipNome(id)}</span>
-        ${E[id].padre ? '' : `<p class="small mut">${E[id].fmt}</p>`}${modInfo(id)}<p class="w">Manca l'appello: quando lo conosci aggiungilo qui e il planner divide gli argomenti nei giorni prima.</p>${appelliEd(id)}</div>
+        ${E[id].padre ? '' : `<p class="small mut">${E[id].fmt}</p>`}${modInfo(id)}${periodoHtml(id)}${appelliEd(id)}</div>
       ${E[id].padre ? modDx(id) : `<div></div>
       <div><label for="s-${id}">Esito</label><select id="s-${id}" data-id="${id}" data-f="status">${Object.entries(EST).map(([k, v]) => `<option value="${k}" ${k === (supApre === id ? 'passed' : exStatus(id)) ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div></div>`}
       ${supApre === id ? supPanel(id) : ''}
@@ -1807,7 +1949,50 @@ const moveM = k => { const d = pd(month + '-01'); month = ds(new Date(d.getFullY
 $('prevM').onclick = () => moveM(-1);
 $('nextM').onclick = () => moveM(1);
 $('goToday').onclick = () => { sel = today(); month = sel.slice(0, 7); renderCal(); renderDay(); snap(); };
-$('grid').onclick = e => { const c = e.target.closest('.cell'); if (!c) return; sel = c.dataset.d; month = sel.slice(0, 7); renderCal(); renderDay(); snap(); };
+// il riquadro del giorno: si apre con un clic sul giorno, si chiude con ✕, Esc o un altro clic sullo stesso giorno
+function giornoAperto(o) {
+  dayOpen = !!o; $('dayPan').hidden = !dayOpen; $('calW').classList.toggle('chiuso', !dayOpen);
+  for (const c of $('grid').querySelectorAll('.cell')) c.classList.toggle('sel', dayOpen && c.dataset.d === sel);
+}
+$('grid').onclick = e => {
+  const c = e.target.closest('.cell'); if (!c) return;
+  if (dayOpen && sel === c.dataset.d) { giornoAperto(false); c.focus(); return; }
+  sel = c.dataset.d; month = sel.slice(0, 7); dayOpen = true; renderCal(); renderDay(); giornoAperto(true); snap();
+};
+$('dayX').onclick = () => { giornoAperto(false); const c = $('grid').querySelector(`[data-d="${sel}"]`); if (c) c.focus(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dayOpen && !$('dayPan').hidden && !e.defaultPrevented && $('v-piano') && !$('v-piano').hidden) { $('dayX').click(); } });
+$('dayInfo').addEventListener('click', e => {
+  if (e.target.closest('[data-dnota]')) { $('noteBox').open = true; $('note').focus(); return; }
+  if (e.target.closest('[data-dimp]')) { const f = document.querySelector('#evCfg [data-ef="d"]'); if (f) f.value = sel; const t = document.querySelector('#evCfg [data-ef="titolo"]'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }
+});
+// sul telefono il riquadro è un foglio dal basso: si chiude trascinandolo giù
+{ let y0 = null; const m = $('dayDrag');
+  m.addEventListener('pointerdown', e => { y0 = e.clientY; try { m.setPointerCapture(e.pointerId); } catch (er) {} });
+  m.addEventListener('pointerup', e => { if (y0 != null && e.clientY - y0 > 60) giornoAperto(false); y0 = null; }); }
+/* calendario ridimensionabile: barra da trascinare (o frecce), doppio clic per tornare com'era; Settimana e Larghezza piena.
+   La scelta resta in questo browser. Sul telefono solo i pulsanti. */
+const CALK = 'memoria.calVista';
+const calV = () => { try { return Object.assign({ w: 100, sett: false }, JSON.parse(localStorage.getItem(CALK) || '{}')); } catch (e) { return { w: 100, sett: false }; } };
+function calApplica(v) {
+  try { localStorage.setItem(CALK, JSON.stringify(v)); } catch (e) {}
+  $('calCol').style.maxWidth = v.w < 100 ? v.w + '%' : ''; $('calRes').setAttribute('aria-valuenow', String(v.w));
+  $('calSett').setAttribute('aria-pressed', String(!!v.sett)); $('calW').classList.toggle('sett', !!v.sett);
+  settimana();
+}
+// vista Settimana: solo la settimana del giorno scelto (o di oggi)
+function settimana() {
+  const on = calV().sett, f = pd(sel), lun = add(sel, -((f.getDay() + 6) % 7)), dom = add(lun, 6);
+  for (const c of $('grid').querySelectorAll('.cell')) c.hidden = on && (c.dataset.d < lun || c.dataset.d > dom);
+}
+$('calSett').onclick = () => { const v = calV(); v.sett = !v.sett; if (v.sett) month = sel.slice(0, 7); renderCal(); calApplica(v); };
+$('calPiena').onclick = () => { const v = calV(); v.w = 100; v.sett = false; calApplica(v); };
+$('calRes').addEventListener('dblclick', () => { const v = calV(); v.w = 100; calApplica(v); });
+$('calRes').addEventListener('keydown', e => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return; const v = calV(); v.w = Math.max(40, Math.min(100, v.w + (e.key === 'ArrowRight' ? 5 : -5))); calApplica(v); e.preventDefault(); });
+{ let tr = null; const r = $('calRes');
+  r.addEventListener('pointerdown', e => { tr = $('calW').getBoundingClientRect(); try { r.setPointerCapture(e.pointerId); } catch (er) {} e.preventDefault(); });
+  r.addEventListener('pointermove', e => { if (!tr || !tr.width) return; const v = calV(); v.w = Math.max(40, Math.min(100, Math.round((e.clientX - tr.left) / tr.width * 100))); calApplica(v); });
+  r.addEventListener('pointerup', () => { tr = null; }); }
+calApplica(calV());
 $('stBtns').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   segnaGiorno(sel, b.dataset.s || '');
@@ -1855,6 +2040,7 @@ $('exams').addEventListener('change', e => {
   const o = st.exams[id] = Object.assign({}, st.exams[id]);
   if (f === 'date' && el.value === 'altra') { const v = prompt('Data dell\'appello (gg/mm/aaaa)'); const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec((v || '').trim()); if (m) o.date = m[3] + '-' + pad(m[2]) + '-' + pad(m[1]); else { renderExams(true); return; } }
   else if (f === 'date') { if (validDate(el.value)) o.date = el.value; else delete o.date; }
+  else if (f === 'periodo') { if (/^\d{4}-(0[1-9]|1[0-2])$/.test(el.value)) o.periodo = el.value; else delete o.periodo; }
   else o[f] = el.value.trim();
   save(); renderAll({ force: f !== 'grade' });
 });
@@ -1866,7 +2052,7 @@ function snap() { if (hot && hot.snapshot) try { hot.snapshot(() => ({ sel, mont
 
 addEventListener('claude:export', e => {
   const rows = Object.keys(P.sess).sort().flatMap(d => P.sess[d].map(x => { const tp = topic(x), r = sedDi(d)[x.sid]; return { Data: d, Ora: x.ora || '', Minuti: x.dur, Esame: E[x.id].n, Argomento: tp.t, Fonti: tp.s, Stato: r && ST[r.esito] ? ST[r.esito][0] : '', Note: st.notes[d] || '' }; }));
-  for (const b of P.blocks) rows.push({ Data: b.ex, Esame: E[b.id].n, Argomento: 'Esame', Fonti: b.set ? 'data fissata' : 'data indicativa', Stato: EST[exStatus(b.id)], Note: (st.exams[b.id] && st.exams[b.id].grade) || '' });
+  for (const b of P.blocks.filter(x => !x.prov)) rows.push({ Data: b.ex, Esame: E[b.id].n, Argomento: 'Esame', Fonti: b.set ? 'data fissata' : 'data indicativa', Stato: EST[exStatus(b.id)], Note: (st.exams[b.id] && st.exams[b.id].grade) || '' });
   rows.sort((a, b) => a.Data < b.Data ? -1 : 1);
   e.detail.setRows('#grid', rows);
 });
@@ -1884,6 +2070,7 @@ function buildIcs() {
   for (const d of Object.keys(P.sess).sort()) {
     if (d < t) continue;
     for (const x of P.sess[d]) {
+      if (P.blocks.some(b => b.id === x.id && b.prov)) continue;   // bozza provvisoria: non va nel calendario esterno
       const tp = topic(x), sum = E[x.id].k + ': ' + tp.t + (P.sess[d].length > 1 ? ' (' + minTxt(x.dur) + ')' : ''), [oh, om] = (x.ora || (hh + ':' + mm)).split(':');
       const fasi = SS.fasi(x.tipo, st.sessioni, x.dur).map(f => f.n + ' ' + f.min + ' min').join('\n');
       const uidEv = x.sid === d + '~' + x.id + '~1' ? d + '-' + x.id : x.sid.replace(/~/g, '-');   // la prima sessione tiene il codice di prima: reimportando non si duplica
@@ -1893,7 +2080,7 @@ function buildIcs() {
     }
   }
   for (const b of P.blocks) {
-    if (b.ex < t || exStatus(b.id) === 'passed') continue;
+    if (b.prov || b.ex < t || exStatus(b.id) === 'passed') continue;
     const sum = 'Esame: ' + E[b.id].n + (b.set ? '' : ' (data indicativa)');
     L.push('BEGIN:VEVENT', 'UID:exam-' + b.id + '@piano-esami', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + icsDate(b.ex), 'DTEND;VALUE=DATE:' + icsDate(add(b.ex, 1)), 'SUMMARY:' + esc(sum),
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(sum + ' tra 7 giorni'), 'TRIGGER:-P6DT15H', 'END:VALARM',
@@ -1904,7 +2091,7 @@ function buildIcs() {
 }
 let dl = null;
 $('ics').onclick = async () => {
-  if (!dl) { $('icsMsg').textContent = 'Il download non è disponibile in questa vista: apri la pagina su claude.ai.'; return; }
+  if (!dl) { $('icsMsg').textContent = 'Il download non è disponibile in questa vista.'; return; }
   try { await dl.save({ filename: 'piano-esami.ics', data: buildIcs() }); $('icsMsg').textContent = 'Calendario scaricato: aprilo per importarlo.'; }
   catch (e) { $('icsMsg').textContent = e && e.code === 'declined' ? 'Download annullato.' : 'Download non riuscito (' + ((e && e.code) || 'errore') + ').'; }
 };
@@ -1917,7 +2104,7 @@ function promemoriaCtx() {
   return {
     oggi: t, autonomo: modoDi() === 'autonomo', tipi: st.remindTipi,
     sessioni: sessDi(t).map(x => ({ esame: E[x.id].k, argomento: topic(x).t, fatta: !!(fatte[x.sid] && fatte[x.sid].esito === 'ok') })),
-    esami: P.blocks.map(b => ({ n: E[b.id].n, d: b.ex, superato: exStatus(b.id) === 'passed' })),
+    esami: P.blocks.filter(b => !b.prov).map(b => ({ n: E[b.id].n, d: b.ex, superato: exStatus(b.id) === 'passed' })),
     esiti: window.STORICO ? window.STORICO.daChiedere().map(x => E[x.id].n) : [],
     scadenza: (window.NS_PROFILE || {}).scadenza || '',
   };
@@ -2002,7 +2189,7 @@ async function deskUI() {
     box.innerHTML = '<button class="btn pri" id="dOpen" type="button">Apri l\'app</button>';
     $('dOpen').onclick = () => desk.install.open().catch(() => {});
   } else {
-    msg.textContent = 'Per le notifiche sul computer apri questa pagina nell\'app desktop di Claude e installala come app.';
+    msg.textContent = 'Le notifiche sul computer arrivano con Memoria installata.';
   }
 }
 
@@ -2010,7 +2197,7 @@ async function deskUI() {
 const H = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const IV = [1, 3, 7, 14, 30, 60];
-const ERRS = { not_granted: 'Non hai autorizzato Claude per questa pagina.', sampling_disabled: 'Claude non è disponibile per questo account.', rate_limited: 'Troppe richieste: riprova tra poco.', session_expired: 'Accedi di nuovo a claude.ai.', invalid_json: 'Risposta non leggibile: riprova.', refused: 'Claude non ha risposto a questa richiesta: cambia argomento o appunti.' };
+const ERRS = { not_granted: 'Memoria non ha il permesso di usare l\'IA: controlla Impostazioni › IA.', sampling_disabled: 'L\'IA non è disponibile: controlla Impostazioni › IA.', rate_limited: 'Troppe richieste: riprova tra poco.', session_expired: 'Accedi di nuovo a claude.ai.', invalid_json: 'Risposta non leggibile: riprova.', refused: 'L\'IA non ha risposto a questa richiesta: cambia argomento o appunti.' };
 const errMsg = e => ERRS[e && e.code] || (window.claude && window.claude.local && e && e.message && e.message !== e.code ? e.message : 'Non è riuscito: riprova.');
 function unitStat(id) {
   const t = today(), out = E[id].u.map(() => 'todo');
@@ -2037,9 +2224,19 @@ function weakHtml(id) {
 // nei moduli l'argomento del giorno è anche un argomento dell'esame: i moduli usano gli stessi argomenti
 const todayCtx = () => { const x = P && P.days[today()]; if (!x) return { ex: ORDER[0], u: 0 }; const u = (x.ph === 'u' || x.ph === 'rec') ? x.u : 0, pa = E[x.id] && E[x.id].padre; return pa ? { ex: pa, u: Math.max(0, E[pa].u.indexOf(E[x.id].u[u])) } : { ex: x.id, u }; };
 const exOpts = ORDER.map(id => `<option value="${id}">${E[id].n}</option>`).join('');
+// le scelte «Esame» di flashcard, orale ed errori comprendono progetti, percorsi e tesi (con il nome del tipo)
+const TIPON = { progetto: 'Progetti', percorso: 'Percorsi', tesi: 'Tesi', concorso: 'Concorsi' };
+function exOptsAgg() {
+  if (!$('fcEx')) return;
+  const g = {}; for (const k of Object.keys(E)) if (E[k].lavoro) (g[E[k].lavoro] = g[E[k].lavoro] || []).push(k);
+  const extra = Object.entries(g).map(([t, L]) => `<optgroup label="${TIPON[t] || t}">${L.map(id => `<option value="${id}">${H(E[id].n)}</option>`).join('')}</optgroup>`).join('');
+  for (const i of ['fcEx', 'orEx', 'wkEx']) { const v = $(i).value; $(i).innerHTML = exOpts + extra; if (v && E[v]) $(i).value = v; }
+  const v = $('frEx').value; $('frEx').innerHTML = exOpts + extra + '<option value="">Altro / generale</option>'; $('frEx').value = v;
+}
 function fillUnits(sel, id, u) { if (!E[id]) { sel.innerHTML = ''; return; } sel.innerHTML = E[id].u.map((x, i) => `<option value="${i}">${i + 1}. ${x[0]}</option>`).join(''); sel.value = String(u || 0); }
 for (const i of ['fcEx', 'orEx', 'wkEx']) $(i).innerHTML = exOpts;
 $('frEx').innerHTML = exOpts + '<option value="">Altro / generale</option>';
+exOptsAgg();
 let ctxSet = false;
 function setCtx() {
   if (ctxSet || !P) return; ctxSet = true;
@@ -2150,7 +2347,7 @@ function renderCards() {
   $('fcN').textContent = all.length;
   const q = $('fcSearch').value.trim().toLowerCase();
   $('fcList').innerHTML = all.filter(([, c]) => !q || (c.q + ' ' + c.a).toLowerCase().includes(q)).sort((a, b) => dueOf(a[1]) < dueOf(b[1]) ? -1 : 1).slice(0, 300)
-    .map(([k, c]) => `<li><span>${H(c.q)}<br><small class="mut">${H(E[c.ex] ? E[c.ex].k : xName(c.ex))} · prossimo ripasso ${H(shortD(dueOf(c)))}</small></span><button class="x" type="button" data-del="${H(k)}" aria-label="Elimina carta">✕</button></li>`).join('');
+    .map(([k, c]) => `<li><span>${H(c.q)}<br><small class="mut">${H(E[c.ex] ? E[c.ex].k : xName(c.ex))} · prossimo ripasso ${H(shortD(dueOf(c)))}</small>${st.cards[k] && st.cards[k].q ? ` <button type="button" class="lnk small" data-fccol="${H(k)}">Collega a…</button>` : ''}</span><button class="x" type="button" data-del="${H(k)}" aria-label="Elimina carta">✕</button></li>`).join('');
 }
 $('fcShow').onclick = () => { shown = true; renderCards(); };
 $('fcSolo').onclick = e => { if (e.target.id === 'fcTutto') { soloEx = ''; cur = null; renderCards(); } };
@@ -2161,7 +2358,7 @@ const grade = g => {
   if (cur && cur.startsWith('err:')) {
     const k = cur.slice(4), e = st.weak[k]; if (!e) return;
     st.weak[k] = window.ERRORI.ripassa(e, ok, today()); const chiuso = st.weak[k].stato === 'chiuso';
-    cur = null; save(); renderCards(); renderWeak(); renderExams();
+    cur = null; save(); renderCards(); renderWeak(); renderExams(); risposta({ k: 'err:' + k, g, ok, err: true, chiuso });
     if (chiuso && $('fcMsg')) $('fcMsg').textContent = 'Errore chiuso: ' + window.ERRORI.GIUSTE + ' risposte giuste in giorni diversi. Resta nello storico dell\'archivio.';
     return;
   }
@@ -2170,7 +2367,9 @@ const grade = g => {
     c.step = r.carta.step; c.due = r.carta.due; c.last = r.carta.last; if (r.carta.fs) c.fs = r.carta.fs;
     st.ripLog = window.RIPASSO.pulisciLog([...(st.ripLog || []), Object.assign({ k: cur }, r.log)]);
   } else { c.step = ok ? Math.min((C.step || 0) + 1, IV.length - 1) : 0; c.due = add(today(), ok ? IV[c.step] : 1); c.last = today(); }
-  cur = null; save(); renderCards(); renderExams(); };
+  const kk = cur; cur = null; save(); renderCards(); renderExams(); risposta({ k: kk, g, ok, ex: C.ex }); };
+// avviso per il gioco (web/gioco/): dopo il salvataggio, solo lettura; con il gioco spento nessuno lo ascolta
+const risposta = d => { try { window.dispatchEvent(new CustomEvent('memoria-risposta', { detail: d })); } catch (e) { /* niente */ } };
 $('fcYes').onclick = () => grade(true);
 $('fcGr').onclick = e => { const b = e.target.closest('[data-fcg]'); if (b) grade(+b.dataset.fcg); };
 // Impostazioni › Studio › Ripasso delle flashcard
@@ -2190,6 +2389,10 @@ if ($('ripCfg')) {
 }
 $('fcNo').onclick = () => grade(false);
 $('fcSearch').oninput = renderCards;
+// «Collega a…» (PLAN-6, punto 5): una carta scritta da te si lega a un esame, un progetto o un percorso di qualsiasi modalità
+$('fcList').onchange = e => { const c = e.target.closest('[data-fccolsel]'); if (!c || !st.cards[c.dataset.fccolsel] || !E[c.value]) return; st.cards[c.dataset.fccolsel].ex = c.value; save(); renderCards(); renderExams(); };
+$('fcList').addEventListener('click', e => { const b = e.target.closest('[data-fccol]'); if (!b) return; const k = b.dataset.fccol, c = st.cards[k]; if (!c) return;
+  b.outerHTML = `<select data-fccolsel="${H(k)}" aria-label="Collega a">${Object.keys(E).filter(x => !E[x].padre).map(x => `<option value="${H(x)}"${x === c.ex ? ' selected' : ''}>${H(E[x].n)}${E[x].lavoro ? ' (' + H(E[x].lavoro) + ')' : ''}</option>`).join('')}</select>`; });
 $('fcList').onclick = e => { const b = e.target.closest('[data-del]'); if (!b) return; const k = b.dataset.del; if (DECK[k]) st.cards[k] = { del: 1 }; else delete st.cards[k]; save(); renderCards(); renderExams(); };
 // x: dati in più (src: file e pagina da cui viene la carta, per tornarci dal retro; uid: argomento)
 const addCard = (q, a, ex, u, x) => { const ui = u == null || u === '' ? null : Number(u), k = uid(); st.cards[k] = { q: String(q).slice(0, 1000), a: String(a).slice(0, 3000), ex, u: ui, uid: ui != null && E[ex] && E[ex].u[ui] ? E[ex].u[ui][2] : (x && x.uid) || null, step: 0, due: add(today(), 1), at: today() };
@@ -2384,16 +2587,19 @@ function notifyDesk(b) { if (desk && desk.notification) desk.permissions.state('
 
 /* ---------- Claude: orale, flashcard, riassunto ---------- */
 let sample = null, tts = null, dict = null, orCur = null, orLast = '', dictTo = null, dictCb = null;
-const ctxText = (ex, u) => `Esame: ${E[ex].n} (${window.nsCorso()}, Italia). Formato d'esame: ${E[ex].fmt}\nArgomento: ${E[ex].u[u][0]}\nFonti del corso: ${E[ex].u[u][1]}\n` + ($('orNotes').value.trim() ? `Appunti dello studente (basati sulle slide del professore, usali come riferimento principale):\n${$('orNotes').value.trim().slice(0, 12000)}\n` : '');
+// per un concorso: la prova orale di un concorso italiano, sulle materie del bando (niente corso né professore)
+const ctxText = (ex, u) => (E[ex].lavoro === 'concorso' ? `Concorso: ${E[ex].n} (Italia). Prova orale davanti alla commissione, sulle materie del bando. Non citare articoli di legge a memoria: se servono, di' che vanno verificati sulla fonte ufficiale.\n` : `Esame: ${E[ex].n} (${window.nsCorso()}, Italia). Formato d'esame: ${E[ex].fmt}\n`) + `Argomento: ${E[ex].u[u][0]}\nFonti del corso: ${E[ex].u[u][1]}\n` + ($('orNotes').value.trim() ? `Appunti dello studente (basati sulle slide del professore, usali come riferimento principale):\n${$('orNotes').value.trim().slice(0, 12000)}\n` : '') +
+  // «Parti diverse» (PLAN-11): se la persona ha chiesto più passaggi va solo questa richiesta; da dove parte non arriva mai all'IA
+  (((st.daDove || {})[E[ex].padre || ex] || {}).passi ? 'Spiega con più passaggi intermedi ed esempi concreti; non togliere argomenti e non abbassare il livello richiesto.\n' : '');
 async function ask(btn, msgEl, fn) {
-  if (!sample) { msgEl.textContent = 'Le funzioni con Claude funzionano aprendo la pagina su claude.ai.'; return; }
-  btn.disabled = true; msgEl.textContent = 'Claude sta pensando…';
-  try { await fn(); if (msgEl.textContent === 'Claude sta pensando…') msgEl.textContent = ''; } catch (e) { msgEl.textContent = errMsg(e); console.warn(e); } finally { btn.disabled = false; }
+  if (!sample) { msgEl.textContent = 'Nessuna IA collegata: la colleghi da Impostazioni › IA. Ci sono strade gratuite: Gemini con un account Google, oppure Ollama sul tuo computer.'; return; }
+  btn.disabled = true; msgEl.textContent = 'L\'IA sta pensando…';
+  try { await fn(); if (msgEl.textContent === 'L\'IA sta pensando…') msgEl.textContent = ''; } catch (e) { msgEl.textContent = errMsg(e); console.warn(e); } finally { btn.disabled = false; }
 }
 $('orAns').addEventListener('input', () => { window.NS_ORALE_ATTIVO = Date.now(); });
 $('orAsk').onclick = () => (window.NS_ORALE_ATTIVO = Date.now(), ask($('orAsk'), $('orMsg'), async () => {
   const ex = $('orEx').value, u = Number($('orU').value);
-  const r = await sample.json(ctxText(ex, u) + `\nFai UNA domanda d'esame su questo argomento, come la farebbe il professore${E[ex] && E[ex].scritto ? ' (domanda scritta a risposta breve)' : ' (domanda orale)'}, in italiano, e indica i punti chiave che una risposta completa deve toccare.\nRispondi solo con JSON: {"domanda": "…", "punti": ["…", "…"]}`, { cache: false });
+  const r = await sample.json(ctxText(ex, u) + `\nFai UNA domanda d'esame su questo argomento, come la farebbe ${E[ex] && E[ex].lavoro === 'concorso' ? 'la commissione' : 'il professore'}${E[ex] && E[ex].scritto ? ' (domanda scritta a risposta breve)' : ' (domanda orale)'}, in italiano, e indica i punti chiave che una risposta completa deve toccare.\nRispondi solo con JSON: {"domanda": "…", "punti": ["…", "…"]}`, { cache: false });
   if (!r || typeof r.domanda !== 'string') throw { code: 'invalid_json' };
   orCur = { q: r.domanda, points: Array.isArray(r.punti) ? r.punti.map(String) : [], ex, u };
   $('orQ').textContent = r.domanda; $('orAns').value = ''; $('orAfter').hidden = true;
@@ -2408,7 +2614,7 @@ $('orEval').onclick = () => {
     orCur.model = String(r.risposta_modello || ''); orCur.miss = Array.isArray(r.mancava) ? r.mancava.map(String) : [];
     const li = a => Array.isArray(a) && a.length ? `<ul>${a.map(x => `<li>${H(x)}</li>`).join('')}</ul>` : '<p class="mut">Niente da segnalare.</p>';
     $('orFb').classList.remove('mut');
-    $('orFb').innerHTML = `<div class="vote">${H(r.voto)}/30</div><p>${H(r.giudizio)}</p><h4>Cosa mancava</h4>${li(r.mancava)}<h4>Imprecisioni</h4>${li(r.imprecisioni)}<h4>Risposta modello</h4><p>${H(orCur.model)}</p><p class="small mut">Voto indicativo: Claude non conosce i criteri del tuo professore.</p>`;
+    $('orFb').innerHTML = `<div class="vote">${H(r.voto)}/30</div><p>${H(r.giudizio)}</p><h4>Cosa mancava</h4>${li(r.mancava)}<h4>Imprecisioni</h4>${li(r.imprecisioni)}<h4>Risposta modello</h4><p>${H(orCur.model)}</p><p class="small mut">Voto indicativo: l'IA non conosce i criteri di chi ti esamina.</p>`;
     orLast = `Voto ${r.voto} su 30. ${r.giudizio || ''} Risposta modello: ${orCur.model}`;
     $('orAfter').hidden = false;
   });
@@ -2458,9 +2664,10 @@ $('orTimer').onclick = () => {
 };
 function wireDict() {
   $('orMic').hidden = false;
-  dict.onFinal(({ text }) => { const a = dictTo || $('orAns'); a.value = a.value ? a.value + text : text.trimStart(); a.dispatchEvent(new Event('input', { bubbles: true })); });
+  dict.onFinal(({ text }) => { const a = dictTo || $('orAns'); a.value = a.value ? a.value + text : text.trimStart(); a.dispatchEvent(new Event('input', { bubbles: true })); if (String(text || '').trim()) window.dispatchEvent(new Event('memoria-voce')); });
   dict.onPartial(({ text }) => { if (text) $('orMsg').textContent = '… ' + text; });
   dict.onState(({ state, reason }) => {
+    window.dispatchEvent(new CustomEvent('memoria-microfono', { detail: { on: state !== 'idle' } }));   // il gioco tace mentre registri
     if (dictCb) dictCb(state !== 'idle');
     if (state === 'idle') { dictTo = null; dictCb = null; }
     $('orMic').textContent = state === 'idle' ? 'Rispondi a voce' : 'Ferma dettatura';
@@ -2472,7 +2679,7 @@ $('orMic').onclick = () => {
   if (dict.active()) { dict.stop(); return; }
   dict.start({ language: 'it' }).catch(e => { $('orMsg').textContent = e && e.code === 'not_granted' ? 'Microfono non autorizzato: scrivi la risposta.' : 'Dettatura non disponibile ora.'; });
 };
-use('sample').then(sm => { sample = sm; $('fcGen').hidden = !sm; if (!sm) { $('orMsg').textContent = 'Le funzioni con Claude funzionano aprendo la pagina su claude.ai.'; } });
+use('sample').then(sm => { sample = sm; $('fcGen').hidden = !sm; if (!sm) { $('orMsg').textContent = 'Per l\'orale simulato serve un\'IA collegata: la colleghi da Impostazioni › IA.'; } });
 use('tts').then(t => { if (t) { tts = t; wireTts(); } });
 use('dictation').then(d => { if (d) { dict = d; wireDict(); } });
 
@@ -2500,18 +2707,18 @@ use('desktop').then(d => {
 });
 use('downloads').then(d => { dl = d; });
 use('db').then(db => {
-  if (!db) { $('sync').textContent = 'Salvataggio: solo in questo browser (accedi a claude.ai per sincronizzare).'; return; }
+  if (!db) { $('sync').textContent = 'Salvataggio: solo in questo browser.'; return; }
   doc = db.doc('piano/stato');
   const to = setTimeout(() => { $('sync').textContent = 'Sincronizzazione lenta: per ora i dati restano in questo browser.'; }, 10000);
   doc.onSnapshot(s => {
     clearTimeout(to);
     if (s.metadata && s.metadata.hasPendingWrites) return;
-    if (!s.exists) { if (s.metadata && s.metadata.fromCache) return; ready = true; $('sync').textContent = (window.claude && window.claude.local ? 'Salvataggio: su questo computer.' : 'Salvataggio: nel tuo account Claude, su tutti i dispositivi.'); return; }
+    if (!s.exists) { if (s.metadata && s.metadata.fromCache) return; ready = true; $('sync').textContent = (window.claude && window.claude.local ? 'Salvataggio: su questo computer.' : 'Salvataggio: sincronizzato su tutti i dispositivi.'); return; }
     st = clean(JSON.parse(JSON.stringify(s.data())));
     try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
     ready = true;
     try { P = plan(); if (migra()) { save(); P = plan(); } } catch (e) { console.warn(e); }
-    $('sync').textContent = (window.claude && window.claude.local ? 'Salvataggio: su questo computer.' : 'Salvataggio: nel tuo account Claude, su tutti i dispositivi.');
+    $('sync').textContent = (window.claude && window.claude.local ? 'Salvataggio: su questo computer.' : 'Salvataggio: sincronizzato su tutti i dispositivi.');
     if (Object.keys(DECK).length && slimCards()) save();
     { const y = window.scrollY; renderAll(); if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }
   }, e => { clearTimeout(to); console.warn(e); });
@@ -2526,12 +2733,36 @@ use('db').then(db => {
   }, e => console.warn(e));
 });
 window.PIANO = {
+  // salva subito (senza aspettare il mezzo secondo): serve prima di ricaricare la pagina, per esempio cambiando modalità
+  salvaOra: () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} if (doc && ready) { clearTimeout(timer); flush(); } return chain; },
   E, ORDER, PORDER, migraSuperati, dateOf, appelliOf, appelliEd, addAppello, delAppello, get P() { return P; }, get st() { return st; }, exStatus, freeTot, today, long, diff, topic, nextExam, due, cardsAll,
   // Home leggera: le caselle della settimana usano lo stesso codice del calendario del Piano
   cella: d => cella(d, true, today()),
   settimana: () => { const o = pd(today()), lun = new Date(o.getFullYear(), o.getMonth(), o.getDate() - (o.getDay() + 6) % 7); return Array.from({ length: 7 }, (_, k) => ds(new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + k))); },
-  vaiGiorno: d => { if (!validDate(d)) return; sel = d; month = d.slice(0, 7); renderCal(); renderDay(); snap(); },
+  vaiGiorno: d => { if (!validDate(d)) return; sel = d; month = d.slice(0, 7); dayOpen = true; renderCal(); renderDay(); giornoAperto(true); snap(); },
   erroriOggi: () => errDue().length,
+  // sessioni di oggi per la riga in alto della Home: materia breve e minuti
+  sessioniOggi: () => (P && P.days && P.days[today()] ? sessDi(today()) : []).filter(x => E[x.id]).map(x => ({ k: E[x.id].k, min: x.dur, prov: P.blocks.some(b => b.id === x.id && b.prov) })),
+  periodoDi, dataPiano, meseTxt, periodoPassato, ics: () => buildIcs(),
+  // funzioni accese o spente a mano (Impostazioni): restano nel piano, il menu e le pagine si aggiornano
+  funzione: (f, on) => { st.funzioni = Object.assign({}, st.funzioni, { [f]: !!on }); save(); renderAll({ force: true }); },
+  // progetti, percorsi e tesi (web/lavori.js): stessi dati del piano, quindi copia, ripristino e telefono
+  lavori: {
+    tutti: tipo => window.LAVORI.vivi(st.lavori, tipo),
+    di: id => { const v = st.lavori[id]; return v && !v.del ? Object.assign({ id }, v) : null; },
+    crea: (tipo, campi) => { const id = window.LAVORI.crea(st.lavori, tipo, campi || {}); save(); renderAll({ force: true }); return id; },
+    cambia: (id, campi) => { const ok = window.LAVORI.cambia(st.lavori, id, campi || {}); if (ok) { save(); renderAll({ force: true }); } return ok; },
+    // parti proprie del tipo (capitoli, tappe, prove…): si leggono e si scrivono in «dati», con la data della modifica
+    dati: id => { const v = st.lavori[id]; return v && !v.del ? JSON.parse(JSON.stringify(v.dati || {})) : {}; },
+    salvaDati: (id, d) => { const ok = window.LAVORI.cambia(st.lavori, id, { dati: d }); if (ok) save(); return ok; },
+    elimina: id => { const ok = window.LAVORI.elimina(st.lavori, id); if (ok) { save(); renderAll({ force: true }); } return ok; }
+  },
+  // registro dell'IA della tesi: una voce per ogni aiuto chiesto (data, capitolo, tipo, servizio); togliere lascia la data
+  registroIA: {
+    voci: id => window.TESI.vociRegistro(st.registroIA, id),
+    aggiungi: (id, v) => { const k = window.TESI.nuovoK(), M = st.registroIA[id] = Object.assign({}, st.registroIA[id]); M[k] = Object.assign({}, v, { mod: Date.now() }); st.registroIA = window.TESI.pulisciRegistro(st.registroIA); save(); return k; },
+    togli: (id, k) => { const M = st.registroIA[id]; if (!M || !M[k]) return false; const t = Date.now(); M[k] = { mod: t, del: t }; save(); return true; }
+  },
   studioOggi: () => hm(freeMin(today())),
   // tante carte insieme (importazione da Anki): un solo salvataggio
   addCards: L => { const out = []; for (const c of L || []) { const k = addCard(c.q, c.a, c.ex, c.u, c); if (c.tag && c.tag.length) st.cards[k].tag = c.tag.slice(0, 10); out.push(k); } if (out.length) { save(); renderCards(); renderExams(); } return out; },
@@ -2562,6 +2793,8 @@ window.PIANO = {
   // prova un cambio di impostazioni senza salvarlo: piano prima e dopo (per «Applica» / «Annulla»)
   anteprima: cambia => { const prima = JSON.stringify(st), P0 = P; let dopo; try { cambia(st); st = clean(st); dopo = plan(); } finally { st = clean(JSON.parse(prima)); P = P0; } return { prima: P0, dopo }; },
   applica: cambia => { cambia(st); st = clean(st); save(); renderAll({ force: true }); },
+  // il piano è arrivato dal salvataggio (prima ci sono solo i dati di partenza)
+  get pronto() { return ready; },
   get tm() { return tm; }, get fw() { return fw; }, startTimer: () => tmStartNow(), save: () => save(),
   // notifica sul computer (desktop o browser); onClick dove la piattaforma lo permette
   notify: (testo, titolo, onClick) => desk && desk.notification ? desk.permissions.state('notifications').then(s => s === 'granted' ? desk.notification.show({ title: titolo, body: testo, onClick }).then(() => true) : false).catch(() => false) : Promise.resolve(false),
@@ -2579,7 +2812,13 @@ window.PIANO = {
 </script>
 <script src="tavole.js"></script><script src="mecdiag.js"></script>
 <!--pacchetto:prima-->
-<script src="organizza.js"></script><script src="consigli.js"></script><script src="impegni.js"></script><script src="scelte.js"></script><script src="storico.js"></script><script src="esamiedit.js"></script><script src="elenco.js"></script><script src="prepara.js"></script><script src="lab.js"></script><script src="tutor.js"></script><script src="guida.js"></script><script src="tutorui.js"></script><script src="leggi.js"></script><script src="archivio.js"></script><script src="padronanzaui.js"></script><script src="profilo.js"></script><script src="dati/momenti.js"></script><script src="momenti.js"></script><script src="notifiche.js"></script><script src="modi/dottorato.js"></script><script src="modi/scopri.js"></script><script src="modi/reel.js"></script><script src="modi/mente.js"></script><script src="struttura.js"></script><script src="esame.js"></script><script src="occlusioneui.js"></script><script src="mistoui.js"></script><script src="proveui.js"></script><script src="completa.js"></script><script src="impostazioni.js"></script><script src="corsofile.js"></script><script src="versione.js"></script><script src="aggiorna-telefono.js"></script><script src="installa.js"></script>
+<script src="organizza.js"></script><script src="consigli.js"></script><script src="impegni.js"></script><script src="scelte.js"></script><script src="storico.js"></script><script src="esamiedit.js"></script><script src="elenco.js"></script><script src="prepara.js"></script><script src="duemodi.js"></script><script src="lab.js"></script><script src="miei-siti.js"></script><script src="mieisitiui.js"></script><script src="tutor.js"></script><script src="guida.js"></script><script src="tutorui.js"></script><script src="leggi.js"></script><script src="paroleui.js"></script><script src="lezioneui.js"></script><script src="basiui.js"></script><script src="facile.js"></script><script src="archivio.js"></script><script src="padronanzaui.js"></script><script src="profilo.js"></script><script src="dati/momenti.js"></script><script src="momenti.js"></script><script src="notifiche.js"></script><script src="modi/reel.js"></script><script src="modi/mente.js"></script><script src="struttura.js"></script><script src="esame.js"></script><script src="lavoriui.js"></script><script src="concorsi/ui.js"></script><script src="concorsi/bandoui.js"></script><script src="concorsi/quizui.js"></script><script src="concorsi/simui.js"></script><script src="concorsi/comuniui.js"></script><script src="concorsi/tempoui.js"></script><script src="concorsi/esitiui.js"></script><script src="concorsi/domandaui.js"></script>
+<script src="concorsi/scrittiui.js"></script><script src="concorsi/normeui.js"></script><script src="modi/dottorato.js"></script><script src="progettodati.js"></script><script src="incontri.js"></script><script src="progettoui.js"></script><script src="difesa.js"></script><script src="modi/scopri.js"></script><script src="tesiui.js"></script><script src="fogliettiui.js"></script><script src="fuoriui.js"></script><script src="zainoui.js"></script><script src="dati/tesiguida.js"></script><script src="regole.js"></script><script src="regolamento.js"></script><script src="tesiguida.js"></script><script src="controllotesi.js"></script><script src="tesicontrollo.js"></script><script src="tesiia.js"></script><script src="tesiconsegna.js"></script><script src="tiropag.js"></script><script src="occlusioneui.js"></script><script src="mistoui.js"></script><script src="proveui.js"></script><script src="completa.js"></script><script src="impostazioni.js"></script><script src="corsofile.js"></script><script src="versione.js"></script><script src="aggiorna-telefono.js"></script><script src="aggiorna.js"></script><script src="mappa.js"></script><script src="mappa/simboli.js"></script><script src="mappa/personaggio.js"></script><script src="mappa/paesaggio.js"></script><script src="mappaui.js"></script><script src="privato.js"></script>
+<script src="dati/aiuto.js"></script>
+<script src="rifugio.js"></script><script src="gioco/stato.js"></script><script src="gioco/avvio.js"></script><script src="gioco/lettere.js"></script>
+<script src="gioco/compagni.js"></script>
+<script src="codice-cifra.js"></script>
+<script src="codice.js"></script><script src="installa.js"></script>
 <script src="modi/segnali.js"></script>
 <!--pacchetto:dopo-->
 <script src="onboarding.js"></script>

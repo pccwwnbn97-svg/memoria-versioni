@@ -13,14 +13,13 @@ const H = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.char
 const COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263', '#0b7285', '#b8731a'];
 const STEPS_ALL = [['benvenuto', 'Benvenuto'], ['ia', 'IA'], ['corso', 'Corso'], ['cartelle', 'Cartelle'], ['esami', 'Esami'], ['materiale', 'Materiale'], ['fine', 'Fine']];
 // passi della configurazione secondo la modalità: lo studente prepara esami e appelli, il dottorando il percorso, il curioso solo i temi
-const MODI = [['studente', 'Studente', 'Esami, appelli e planner giornaliero: la struttura completa per arrivare alla laurea.'],
-  ['phd', 'PhD', 'Il percorso di dottorato: tappe di ogni anno, congressi, pubblicazioni, formazione, diario e relazione annuale.'],
-  ['curioso', 'Altro: per i curiosi', 'Niente esami: una domanda al giorno, percorsi su qualsiasi argomento e tavole da esplorare.']];
-const STEPS_OF = { studente: null, phd: ['benvenuto', 'ia', 'corso', 'cartelle', 'fine'], curioso: ['benvenuto', 'ia', 'corso', 'fine'] };
+// le modalità vengono da web/modalita.js (un dato solo per app e server)
+const MODI = window.MODALITA.elenco().map(m => [m.k, m.nome, m.descr]);
+const STEPS_OF = Object.fromEntries(window.MODALITA.chiavi().map(k => [k, window.MODALITA.di(k).passi]));
 const modo = () => (MODI.some(m => m[0] === P.modalita) ? P.modalita : 'studente');
 // prima configurazione (B3): quattro passi, ognuno si salta e si riprende; obbligatorie solo modalità e disciplina.
 // IA, cartelle, materiale, notifiche e telefono si chiedono quando servono (e nella Home, «Completa la configurazione»: web/completa.js).
-const PRIMI = { studente: [['tu', 'Tu'], ['esami', 'Esami'], ['studio', 'Come studi'], ['pronto', 'Pronto']], phd: [['tu', 'Tu'], ['pronto', 'Pronto']], curioso: [['tu', 'Tu'], ['pronto', 'Pronto']] };
+const PRIMI = Object.fromEntries(window.MODALITA.chiavi().map(k => [k, window.MODALITA.di(k).primi]));
 let prima = false;
 const steps = () => prima ? PRIMI[modo()] : STEPS_OF[modo()] ? STEPS_ALL.filter(x => STEPS_OF[modo()].includes(x[0])) : STEPS_ALL;
 // se si chiude a metà la prima configurazione, si riparte da dove si era (resta solo su questo computer)
@@ -69,7 +68,7 @@ async function open(at, opz) {
   if (bz) P = bz.P;
   // profili salvati prima che la disciplina fosse obbligatoria: restano su Neuroscienze
   if (S.profile && !Object.prototype.hasOwnProperty.call(S.profile, 'disciplina')) P.disciplina = 'neuro';
-  P.percorso = P.percorso || { inizio: '' }; P.docenti = P.docenti || {}; P.attivita = P.attivita || []; P.esami = P.esami || {}; P.superati = P.superati || []; P.sessioni = P.sessioni || []; P.cartelle = P.cartelle || {};
+  P.percorso = P.percorso || { inizio: '' }; P.docenti = P.docenti || {}; P.attivita = window.TIROCINIO ? window.TIROCINIO.conId(P.attivita) : (P.attivita || []); P.esami = P.esami || {}; P.superati = P.superati || []; P.sessioni = P.sessioni || []; P.cartelle = P.cartelle || {};
   Object.assign(ST, { provider: S.settings.provider, model: S.settings.model || '', allowExec: S.settings.allowExec });
   { const i = steps().findIndex(s => s[0] === at); step = firstRun ? 0 : i >= 0 ? i : 1; }
   if (bz) step = Math.max(0, Math.min(+bz.step || 0, steps().length - 1));
@@ -139,6 +138,9 @@ const ESPERIENZA = {
   phd: [['Il dottorato anno per anno.', 'Le tappe di ogni anno, con congressi, pubblicazioni e formazione.'],
     ['Un diario di ricerca.', 'Per segnare cosa hai fatto, letto e deciso.'],
     ['La relazione annuale.', 'Si prepara a partire da quello che hai scritto durante l\'anno.']],
+  concorsi: [['Il bando, un dato alla volta.', 'L\'app propone ente, scadenza, prove e punteggi con la pagina e la riga da cui vengono: li confermi tu. Vale sempre il bando ufficiale.'],
+    ['Quiz e simulazioni con le regole vere.', 'Tempo, punti, penalità e soglia del tuo bando, anche con banche dati grandi.'],
+    ['Un argomento in comune si studia una volta.', 'Vale per tutti i concorsi che lo chiedono, e per gli esami già dati.']],
   curioso: [['Una domanda al giorno.', 'Sui temi che scegli, senza esami né scadenze.'],
     ['Percorsi su qualsiasi argomento.', 'Preparati dalla tua IA.'],
     ['Tavole da esplorare.', 'Se la tua disciplina ne ha; altrimenti un diario delle scoperte.']]
@@ -153,7 +155,7 @@ function welcome() {
   <p class="small mut">Si cambia quando vuoi dal planner, anche per un solo esame o solo per oggi.</p>` : ''}
   <h3>Cosa ti aspetta</h3>
   <ul class="nsob-list nsob-esp">${ESPERIENZA[modo()].map(([t, d]) => `<li><b>${H(t)}</b> <span>${H(d)}</span></li>`).join('')}</ul>
-  <p>Per cominciare servono pochi passi: colleghi la tua IA e inserisci il corso${modo() === 'studente' ? ', le cartelle con il materiale e gli esami' : modo() === 'phd' ? ' e le cartelle del dottorato' : ' e i temi che ti interessano'}. Tutto si può cambiare quando vuoi dal menu, alla voce <b>Impostazioni</b>.</p>
+  <p>Per cominciare servono pochi passi: colleghi la tua IA e inserisci il corso${modo() === 'studente' ? ', le cartelle con il materiale e gli esami' : modo() === 'phd' ? ' e le cartelle del dottorato' : modo() === 'concorsi' ? ' e che cosa prepari' : ' e i temi che ti interessano'}. Tutto si può cambiare quando vuoi dal menu, alla voce <b>Impostazioni</b>.</p>
   <p class="mut small">Tutto resta su questo computer: nella cartella <code>private/</code> del progetto, esclusa da git.</p>
   ${firstRun ? '<div class="row"><button type="button" class="btn" data-act="demo">Prima guardo l\'esempio</button></div>' : ''}</div>`;
 }
@@ -278,8 +280,8 @@ const modSup = m => m.sup === true || m.sup === '1' || !!window.MODULI.votoStd(m
 const modBase = k => String(k).includes('.') ? k : 'esami.' + k;
 const modEsame = k => String(k).includes('.') ? String(k).split('.').reduce((o, x) => o && o[x], P) : P.esami[k];
 // avviso se i CFU dei moduli non fanno il totale dell'esame (non blocca: magari un modulo non è ancora indicato)
-const sommaModuli = x => { const mo = (x.moduli || []).filter(m => nc(m.cfu) > 0); if (!mo.length || !nc(x.cfu)) return ''; const som = mo.reduce((a, m) => a + nc(m.cfu), 0); return som === nc(x.cfu) ? '' : `<p class="small nsob-avv" role="status">I CFU dei moduli fanno ${window.CFU.mostra(som)}, l'esame ne ha ${window.CFU.mostra(x.cfu)}.</p>`; };
-const modRighe = (k, x) => { const b = modBase(k); return `<div class="nsob-mods">${sommaModuli(x)}${(x.moduli || []).map((m, i) => `<div class="nsob-modn${modSup(m) ? ' sup' : ''}">${inp(`${b}.moduli.${i}.n`, m.n, 'placeholder="Nome del modulo" aria-label="Nome del modulo"')}<label class="nsob-cfu"><span class="small mut">CFU</span>${selCfu(`${b}.moduli.${i}.cfu`, m.cfu, 30, 'data-rerender="1"')}</label><label class="nsob-cfu"><span class="small mut">Stato</span><select data-modsup="${H(k)}" data-i="${i}" aria-label="Stato del modulo"><option value="">Da preparare</option><option value="1" ${modSup(m) ? 'selected' : ''}>Superato</option></select></label><button type="button" class="btn nsob-del" data-delmod="${H(k)}" data-i="${i}" aria-label="Togli il modulo">✕</button>${modSup(m) ? `<div class="nsob-modv"><label class="nsob-cfu"><span class="small mut">Voto</span>${selVoto(`${b}.moduli.${i}.voto`, m.voto, 'data-rerender="1"')}</label><label class="nsob-cfu"><span class="small mut">Data</span>${inp(`${b}.moduli.${i}.d`, m.d, 'type="date"')}</label><small class="mut">Senza voto (idoneità): lascia «—».</small></div>` : `<div class="nsob-modc"><span class="small mut">Appelli del modulo</span>${appEd(`${b}.moduli.${i}`, m)}</div>`}<div class="nsob-modc"><span class="small mut">Cartella</span><div class="row nsob-path">${inp(`${b}.moduli.${i}.cartella`, m.cartella, 'placeholder="cartella del modulo (facoltativa)" aria-label="Cartella del modulo"')}<button type="button" class="btn" data-pick="${b}.moduli.${i}.cartella" data-rel="1">Scegli…</button></div></div></div>`).join('')}
+const sommaModuli = x => { const a = window.STATOMOD.avvisoSomma(x); return a ? `<p class="small nsob-avv" role="status">${H(a)}</p>` : ''; };
+const modRighe = (k, x) => { const b = modBase(k); return `<div class="nsob-mods">${window.STATOMOD.etichetta(x)}${sommaModuli(x)}${(x.moduli || []).map((m, i) => `<div class="nsob-modn${modSup(m) ? ' sup' : ''}">${inp(`${b}.moduli.${i}.n`, m.n, 'placeholder="Nome del modulo" aria-label="Nome del modulo"')}<label class="nsob-cfu"><span class="small mut">CFU</span>${selCfu(`${b}.moduli.${i}.cfu`, m.cfu, 30, 'data-rerender="1"')}</label><label class="nsob-cfu"><span class="small mut">Stato</span>${window.STATOMOD.menuStato(window.STATOMOD.statoModulo(m), `data-modsup="${H(k)}" data-i="${i}"`, 'Stato del modulo')}</label><button type="button" class="btn nsob-del" data-delmod="${H(k)}" data-i="${i}" aria-label="Togli il modulo">✕</button>${modSup(m) ? `<div class="nsob-modv">${window.STATOMOD.votoData(m, `data-b="${b}.moduli.${i}.voto" data-rerender="1"`, `data-b="${b}.moduli.${i}.d"`, m.n)}</div>` : m.no ? '' : `<div class="nsob-modc"><span class="small mut">Appelli del modulo</span>${appEd(`${b}.moduli.${i}`, m)}</div>`}<div class="nsob-modc"><span class="small mut">Cartella</span><div class="row nsob-path">${inp(`${b}.moduli.${i}.cartella`, m.cartella, 'placeholder="cartella del modulo (facoltativa)" aria-label="Cartella del modulo"')}<button type="button" class="btn" data-pick="${b}.moduli.${i}.cartella" data-rel="1">Scegli…</button></div></div></div>`).join('')}
   <button type="button" class="btn" data-addmod="${H(k)}">+ Aggiungi modulo</button></div>`; };
 
 // Accesso all'IA da riga di comando: dall'app, senza Terminale. Il programma apre il browser; finito l'accesso, è pronta.
@@ -347,11 +349,11 @@ const VIEW = {
   // B3, passo 4: riepilogo e prima cosa da fare
   pronto() {
     const n = Object.keys(P.esami).length, ia = ST.provider === 'nessuna' || ((KIND(ST.provider) === 'cli' || KIND(ST.provider) === 'local') && !S.cli[BIN(ST.provider)]);
-    const prima0 = modo() === 'phd' ? 'Apri il percorso del dottorato: trovi le tappe di quest\'anno.' : modo() === 'curioso' ? 'Rispondi alla domanda del giorno.' : n ? 'Apri la Home: trovi cosa studiare oggi e la settimana.' : 'Aggiungi gli esami: nella Home trovi «Completa la configurazione».';
+    const prima0 = modo() === 'phd' ? 'Apri il percorso del dottorato: trovi le tappe di quest\'anno.' : modo() === 'curioso' ? 'Rispondi alla domanda del giorno.' : modo() === 'concorsi' ? 'Crea il tuo primo concorso e carica il bando.' : n ? 'Apri la Home: trovi cosa studiare oggi e la settimana.' : 'Aggiungi gli esami: nella Home trovi «Completa la configurazione».';
     return `<h2>Tutto pronto</h2><ul class="nsob-list">
       <li><b>Modalità</b>: ${H(MODI.find(m => m[0] === modo())[1])}</li>
       <li><b>Disciplina</b>: ${H(nomeDisc(P.disciplina) || '—')}</li>
-      ${modo() !== 'curioso' ? `<li><b>Corso</b>: ${H(P.corsoDiLaurea || '—')}${P.universita && P.universita.nome ? ' · ' + H(P.universita.nome) : ''}</li>` : ''}
+      ${modo() !== 'curioso' && modo() !== 'concorsi' ? `<li><b>Corso</b>: ${H(P.corsoDiLaurea || '—')}${P.universita && P.universita.nome ? ' · ' + H(P.universita.nome) : ''}</li>` : ''}
       ${modo() === 'studente' ? `<li><b>Esami da preparare</b>: ${n}${n ? ' (' + H(Object.values(P.esami).map(x => x.k || x.n).join(', ')) + ')' : ''}</li>
       <li><b>Come studi</b>: ${H((LAVORO.find(x => x[0] === (P.modo || 'misto')) || LAVORO[1])[1])}${+P._minGiorno ? ' · ' + H(minTxt(+P._minGiorno)) + ' al giorno' : ''}</li>` : ''}
       <li><b>IA</b>: ${ia ? 'da collegare quando serve' : H((S.providers.find(p => p.id === ST.provider) || {}).label || ST.provider)}</li></ul>
@@ -384,6 +386,9 @@ const VIEW = {
       ${field('Titolo del progetto (facoltativo)', inp('dottorato.progetto', P.dottorato.progetto, 'placeholder="' + H(ESE().progetto) + '"'))}
       <div class="nsob-2">${field('Inizio del dottorato', inp('dottorato.inizio', P.dottorato.inizio, 'type="date" required'), 'Di solito il 1° novembre del ciclo.')}${field('Durata', `<select data-b="dottorato.anni">${[3, 4].map(n => `<option value="${n}" ${+P.dottorato.anni === n ? 'selected' : ''}>${n} anni</option>`).join('')}</select>`)}</div>
       ${uniField()}${disc}<p class="mut small">Le tappe tipiche (piano formativo, relazioni annuali, congressi, estero, consegna della tesi, difesa) vengono create da queste date: poi le correggi secondo il tuo regolamento.</p>`;
+    if (modo() === 'concorsi') return `<h2>Che cosa prepari?</h2>${mod}
+      ${field('Che cosa prepari (facoltativo)', inp('ambito', P.ambito, 'placeholder="Es. concorso scuola, esame di Stato da avvocato, test di Medicina"'), 'L\'IA spiega partendo da qui. I concorsi veri e propri li crei dopo, uno per bando.')}
+      ${disc}`;
     if (modo() === 'curioso') return `<h2>Che cosa ti incuriosisce?</h2>${mod}
       <p class="mut">Scegli i temi della domanda del giorno. Puoi cambiarli quando vuoi.</p>
       <div class="pills nsob-int">${INTERESSI.concat((P.interessi || []).filter(t => !INTERESSI.includes(t))).map(t => `<label class="nsob-opt"><input type="checkbox" data-int="${H(t)}" ${(P.interessi || []).includes(t) ? 'checked' : ''}><span>${H(t)}</span></label>`).join('')}</div>
@@ -473,7 +478,7 @@ const VIEW = {
       <li><b>Esami da preparare</b>: ${n}${n ? ' (' + H(Object.values(P.esami).map(x => x.k || x.n).join(', ')) + ')' : ''} · con argomenti: ${nu}/${n}</li>
       <li><b>Planner</b>: si crea dagli appelli. Aggiungili nel planner (sezione «Esami») o nel profilo quando escono.</li>
       <li><b>Esami superati</b>: ${P.superati.length}</li>`}</ul>
-      <p class="mut">Potrai cambiare date, esami e cartelle quando vuoi: menu in alto a destra › <b>Impostazioni</b>. Le date d'esame si spostano anche direttamente dal planner.</p>`;
+      <p class="mut">Potrai cambiare date, esami e cartelle quando vuoi: menu a sinistra › <b>Impostazioni</b>. Le date d'esame si spostano anche direttamente dal planner.</p>`;
   }
 };
 
@@ -552,8 +557,8 @@ function persHtml(x, i) {
       <label class="small">CFU <select data-scmc="${i}" data-j="${j}">${window.MODULI.opzioniCfu(m.cfu)}</select></label>
       <label class="small">Cartella <select data-scmd="${i}" data-j="${j}">${optDir(m.cartella)}</select></label>
       <button type="button" class="nsob-x" data-act="scmdel" data-i="${i}" data-j="${j}" aria-label="Togli il modulo">✕</button>
-      <div class="nsob-persv"><label class="small">Stato <select data-scms="${i}" data-j="${j}"><option value="">Da preparare</option><option value="1" ${m.sup ? 'selected' : ''}>Superato</option></select></label>
-        ${m.sup ? `<label class="small">Voto <select data-scmv="${i}" data-j="${j}">${window.MODULI.opzioniVoto(m.voto)}</select></label><small class="mut">Senza voto (idoneità): lascia «—».</small>` : ''}</div></div>`).join('')}
+      <div class="nsob-persv"><label class="small">Stato ${window.STATOMOD.menuStato(window.STATOMOD.statoModulo(m), `data-scms="${i}" data-j="${j}"`, 'Stato del modulo')}</label>
+        ${window.STATOMOD.votoData(m, `data-scmv="${i}" data-j="${j}"`, `data-scmdt="${i}" data-j="${j}"`, m.nome)}</div></div>`).join('')}
     <button type="button" class="btn" data-act="scmadd" data-i="${i}">+ Aggiungi modulo</button>
     ${p.moduli.length >= 2 ? `<label class="small nsob-sep"><input type="checkbox" data-scsep="${i}" ${p.separati ? 'checked' : ''}> Le parti sono <b>esami separati</b> (ognuno col suo appello e il suo voto), non moduli dello stesso esame</label>` : ''}
     <button type="button" class="btn nsob-link" data-act="scmreset" data-i="${i}">Riparti dal risultato letto</button>
@@ -670,19 +675,21 @@ function modCartelle(o, mod) {
     if (best && bs >= 0.5) m.cartella = best.cartella;
   }
 }
+// moduli di una voce del piano: stesso pezzo di tutte le pagine (web/statomoduli.js), chiusi finché non si apre l'esame
+const pianoMod = x => ({ n: x.nome, cfu: x.cfu, moduli: (x.moduli || []).map(m => Object.assign({}, m, { n: m.nome || ' ' })) });
 function moduliHtml(x, i) {
-  const mo = x.moduli || [];
+  const SM = window.STATOMOD, mo = x.moduli || [];
   if (!mo.length) return `<button type="button" class="btn nsob-mini" data-pmadd="${i}">Dividi in moduli</button>`;
-  const som = mo.reduce((a, m) => a + (nc(m.cfu) || 0), 0);
-  return `<div class="nsob-mod"><small class="mut">Moduli${x.cfu && som !== nc(x.cfu) ? ` · <b>la somma è ${window.CFU.mostra(som)} CFU, l'esame ne ha ${window.CFU.mostra(x.cfu)}</b>` : ''}</small>
-    ${mo.map((m, j) => `<div class="nsob-modr"><input data-pmn="${i}.${j}" value="${H(m.nome)}" placeholder="Nome del modulo" aria-label="Modulo ${j + 1} di ${H(x.nome)}"><input data-pmc="${i}.${j}" inputmode="decimal" data-cfu value="${H(m.cfu ? window.CFU.mostra(m.cfu) : '')}" placeholder="CFU" aria-label="CFU del modulo ${j + 1}"><button type="button" class="nsob-x" data-pmdel="${i}.${j}" aria-label="Togli il modulo">✕</button></div>`).join('')}
+  const avv = SM.avvisoSomma(pianoMod(x)), st = SM.statoEsame(pianoMod(x));
+  return `<details class="nsob-mod"${x.modAperti ? ' open' : ''} data-pmopen="${i}"><summary class="small">${mo.length} moduli${st.stato === 'parte' ? ' · ' + H(st.testo) : ''}${avv ? ` · <b>${H(avv)}</b>` : ''}</summary>
+    ${mo.map((m, j) => `<div class="nsob-modr${SM.statoModulo(m) === 'sup' ? ' sup' : ''}"><input data-pmn="${i}.${j}" value="${H(m.nome)}" placeholder="Nome del modulo" aria-label="Modulo ${j + 1} di ${H(x.nome)}">${SM.menuCfu(m.cfu, `data-pmc="${i}.${j}"`, `CFU del modulo ${j + 1}`)}${SM.menuStato(SM.statoModulo(m), `data-pms="${i}.${j}"`, `Stato del modulo ${j + 1}`)}<button type="button" class="nsob-x" data-pmdel="${i}.${j}" aria-label="Togli il modulo">✕</button>${SM.votoData(m, `data-pmv="${i}.${j}"`, `data-pmd="${i}.${j}"`, m.nome)}</div>`).join('')}
     <div class="row"><button type="button" class="btn nsob-mini" data-pmadd="${i}">+ Modulo</button>
-    <select data-psep="${i}" aria-label="Come si danno i moduli di ${H(x.nome)}"><option value="">Esame unico con moduli (un voto)</option><option value="1" ${x.separati ? 'selected' : ''}>Ogni modulo è un esame a sé</option></select></div></div>`;
+    <select data-psep="${i}" aria-label="Come si danno i moduli di ${H(x.nome)}"><option value="">Esame unico con moduli (un voto)</option><option value="1" ${x.separati ? 'selected' : ''}>Ogni modulo è un esame a sé</option></select></div></details>`;
 }
 function pianoHtml() {
   const a = annoCorr(), cart = scan ? scan.voci.filter(x => x.stato !== 'altro') : [];
   const nota = a ? `Sei ${+P.anno === 7 ? 'fuori corso' : 'al ' + a + '° anno'}: propongo <b>già superati</b> gli esami degli anni prima e <b>da preparare</b> quelli di quest'anno. Cambia quello che non va.` : 'Scegli l\'anno in corso al passo «Corso» per una proposta migliore.';
-  const O = [['prep', 'Da preparare'], ['sup', 'Già superato'], ['no', 'Non ancora / non aggiungere']];
+  const O = window.STATOMOD.STATI;
   const OA = [['todo', 'Da fare'], ['sup', 'Già fatto'], ['no', 'Non aggiungere']];
   const tot = piano.voci.reduce((n, x) => n + (nc(x.cfu) || 0), 0);
   const anni = [...new Set(piano.voci.map(x => x.anno))].sort((x, y) => (x || 9) - (y || 9));
@@ -707,7 +714,8 @@ const modOk = v => (v.moduli || []).filter(m => String(m.nome || '').trim());
 function unitaDi(v) {
   const mo = modOk(v);
   if (v.separati && mo.length) return mo.map(m => ({ nome: String(m.nome).trim() + ' (' + v.nome.trim() + ')', cfu: nc(m.cfu) || 0, moduli: null }));
-  return [{ nome: v.nome.trim(), cfu: v.cfu, moduli: mo.length ? mo.map(m => ({ n: String(m.nome).trim(), cfu: nc(m.cfu) || 0 })) : null }];
+  const stato = m => Object.assign({}, m.sup ? { sup: true } : {}, m.no ? { no: true } : {}, m.voto ? { voto: m.voto } : {}, m.d ? { d: m.d } : {});
+  return [{ nome: v.nome.trim(), cfu: v.cfu, moduli: mo.length ? mo.map(m => Object.assign({ n: String(m.nome).trim(), cfu: nc(m.cfu) || 0 }, stato(m))) : null }];
 }
 // Un insegnamento del piano è già tra gli esami da fare se ha lo stesso nome o un nome molto simile.
 // Numeri diversi («Fisica I» e «Fisica II») sono esami diversi. Gli esami aggiunti da questo piano non contano.
@@ -842,7 +850,7 @@ function applicaScan() {
   let np = 0, ns = 0;
   for (const x0 of scan.voci) {
     let x = x0; const pers = x.str === 'pers' && x.pers, nome = (pers && pers.nome.trim()) || x.nome;
-    const mo = (pers ? pers.moduli.filter(m => m.nome.trim()).map(m => Object.assign({ n: m.nome.trim(), cfu: nc(m.cfu) || 0 }, m.cartella ? { cartella: m.cartella } : {}, m.sup ? { sup: true, d: today() } : {}, m.sup && m.voto ? { voto: m.voto } : {}))
+    const mo = (pers ? pers.moduli.filter(m => m.nome.trim()).map(m => Object.assign({ n: m.nome.trim(), cfu: nc(m.cfu) || 0 }, m.cartella ? { cartella: m.cartella } : {}, m.sup ? { sup: true, d: m.d || today() } : {}, m.sup && m.voto ? { voto: m.voto } : {}, m.no ? { no: true } : {}))
       : modDi(x).map(m => ({ n: m.nome, cfu: 0, cartella: m.cartella })));
     // parti che sono esami separati: un esame per parte, nella sua cartella
     const parti = pers && pers.separati && mo.length >= 2 ? mo.map(m => Object.assign({}, x, { nome: m.n, cartella: m.cartella || x.cartella, cfu: m.cfu, voto: m.voto || '' }, m.sup ? { scelta: x.scelta === 'no' ? 'no' : 'sup' } : {})) : null;
@@ -897,15 +905,23 @@ function onInput(e) {
   if (t.dataset.intx && e.type === 'change') { const set = new Set(P.interessi || []); t.value.split(',').map(x => x.trim().slice(0, 60)).filter(Boolean).forEach(x => set.add(x)); P.interessi = [...set].slice(0, 24); t.value = ''; dirty = true; render(); return; }
   if (t.dataset.intx) return;
   if (t.dataset.int) { const set = new Set(P.interessi || []); if (t.checked) set.add(t.dataset.int); else set.delete(t.dataset.int); P.interessi = [...set]; dirty = true; return; }
-  if (t.dataset.modsup != null) { if (e.type === 'change') { const m = ((modEsame(t.dataset.modsup) || {}).moduli || [])[+t.dataset.i]; if (m) { if (t.value === '1') { m.sup = true; if (!m.d) m.d = new Date().toISOString().slice(0, 10); } else { delete m.sup; delete m.voto; delete m.d; delete m.scade; } dirty = true; render(); } } return; }
+  if (t.dataset.modsup != null) {
+    if (e.type === 'change') {
+      // stesso pezzo di tutte le pagine (web/statomoduli.js): togliere «Superato» con voto o data chiede conferma
+      const x = modEsame(t.dataset.modsup), i = +t.dataset.i, m = ((x || {}).moduli || [])[i];
+      if (m) { const n = window.STATOMOD.cambiaModulo(m, t.value, window.STATOMOD.conferma); if (n) { x.moduli[i] = n; dirty = true; } render(); }
+    }
+    return;
+  }
   if (t.dataset.appadd != null) { if (e.type === 'change' && t.value) appAggiungi(t.dataset.appadd, t.value); return; }
   if (t.dataset.scmod != null) { scan.voci[+t.dataset.scmod].usaMod = t.checked; return; }
   if (t.dataset.scstr != null) { if (e.type === 'change') { const x = scan.voci[+t.dataset.scstr]; x.str = t.value; if (x.str === 'pers') persDi(x); render(); } return; }
   if (t.dataset.scsep != null) { persDi(scan.voci[+t.dataset.scsep]).separati = t.checked; return; }
   if (t.dataset.scnome != null) { persDi(scan.voci[+t.dataset.scnome]).nome = t.value.slice(0, 120); return; }
   if (t.dataset.scmn != null) { persDi(scan.voci[+t.dataset.scmn]).moduli[+t.dataset.j].nome = t.value.slice(0, 120); return; }
-  if (t.dataset.scmc != null) { persDi(scan.voci[+t.dataset.scmc]).moduli[+t.dataset.j].cfu = nc(t.value); return; }
-  if (t.dataset.scms != null) { if (e.type === 'change') { const m = persDi(scan.voci[+t.dataset.scms]).moduli[+t.dataset.j]; if (t.value === '1') m.sup = true; else { delete m.sup; delete m.voto; } render(); } return; }
+  if (t.dataset.scmc != null) { if (t.value !== '__altro') persDi(scan.voci[+t.dataset.scmc]).moduli[+t.dataset.j].cfu = nc(t.value); return; }
+  if (t.dataset.scms != null) { if (e.type === 'change') { const L = persDi(scan.voci[+t.dataset.scms]).moduli, j = +t.dataset.j, n = window.STATOMOD.cambiaModulo(Object.assign({ n: L[j].nome }, L[j]), t.value, window.STATOMOD.conferma); if (n) { delete n.n; L[j] = n; } render(); } return; }
+  if (t.dataset.scmdt != null) { const m = persDi(scan.voci[+t.dataset.scmdt]).moduli[+t.dataset.j]; if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) m.d = t.value; else delete m.d; return; }
   if (t.dataset.scmv != null) { const m = persDi(scan.voci[+t.dataset.scmv]).moduli[+t.dataset.j]; const v = window.MODULI.votoStd(t.value); if (v) m.voto = v; else delete m.voto; return; }
   if (t.dataset.scmd != null) { persDi(scan.voci[+t.dataset.scmd]).moduli[+t.dataset.j].cartella = t.value; return; }
   if (t.dataset.scan != null) { scan.voci[+t.dataset.scan].scelta = t.value; return; }
@@ -918,11 +934,42 @@ function onInput(e) {
   if (t.dataset.parziale) { if (e.type === 'change') { P.percorso.parziale = t.checked; if (P.scadenza && /-07-31$/.test(P.scadenza)) P.scadenza = ''; compilaDaPiano({}); ripropone(); dirty = true; render(); } return; }
   if (t.dataset.org) { if (e.type === 'change' && t.checked) { P.cartelle.org = t.dataset.org; dirty = true; render(); } return; }
   if (t.dataset.stato != null) { if (e.type === 'change') { sposta(t.dataset.stato, t.value); render(); } return; }
-  if (t.dataset.pv != null) { const v = piano.voci[+t.dataset.pv]; v.scelta = t.value; v.manuale = true; applicaVoce(v); if (e.type === 'change') render(); return; }
+  if (t.dataset.pv != null) {
+    if (e.type !== 'change') return;
+    const v = piano.voci[+t.dataset.pv], SM = window.STATOMOD;
+    // stato dell'esame: «Già superato» segna i moduli; tornando indietro si chiede conferma per voti e date (web/statomoduli.js)
+    if ((v.moduli || []).length && v.tipo !== 'altro') {
+      if (t.value === 'sup' || v.scelta === 'sup') {
+        const n = SM.cambiaEsame(pianoMod(v), t.value, SM.conferma);
+        if (!n) { render(); return; }   // conferma rifiutata: niente cambia
+        v.moduli = n.moduli;
+      }
+    }
+    v.scelta = t.value; v.manuale = true; applicaVoce(v); render(); return;
+  }
+  if (t.dataset.pms != null) {
+    if (e.type !== 'change') return;
+    const [i, j] = t.dataset.pms.split('.').map(Number), v = piano.voci[i], SM = window.STATOMOD;
+    const m = SM.cambiaModulo(v.moduli[j], t.value, SM.conferma);
+    if (m) {
+      v.moduli[j] = m; v.manuale = true; v.modAperti = true;
+      // tutti i moduli superati → l'esame è superato; da superato a misto → torna «da preparare»
+      const st = SM.statoEsame(pianoMod(v)).stato;
+      if (st === 'sup') v.scelta = 'sup'; else if (v.scelta === 'sup') v.scelta = 'prep';
+      applicaVoce(v);
+    }
+    render(); return;
+  }
+  if (t.dataset.pmv != null || t.dataset.pmd != null) {
+    const [i, j] = (t.dataset.pmv || t.dataset.pmd).split('.').map(Number), m = piano.voci[i].moduli[j];
+    if (t.dataset.pmv != null) { const x = window.MODULI.votoStd(t.value); if (x) m.voto = x; else delete m.voto; } else if (/^\d{4}-\d{2}-\d{2}$/.test(t.value)) m.d = t.value; else delete m.d;
+    if (e.type === 'change') applicaVoce(piano.voci[i]);
+    return;
+  }
   if (t.dataset.pn != null) { if (e.type !== 'change') return; const v = piano.voci[+t.dataset.pn]; v.nome = t.value.trim() || v.nome; applicaVoce(v); render(); return; }
   if (t.dataset.pmn != null || t.dataset.pmc != null) {
     const [i, j] = (t.dataset.pmn || t.dataset.pmc).split('.').map(Number), v = piano.voci[i];
-    if (t.dataset.pmn != null) v.moduli[j].nome = t.value; else v.moduli[j].cfu = t.value === '' ? '' : (window.CFU.leggi(t.value) || '');
+    if (t.dataset.pmn != null) v.moduli[j].nome = t.value; else { if (t.value === '__altro') return; v.moduli[j].cfu = t.value === '' ? '' : (window.CFU.leggi(t.value) || ''); v.modAperti = true; }
     if (e.type === 'change') { applicaVoce(v); if (t.dataset.pmc != null) render(); }
     return;
   }
@@ -953,7 +1000,7 @@ function validate() {
   if (leggePiano) return 'Attendi: sto ancora leggendo il piano di studi e compilando i dati.';
   if (id === 'corso' && modo() === 'curioso' && !(P.interessi || []).length) return 'Scegli almeno un tema.';
   if (id === 'corso' && modo() === 'phd' && !(P.dottorato && P.dottorato.inizio)) return 'Scrivi la data di inizio del dottorato.';
-  if (id === 'corso' && modo() !== 'curioso' && !String(P.corsoDiLaurea || '').trim()) return modo() === 'phd' ? 'Scrivi il nome del corso di dottorato.' : 'Scrivi il nome del corso di laurea.';
+  if (id === 'corso' && modo() !== 'curioso' && modo() !== 'concorsi' && !String(P.corsoDiLaurea || '').trim()) return modo() === 'phd' ? 'Scrivi il nome del corso di dottorato.' : 'Scrivi il nome del corso di laurea.';
   if (id === 'corso' && !P.disciplina) return 'Scegli la disciplina.';
   if (id === 'corso' && P.scadenza && P.percorso.inizio && P.scadenza <= P.percorso.inizio) return 'La fine del percorso deve venire dopo l\'inizio.';
   if (id === 'corso' && P.scadenza && P.scadenza <= today()) return 'La fine del percorso deve essere nel futuro.';
@@ -987,7 +1034,7 @@ async function onClick(e) {
       if (v) { msg(v, true); return; } step = +d.go; render(); return;
     }
     if (d.act === 'close') { close(); return; }
-    if (d.pmadd != null) { const v = piano.voci[+d.pmadd]; v.moduli = v.moduli || []; if (!v.moduli.length) v.moduli.push({ nome: '', cfu: '' }); v.moduli.push({ nome: '', cfu: '' }); v.manuale = true; render(); const f = root.querySelectorAll(`[data-pmn^="${d.pmadd}."]`); const z = [...f].find(x => !x.value); if (z) z.focus(); return; }
+    if (d.pmadd != null) { const v = piano.voci[+d.pmadd]; v.moduli = v.moduli || []; if (!v.moduli.length) v.moduli.push({ nome: '', cfu: '' }); v.moduli.push({ nome: '', cfu: '' }); { const j = v.moduli.length - 1, r = window.STATOMOD.cfuMancanti(pianoMod(v), j); if (r) v.moduli[j].cfu = r; } v.manuale = true; v.modAperti = true; render(); const f = root.querySelectorAll(`[data-pmn^="${d.pmadd}."]`); const z = [...f].find(x => !x.value); if (z) z.focus(); return; }
     if (d.pmdel != null) { const [i, j] = d.pmdel.split('.').map(Number), v = piano.voci[i]; v.moduli.splice(j, 1); if (v.moduli.length < 2) { v.moduli = []; v.separati = false; } applicaVoce(v); render(); return; }
     if (d.act === 'start') { step = 1; render(); return; }
     if (d.act === 'demo') { root.remove(); root = null; try { sessionStorage.setItem('ns-onb-later', '1'); } catch (er) { /* ok */ } showBanner(); return; }
@@ -1060,7 +1107,7 @@ async function onClick(e) {
     if (d.act === 'addsup') { sez.sup = true; P.superati.push({ k: slug('sup' + (P.superati.length + 1), usedKeys()), n: '', cfu: 6, voto: '', d: '' }); dirty = true; render(); return; }
     if (d.delsup != null) { P.superati.splice(+d.delsup, 1); dirty = true; render(); return; }
     if (d.appdel != null) { appTogli(d.appdel, d.d); return; }
-    if (d.addmod != null) { const x = modEsame(d.addmod); if (x) { x.moduli = (x.moduli || []).concat([{ n: '', cfu: '' }]); dirty = true; render(); const n = root.querySelector(`[data-b="${modBase(d.addmod)}.moduli.${x.moduli.length - 1}.n"]`); if (n) n.focus({ preventScroll: true }); } return; }
+    if (d.addmod != null) { const x = modEsame(d.addmod); if (x) { x.moduli = (x.moduli || []).concat([{ n: '', cfu: window.STATOMOD.cfuMancanti(Object.assign({}, x, { moduli: (x.moduli || []).concat([{}]) }), (x.moduli || []).length) || '' }]); dirty = true; render(); const n = root.querySelector(`[data-b="${modBase(d.addmod)}.moduli.${x.moduli.length - 1}.n"]`); if (n) n.focus({ preventScroll: true }); } return; }
     if (d.delmod != null) { const x = modEsame(d.delmod); if (x && x.moduli) { x.moduli.splice(+d.i, 1); if (!x.moduli.length) delete x.moduli; dirty = true; render(); } return; }
     if (d.act === 'import') {
       if (dirty) await saveAll();
@@ -1094,16 +1141,7 @@ function showBanner() {
   b.querySelector('button').onclick = () => { b.remove(); open(); };
   document.body.prepend(b);
 }
-function addMenu() {
-  const nav = document.getElementById('mnList');
-  if (!nav || nav.querySelector('[data-nsob]')) return;
-  const a = document.createElement('a');
-  a.href = '#impostazioni'; a.dataset.nsob = '1';
-  a.innerHTML = '<b>Impostazioni</b><small>Studio, notifiche, IA, cartelle, telefono, aspetto, dati</small>';
-  nav.appendChild(a);
-}
 window.NS.setup = open;
-addMenu();
 // icona appena creata all'avvio: lo dico una volta, con dove trovarla
 { const L = window.NS.info.launcher; if (L && L.nuovo) {
   const b = document.createElement('div'); b.className = 'nsob-ban'; b.id = 'nsLauncher';

@@ -7,10 +7,22 @@
    Modulo puro: si prova con require. Nessun dato lascia il computer se non scarichi tu il file. */
 (function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.PORTA = f(); })(typeof self !== 'undefined' ? self : this, function () {
   const TIPO = 'memoria-piano';
+  // motore comune dei lavori: nel browser è window.LAVORI, con require si carica il file
+  const LAVORI_MOD = typeof module === 'object' && module.exports ? require('./lavori') : (typeof self !== 'undefined' ? self.LAVORI : null);
+  const CURIOSO_MOD = typeof module === 'object' && module.exports ? require('./curioso') : (typeof self !== 'undefined' ? self.CURIOSO : null);
+  const TESI_MOD = typeof module === 'object' && module.exports ? require('./tesi') : (typeof self !== 'undefined' ? self.TESI : null);
+  const PAROLE_MOD = typeof module === 'object' && module.exports ? require('./parole') : (typeof self !== 'undefined' ? self.PAROLE : null);
+  const LEZIONE_MOD = typeof module === 'object' && module.exports ? require('./lezione') : (typeof self !== 'undefined' ? self.LEZIONE : null);
+  const BASI_MOD = typeof module === 'object' && module.exports ? require('./basi') : (typeof self !== 'undefined' ? self.BASI : null);
+  const FUORI_MOD = typeof module === 'object' && module.exports ? require('./fuori') : (typeof self !== 'undefined' ? self.FUORI : null);
+  const ACHI_MOD = typeof module === 'object' && module.exports ? require('./achiserve') : (typeof self !== 'undefined' ? self.ACHISERVE : null);
+  const FOGLI_MOD = typeof module === 'object' && module.exports ? require('./foglietti') : (typeof self !== 'undefined' ? self.FOGLIETTI : null);
+  const SITI_MOD = typeof module === 'object' && module.exports ? require('./miei-siti') : (typeof self !== 'undefined' ? self.MIEISITI : null);
   const copia = x => JSON.parse(JSON.stringify(x == null ? null : x));
   const ogg = x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
   function senzaCartelle(p) { const o = copia(ogg(p)); delete o.cartelle; return o; }
-  function esporta(st, profilo) { const o = { tipo: TIPO, v: 1, creato: new Date().toISOString(), piano: copia(st) }; if (profilo && Object.keys(ogg(profilo)).length) o.profilo = senzaCartelle(profilo); return o; }
+  // il registro dell'uso dell'IA nella tesi resta sul computer (PLAN-6, punto 16): non entra nel file
+  function esporta(st, profilo) { const o = { tipo: TIPO, v: 1, creato: new Date().toISOString(), piano: copia(st) }; if (o.piano && o.piano.registroIA) delete o.piano.registroIA; if (profilo && Object.keys(ogg(profilo)).length) o.profilo = senzaCartelle(profilo); return o; }
   function leggiProfilo(testo) { let o; try { o = JSON.parse(testo); } catch (e) { return null; } return o && o.tipo === TIPO && o.profilo && typeof o.profilo === 'object' && !Array.isArray(o.profilo) ? senzaCartelle(o.profilo) : null; }
   function leggi(testo) {
     let o; try { o = JSON.parse(testo); } catch (e) { throw new Error('Il file non è un piano di Memoria.'); }
@@ -49,10 +61,14 @@
     // registro dei ripassi: si sommano, senza doppioni
     if (Array.isArray(b.ripLog)) { const v = new Set((Array.isArray(a.ripLog) ? a.ripLog : []).map(x => x.k + x.d + x.g)); a.ripLog = (Array.isArray(a.ripLog) ? a.ripLog : []).concat(b.ripLog.filter(x => x && !v.has(x.k + x.d + x.g) && (v.add(x.k + x.d + x.g), true))).sort((x, y) => String(x.d).localeCompare(String(y.d))); } mappa('rifiuti'); mappa('avvisi'); mappa('alias'); mappa('giorni'); mappa('argFatti'); mappa('exams');
     // errori: vince la voce ripassata più di recente; le risposte giuste si uniscono; chiuso vince (e resta nello storico)
+    // progetti, percorsi e tesi (web/lavori.js): vince la modifica più recente; una voce eliminata resta eliminata
+    { const LV = typeof LAVORI_MOD !== 'undefined' ? LAVORI_MOD : null; if (LV && (a.lavori || b.lavori)) { const r = LV.unisci(a.lavori, b.lavori); a.lavori = r.lavori; c.nuovi += r.nuovi; c.aggiornati += r.aggiornati; } }
     mappa('weak', (x, y) => {
       if (!y) return x; if (!x) return y;
       const z = Object.assign({}, (y.last || '') > (x.last || '') ? y : x);
       const g = [...new Set([...(x.giuste || []), ...(y.giuste || [])])].sort(); if (g.length) z.giuste = g;
+      // «Collega a…»: vince il collegamento cambiato più di recente
+      if ((x.colMod || y.colMod) && (y.colMod || 0) !== (x.colMod || 0)) { const w = (y.colMod || 0) > (x.colMod || 0) ? y : x; z.ex = w.ex; z.colMod = w.colMod; if (w.uid) z.uid = w.uid; else delete z.uid; }
       if ((y.done || y.stato === 'chiuso') && !(x.done || x.stato === 'chiuso')) Object.assign(z, { done: true, stato: 'chiuso', chiuso: y.chiuso || x.chiuso || '' });
       return z;
     });
@@ -70,6 +86,22 @@
     const U = new Set((Array.isArray(a.eventi) ? a.eventi : []).map(e => e.uid));
     a.eventi = Array.isArray(a.eventi) ? a.eventi : [];
     for (const e of Array.isArray(b.eventi) ? b.eventi : []) if (e && !U.has(e.uid)) { a.eventi.push(copia(e)); U.add(e.uid); c.nuovi++; }
+      // scadenze (dato nuovo, PLAN-6): vince la modifica più recente; una scadenza tolta resta tolta, salvo una modifica più nuova
+      else if (e && e.tipo === 'scadenza') { const i = a.eventi.findIndex(x => x.uid === e.uid); if (i >= 0 && (+e.mod || 0) > (+a.eventi[i].mod || 0)) { a.eventi[i] = copia(e); c.aggiornati++; } }
+    // registro dell'IA della tesi: voce per voce, vince la più recente, le voci tolte restano tolte
+    if (TESI_MOD && (a.registroIA || b.registroIA)) { const r = TESI_MOD.unisciRegistro(a.registroIA, b.registroIA); a.registroIA = r.registro; c.nuovi += r.nuovi; }
+    // altre modalità accese (web/duemodi.js): vince la scelta più recente
+    if (b.modi && typeof b.modi === 'object' && (+b.modi.mod || 0) > (+(a.modi && a.modi.mod) || 0)) a.modi = copia(b.modi);
+    // scoperte dei Curiosi (web/curioso.js): vince la modifica più recente; un'eliminazione ha la sua data e resta
+    { const CU = typeof CURIOSO_MOD !== 'undefined' ? CURIOSO_MOD : null; if (CU && (a.scoperte || b.scoperte)) { const r = CU.unisciScoperte(a.scoperte, b.scoperte); a.scoperte = r.scoperte; c.nuovi += r.conti.nuovi; c.aggiornati += r.conti.aggiornati; } }
+    // «I miei siti» (web/miei-siti.js): sito per sito vince la modifica più recente; un sito tolto resta tolto. La scelta della Home resta di qui.
+    if (SITI_MOD && (a.siti || b.siti)) { const r = SITI_MOD.unisci(a.siti, b.siti); a.siti = r.siti; c.nuovi += r.conti.nuovi; c.aggiornati += r.conti.aggiornati; }
+    // Curiosi: interessi e percorsi di prima già passati (codici): quelli di qui, più quelli che mancano
+    if (b.curioso && typeof b.curioso === 'object') { a.curioso = Object.assign({}, b.curioso, ogg(a.curioso)); a.curioso.da = Object.assign({}, ogg(b.curioso.da), ogg(ogg(a.curioso).da)); }
+    // dati del dottorato: quelli di qui; se qui non ce ne sono, quelli dell'altra parte
+    if (!Object.keys(ogg(a.phd)).length && Object.keys(ogg(b.phd)).length) { a.phd = copia(b.phd); c.nuovi++; }
+    { const TA = ogg(a.tolti), TB = ogg(b.tolti); for (const [k, t] of Object.entries(TB)) if ((+t || 0) > (+TA[k] || 0)) TA[k] = +t; a.tolti = TA;
+      a.eventi = a.eventi.filter(e => !(e && e.tipo === 'scadenza' && TA[e.uid] && TA[e.uid] >= (+e.mod || 0))); }
     if ((!Array.isArray(a.metodo) || !a.metodo.length) && Array.isArray(b.metodo) && b.metodo.length) { a.metodo = copia(b.metodo); c.nuovi++; }
     // lettura attiva: note per codice (vince la più recente), pagine viste unite, tempo il più lungo; dubbi: «chiuso» vince
     const LA = a.lettura = ogg(a.lettura), LB = ogg(b.lettura);
@@ -84,6 +116,21 @@
     }
     if (!LA.domande && LB.domande) LA.domande = copia(LB.domande);
     mappa('dubbi', (x, y) => (y && y.chiuso && !(x && x.chiuso)) ? Object.assign({}, x, { chiuso: y.chiuso }) : x);
+    // «Le mie parole» (PLAN-11): voce per voce vince la più recente; una parola tolta resta tolta e la sua flashcard non torna
+    // «Spiegalo a qualcuno»: lezioni tue e ricevute, vince la più recente, una lezione tolta resta tolta
+    if (LEZIONE_MOD) for (const k of ['lezioniMie', 'lezioni']) if (a[k] || b[k]) { const r = LEZIONE_MOD.unisci(a[k], b[k]); a[k] = r.m; c.nuovi += r.conti.nuovi; c.aggiornati += r.conti.aggiornati; }
+    // «Parti diverse»: basi per argomento e «Da dove parto» per esame, vince la scelta più recente; punto da cui riprendere: il più recente
+    if (BASI_MOD) { if (a.basi || b.basi) { const r = BASI_MOD.unisci(a.basi, b.basi); a.basi = r.basi; c.nuovi += r.conti.nuovi; c.aggiornati += r.conti.aggiornati; } if (a.daDove || b.daDove) a.daDove = BASI_MOD.unisciDaDove(a.daDove, b.daDove); }
+    { const R = a.riprendi = ogg(a.riprendi); for (const [k, v] of Object.entries(ogg(b.riprendi))) if (!R[k] || (+ogg(v).ts || 0) > (+R[k].ts || 0)) R[k] = copia(v); }
+    // «Fuori dai libri»: vince la versione più recente, un collegamento tolto resta tolto; la scelta della lettura a settimana è una sola
+    if (FUORI_MOD && (a.fuori || b.fuori)) { const r = FUORI_MOD.unisci(a.fuori, b.fuori); a.fuori = r.fuori; c.nuovi += r.conti.nuovi; c.aggiornati += r.conti.aggiornati; }
+    if (FUORI_MOD && (a.fuoriSett || b.fuoriSett)) a.fuoriSett = FUORI_MOD.unisciSett(a.fuoriSett, b.fuoriSett);
+    // «A chi serve»: vince la riga scritta per ultima; una riga tolta resta tolta
+    if (ACHI_MOD && (a.aChi || b.aChi)) { const r = ACHI_MOD.unisci(a.aChi, b.aChi); a.aChi = r.aChi; c.nuovi += r.conti.nuovi; c.aggiornati += r.conti.aggiornati; }
+    // «I foglietti»: voce per voce vince la più recente; un foglietto tagliato resta tagliato
+    if (FOGLI_MOD && (a.fogli || b.fogli)) { const r = FOGLI_MOD.unisci(a.fogli, b.fogli); a.fogli = r.fogli; c.nuovi += r.conti.nuovi; c.aggiornati += r.conti.aggiornati; }
+    if (PAROLE_MOD && (a.parole || b.parole)) { const r = PAROLE_MOD.unisci(a.parole, b.parole); a.parole = r.parole; c.nuovi += r.conti.nuovi; c.aggiornati += r.conti.aggiornati;
+      for (const v of Object.values(a.parole)) if (v && v.via) for (const [k, x] of Object.entries(ogg(a.cards))) if (x && x.parola && a.parole[x.parola] === v) a.cards[k] = { del: 1 }; }
     return { piano: a, conti: c };
   }
   return { esporta, leggi, leggiProfilo, unisci, TIPO };
