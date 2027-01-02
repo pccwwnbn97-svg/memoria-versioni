@@ -34,6 +34,11 @@
     const ultimo = (esiti || []).filter(e => AVANTI.includes(e.stato)).map(e => P.indexOf(e.prova)).reduce((a, b) => Math.max(a, b), -1);
     return ultimo >= 0 && ultimo < P.length - 1 ? P[ultimo + 1] : '';
   }
+  // com'è andata, in una parola (il gioco: web/gioco/mondi/deserto.js, web/gioco/lettere.js): '' finché non è finita
+  const portaDi = st => ['vincitore', 'abilitato', 'ammesso'].includes(st) ? 'aperta' : ['idoneo', 'scorrimento'].includes(st) ? 'socchiusa' : MALE.includes(st) ? 'chiusa' : '';
+  const inOrdine = L => L.map((e, i) => Object.assign({ i }, e)).sort((a, z) => a.d && z.d && a.d !== z.d ? a.d.localeCompare(z.d) : a.i - z.i);
+  const ultimo = L => inOrdine(L).filter(e => e.stato !== 'attesa').pop() || null;
+  const porta = d => { const u = ultimo(pulisci(d, (d || {}).tipo).esiti); return u ? portaDi(u.stato) : ''; };
   const male = e => !!e && MALE.includes(e.stato);
   // argomenti di questo concorso che servono già altrove: in comune con altri concorsi (stesso codice) o esami; e quelli fatti
   function utili(mio, altri, fatto) {
@@ -46,5 +51,5 @@
   function promemoria(lav, cat, titolo, d, rip, ora) {
     return { uid: 'esito-' + lav + '-' + cat + '-' + d, titolo: str(titolo, 120), tipo: 'scadenza', d, rip: ['settimana', 'mese'].includes(rip) ? rip : 'no', effetto: 'niente', fatto: false, cat, lav, fonte: 'mano', mod: ora || Date.now() };
   }
-  return { RICORSI, MALE, AVANTI, pulisciEsito, pulisci, prossima, male, utili, promemoria };
+  return { RICORSI, MALE, AVANTI, pulisciEsito, pulisci, prossima, portaDi, inOrdine, ultimo, porta, male, utili, promemoria };
 });

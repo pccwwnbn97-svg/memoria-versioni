@@ -1,0 +1,11 @@
+KaTeX 0.19.8, licenza MIT (file LICENSE). Disegna le formule senza internet; lo usa solo web/matematica.js.
+Fonte: registro npm, https://registry.npmjs.org/katex/-/katex-0.19.8.tgz
+Impronta del pacchetto, uguale a quella del registro:
+sha512-LxT5l41WxAVoEok9I95H12lVeGjuij85b074nPZBCSM4oHrRjPI/XELAq6PcjaAIIYPcl1skt9IvHSHxsUuh8A==
+
+katex.min.js    identico al pacchetto   sha512-YZsXyCpabKWiAOTWEDjZaPwL8jmp7QRwmryQ0qMVMjJ30KBmJnzFFZR/rRcdyyBMztM2GuvsJ3axsP1qw9g7GQ==
+fonts/*.woff2   identici al pacchetto (20 file)
+katex.min.css   dal pacchetto, tolti i richiami ai caratteri woff e ttf: restano solo i woff2
+
+Per aggiornare: scaricare il pacchetto nuovo con «npm pack katex», controllare l'impronta, rifare questi tre passi
+e lanciare test/matematica15.test.js.

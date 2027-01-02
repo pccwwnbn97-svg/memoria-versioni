@@ -5,11 +5,11 @@
      esame      codice dell'esame del piano collegato (facoltativo)
      file       { percorso } il file Word della tesi: l'app lo apre e lo legge, non lo cambia mai
      capitoli   [{ k, t, stato, nota? }] stato: da iniziare, in scrittura, dal relatore, da correggere, pronto
-     fonti      { k: { autori, anno, titolo, dove, url, nota } }
+     fonti      { k: { autori, anno, titolo, dove, url, nota … } } (i campi in più della 1.0.15: web/biblio.js)
      valutatori [{ k, nome, ente }] (PhD)
    Le scadenze della tesi sono scadenze del Piano (st.eventi, tipo «scadenza», lav = codice della tesi); le sessioni di
    scrittura sono impegni del Piano di tipo «scrittura». */
-(function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.TESI = f(); })(typeof self !== 'undefined' ? self : this, function () {
+(function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(require('./biblio')); else root.TESI = f(root.BIBLIO); })(typeof self !== 'undefined' ? self : this, function (BI) {
   const str = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, n);
   const ogg = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
   const kOk = k => /^[a-z0-9_-]{1,40}$/i.test(String(k || ''));
@@ -31,6 +31,7 @@
       let k = kOk(x.k) && !visti.has(x.k) ? x.k : nuovoK(); visti.add(k);
       const o = { k, t: str(x.t, 200), stato: STATI.some(s => s[0] === x.stato) ? x.stato : 'da_iniziare' };
       if (str(x.nota, 2000)) o.nota = str(x.nota, 2000);
+      const sk = (Array.isArray(x.sk) ? x.sk : []).filter(y => /^[a-z0-9-]{4,40}$/i.test(y || '')).slice(0, 30); if (sk.length) o.sk = sk; const tb = (Array.isArray(x.tb) ? x.tb : []).filter(y => /^[a-z0-9]{4,24}$/.test(y || '')).slice(0, 30); if (tb.length) o.tb = tb;   // gli schemi del capitolo
       if (['spenta', 'aiuta', 'bozze'].includes(x.ia)) o.ia = x.ia;
       return o;
     });
@@ -39,12 +40,17 @@
     const o = {};
     for (const [k, x] of Object.entries(ogg(F)).slice(0, 2000)) {
       if (!kOk(k) || !x || !(str(x.titolo, 400) || str(x.autori, 400))) continue;
-      const y = { autori: str(x.autori, 400), anno: /^\d{4}$/.test(String(x.anno || '')) ? String(x.anno) : '', titolo: str(x.titolo, 400), dove: str(x.dove, 300) };
+      const y = { autori: str(x.autori, 4000), anno: /^\d{4}$/.test(String(x.anno || '')) ? String(x.anno) : '', titolo: str(x.titolo, 1000), dove: str(x.dove, 400) };
       if (/^https?:\/\/[^\s<>"]+$/i.test(String(x.url || ''))) y.url = String(x.url).slice(0, 600);
       if (str(x.doi, 120)) y.doi = str(x.doi, 120);
-      y.tipo = x.tipo === 'libro' ? 'libro' : x.tipo === 'articolo' ? 'articolo' : (str(x.volume, 20) || str(x.pagine, 30) ? 'articolo' : 'libro');
+      y.tipo = Object.prototype.hasOwnProperty.call(BI.TIPI, x.tipo) ? x.tipo : (str(x.volume, 20) || str(x.pagine, 30) ? 'articolo' : 'libro');
       for (const c of ['volume', 'numero', 'pagine', 'luogo']) if (str(x[c], 60)) y[c] = str(x[c], 60);
-      if (str(x.nota, 1000)) y.nota = str(x.nota, 1000);
+      if (str(x.nota, 4000)) y.nota = str(x.nota, 4000);
+      // campi della 1.0.15: si scrivono solo se ci sono, così le fonti di prima restano identiche
+      for (const [c, n] of [['editore', 300], ['curatori', 2000], ['collana', 300], ['edizione', 60], ['isbn', 40], ['issn', 12], ['lingua', 40], ['riassunto', 6000], ['chiave', 80]]) if (str(x[c], n)) y[c] = str(x[c], n);
+      for (const c of ['data', 'consultato']) if (/^\d{4}-\d{2}(-\d{2})?$/.test(x[c] || '')) y[c] = x[c];
+      const et = Array.isArray(x.etichette) ? BI.etichetteDi(x.etichette) : []; if (et.length) y.etichette = et;
+      const pi = Object.entries(ogg(x.piu)).filter(([a, b]) => /^[a-z0-9_][a-z0-9_-]{0,39}$/.test(a) && a !== '__proto__' && str(b, 2000)).slice(0, 40).map(([a, b]) => [a, str(b, 2000)]); if (pi.length) y.piu = Object.fromEntries(pi);
       o[k] = y;
     }
     return o;
@@ -61,15 +67,22 @@
   const TIPI_IA = { scaletta: 'Scaletta proposta', bozza: 'Bozza scritta', spiega: 'Spiegazione' };
   // il livello di un capitolo: il suo, altrimenti quello della tesi
   const livelloIA = (d, k) => { const c = (ogg(d).capitoli || []).find(x => x && x.k === k); return c && c.ia ? c.ia : (ogg(d).ia || 'aiuta'); };
-  const cognome = a => (str(a, 400).split(';')[0].split(',')[0] || '').trim();
+  const cognome = a => (BI.persone(str(a, 4000))[0] || { c: '' }).c;
   const normC = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
   // le Fonti come le vede l'IA: «(Cognome, anno)» e il titolo; niente altro
   const fontiPerIA = F => Object.values(ogg(F)).filter(f => f && str(f.titolo, 400)).map(f => ({ cita: '(' + (cognome(f.autori) || '[manca]') + ', ' + (f.anno || 's.d.') + ')', titolo: str(f.titolo, 400), dove: str(f.dove, 300) }));
   /* citazioni nella bozza che non sono fra le Fonti: bloccate nel codice, al loro posto [da completare].
      Si accettano solo «(Cognome, anno)», «(Cognome et al., anno)», «Cognome (anno)» con cognome e anno di una Fonte;
      i numeri fra parentesi quadre non vengono dalle Fonti e si tolgono. */
+  // come può comparire una fonte fra parentesi: il cognome intero, la sua prima o ultima parola maiuscola («van der Berg» → «Berg»),
+  // la sigla di un ente («Organizzazione Mondiale della Sanità» → «OMS»); senza autori i curatori, e se mancano la prima parola del titolo
+  function impronteCita(f) {
+    const p = BI.persone(f.autori || f.curatori)[0], c = p ? p.c : '', W = String(c || f.titolo || '').match(/\p{Lu}[\p{L}'’-]*/gu) || [], anno = f.anno || 'sd';
+    const N = c ? [c, W[0], W[W.length - 1], p.ente && W.length > 1 ? W.map(w => w[0]).join('') : ''] : [W[0]];
+    return [...new Set(N.filter(Boolean).map(normC).filter(Boolean))].map(x => x + ' ' + anno).concat(c ? [] : [' ' + anno]);
+  }
   function verificaCitazioni(testo, F) {
-    const ok = new Set(Object.values(ogg(F)).filter(f => f && f.titolo).map(f => normC(cognome(f.autori)) + ' ' + (f.anno || 'sd')));
+    const ok = new Set(Object.values(ogg(F)).filter(f => f && f.titolo).flatMap(impronteCita));
     const bloccate = [];
     const prova = (aut, anno, orig) => { const k = normC(aut) + ' ' + (/^s\.?\s*d\.?$/i.test(anno) ? 'sd' : anno.replace(/[a-z]$/, '')); if (ok.has(k)) return orig; bloccate.push(orig); return '[da completare: fonte non nelle Fonti]'; };
     let t = String(testo || '');
@@ -166,30 +179,49 @@
      Dove manca un dato si scrive [manca]: niente si inventa. Restituisce parti { t, i } (i = corsivo). */
   const M = '[manca]';
   const STILI_OK = ['apa', 'vancouver', 'harvard'];
-  const autoriDi = s => String(s || '').split(';').map(x => x.trim()).filter(Boolean).map(x => { const [c, n] = x.split(',').map(y => (y || '').trim()); return { c, n: n || '' }; });
+  const autoriDi = s => BI.persone(s).map(p => ({ c: p.c, n: p.n })), suff = s => BI.persone(s).map(p => (/^(jr|sr|i{2,3}|iv)\.?$/i.test(p.j) ? p.j : ''));
   const iniz = (n, punto) => n.split(/[\s-]+/).filter(Boolean).map(w => w[0].toUpperCase() + (punto ? '.' : '')).join(punto ? ' ' : '');
   const STILI = { apa: 'APA 7', vancouver: 'Vancouver', harvard: 'Harvard' };
   function bibliografia(f, stile) {
     const A = autoriDi(f.autori), anno = f.anno || M, tit = f.titolo || M, dove = f.dove || M, art = f.tipo === 'articolo';
-    const P = []; const t = x => P.push({ t: x, i: false }), it = x => P.push({ t: x, i: true });
+    if (!/^(libro|articolo)$/.test(f.tipo || 'libro') || (f.tipo === 'libro' && !A.length && f.curatori)) { const Q = altriTipi(f, stile); if (f.doi) Q.push({ t: stile === 'vancouver' ? ` doi:${f.doi}` : ` https://doi.org/${f.doi}`, i: false }); return Q; }
+    const P = []; const t = x => P.push({ t: x, i: false }), it = x => P.push({ t: x, i: true }), ed = f.edizione && !art ? ORD_EN(f.edizione) : '';
     if (stile === 'vancouver') {
       t((A.length ? A.slice(0, 6).map(a => a.c + (a.n ? ' ' + iniz(a.n, false) : '')).join(', ') + (A.length > 6 ? ', et al' : '') : M) + '. ');
       if (art) t(`${tit}. ${dove}. ${anno}${f.volume ? ';' + f.volume : ''}${f.numero ? '(' + f.numero + ')' : ''}${f.pagine ? ':' + f.pagine : ''}.`);
-      else t(`${tit}. ${f.luogo ? f.luogo + ': ' : ''}${dove}; ${anno}.`);
+      else t(`${tit}. ${ed ? ed + ' ' : ''}${f.luogo ? f.luogo + ': ' : ''}${dove}; ${anno}.`);
     } else if (stile === 'harvard') {
       const aut = A.length ? A.map(a => a.c + (a.n ? ', ' + iniz(a.n, true) : '')) : [M];
       t(`${aut.length > 1 ? aut.slice(0, -1).join(', ') + ' and ' + aut[aut.length - 1] : aut[0]} (${anno}) `);
       if (art) { t(`'${tit}', `); it(dove); t(`${f.volume ? ', ' + f.volume : ''}${f.numero ? '(' + f.numero + ')' : ''}${f.pagine ? ', pp. ' + f.pagine : ''}.`); }
-      else { it(tit); t(`. ${f.luogo ? f.luogo + ': ' : ''}${dove}.`); }
+      else { it(tit); t(`. ${ed ? ed + ' ' : ''}${f.luogo ? f.luogo + ': ' : ''}${dove}.`); }
     } else {
       const aut = A.length ? A.map(a => a.c + (a.n ? ', ' + iniz(a.n, true) : '')) : [M];
       t(`${aut.length > 1 ? aut.slice(0, -1).join(', ') + ', & ' + aut[aut.length - 1] : aut[0]} (${anno}). `);
       if (art) { t(tit + '. '); it(dove + (f.volume ? ', ' + f.volume : '')); t(`${f.numero ? '(' + f.numero + ')' : ''}${f.pagine ? ', ' + f.pagine : ''}.`); }
-      else { it(tit); t(`. ${dove}.`); }
+      else { it(tit); t(`${ed ? ' (' + ed + ')' : ''}. ${dove}.`); }
     }
     if (f.doi) t(stile === 'vancouver' ? ` doi:${f.doi}` : ` https://doi.org/${f.doi}`);
     return P;
   }
+  // i tipi della 1.0.15, nelle stesse tre guide: capitoli, convegni, tesi, rapporti, pagine web, leggi, sentenze, dati
+  const ORD_EN = n => (/^\d+$/.test(n) ? n + ([, 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th') + ' ed.' : /ed/i.test(n) ? n : n + ' ed.');
+  function altriTipi(f, stile) {
+    const A = autoriDi(f.autori), J = suff(f.autori), C = autoriDi(f.curatori), anno = f.anno || M, tit = f.titolo || M, P = [], t = x => P.push({ t: x, i: false }), it = x => P.push({ t: x, i: true }), va = stile === 'vancouver', ha = stile === 'harvard', e = ha ? ' and ' : ', & ';
+    const fila = L => (L.length > 1 ? L.slice(0, -1).join(', ') + e + L[L.length - 1] : L[0]), vn = L => L.slice(0, 6).map(a => a.c + (a.n ? ' ' + iniz(a.n, false) : '')).join(', ') + (L.length > 6 ? ', et al' : '');
+    const dentro = f.tipo === 'capitolo' || f.tipo === 'convegno', soloCur = !A.length && C.length && !dentro, chi = A.length ? A : soloCur ? C : [], norma = f.tipo === 'legge' || f.tipo === 'sentenza', ed = f.edizione ? ORD_EN(f.edizione) : '', cur = soloCur ? (ha ? ' (ed' + (C.length > 1 ? 's' : '') + '.)' : va ? ', editor' + (C.length > 1 ? 's' : '') : ' (Ed' + (C.length > 1 ? 's' : '') + '.)') : '';
+    const altri = BI && f.piu && f.piu[soloCur ? 'altri-curatori' : 'altri-autori'], rete = f.url && !f.doi, pag = f.pagine, NOME = { tesi: 'Tesi', dati: 'Dati', programma: 'Programma' }[f.tipo];
+    // senza autori il titolo sta davanti: è la regola delle tre guide, non un dato che manca
+    const capo = chi.length ? (va ? vn(chi) + (altri && chi.length <= 6 ? ', et al' : '') : fila(chi.map((a, i) => a.c + (a.n ? ', ' + iniz(a.n, true) : '') + (A.length && J[i] ? ', ' + J[i] : ''))) + (altri ? ', et al.' : '')) + cur : '';
+    if (va) {
+      if (capo) t(capo.replace(/\.$/, '') + '. '); t(tit + (rete || f.tipo === 'sito' ? ' [Internet]' : '') + (NOME ? ' [' + NOME + ']' : '') + '. '); if (dentro) t('In: ' + (C.length ? vn(C) + ', editor' + (C.length > 1 ? 's' : '') + '. ' : '') + (f.dove || M) + '. '); if (ed) t(ed.replace(/\.$/, '') + '. ');
+      const casa = dentro ? f.editore : f.dove; t((f.luogo ? f.luogo + ': ' : '') + (casa ? casa + '; ' : '') + anno + (f.consultato ? ' [cited ' + f.consultato + ']' : '') + '.'); if (f.numero && !dentro) t(' No. ' + f.numero + '.'); if (pag) t(' p. ' + pag + '.'); if (rete) t(' Available from: ' + f.url); return P;
+    }
+    const data = ha ? ` (${anno}) ` : ` (${anno}). `; if (capo) t((ha ? capo : capo.replace(/\.?$/, '.')) + data); const lib = [!ha && ed, !dentro && f.numero && !norma && 'No. ' + f.numero, !ha && dentro && pag && 'pp. ' + pag].filter(Boolean).join(', ');
+    if (dentro) { t(ha ? `'${tit}', in ` : tit + '. In '); if (C.length) t((ha ? fila(C.map(a => a.c + (a.n ? ', ' + iniz(a.n, true) : ''))) : fila(C.map(a => (a.n ? iniz(a.n, true) + ' ' : '') + a.c)).replace(C.length === 2 ? ', & ' : '\u0000', ' & ')) + (ha ? ` (ed${C.length > 1 ? 's' : ''}.) ` : ` (Ed${C.length > 1 ? 's' : ''}.), `)); it(f.dove || M); if (lib) t(` (${lib})`); t('.'); if (ha && ed) t(' ' + ed); if (f.editore) t(' ' + (ha && f.luogo ? f.luogo + ': ' : '') + f.editore + (ha && pag ? '' : '.')); if (ha && pag) t((f.editore ? ', ' : ' ') + 'pp. ' + pag + '.'); }
+    else { it(tit); if (lib) t(` (${lib})`); if (NOME) t(ha ? '. ' + NOME : ` [${NOME}${f.tipo === 'tesi' && f.dove ? ', ' + f.dove : ''}]`); if (!capo) t((ha ? '' : '.') + data.replace(/\. $/, '').replace(/ $/, '')); t('.'); if (ha && ed) t(' ' + ed); if (f.dove && !(NOME === 'Tesi' && !ha)) t(' ' + (ha && f.luogo && f.tipo !== 'sito' ? f.luogo + ': ' : '') + f.dove + '.'); if (norma && f.numero) t(' N. ' + f.numero + '.'); if (pag) t(' pp. ' + pag + '.'); }
+    if (rete) t(ha ? ` Available at: ${f.url}${f.consultato ? ` (Accessed: ${f.consultato})` : ''}.` : ' ' + f.url); return P;
+  }
   const testoBib = P => P.map(p => p.t).join('');
-  return { pulisciRegistro, unisciRegistro, vociRegistro, LIVELLI_IA, TIPI_IA, livelloIA, verificaCitazioni, richiestaIA, fontiPerIA, nuovaRiga, STILI, bibliografia, testoBib, autoriDi, TIPI, STATI, BASE, nuovoK, capitoliBase, pulisciCapitoli, pulisciFonti, pulisci, avanzamento, stato, candidati, cfu, perConti };
+  return { impronteCita, pulisciRegistro, unisciRegistro, vociRegistro, LIVELLI_IA, TIPI_IA, livelloIA, verificaCitazioni, richiestaIA, fontiPerIA, nuovaRiga, STILI, bibliografia, testoBib, autoriDi, TIPI, STATI, BASE, nuovoK, capitoliBase, pulisciCapitoli, pulisciFonti, pulisci, avanzamento, stato, candidati, cfu, perConti };
 });

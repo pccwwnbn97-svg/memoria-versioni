@@ -47,7 +47,7 @@ function render() {
     ${vista === 'elenco'
       ? `<ol class="pdlist">${L.map(l => `<li><span>${H(l.titolo)}</span>${chip(l)}${aperto === l.uid ? dettaglio(l) : ''}</li>`).join('')}</ol>`
       : `<div class="pdmap" role="list">${L.map(l => `<div role="listitem" class="pdtile lv-${l.liv}"><span class="pdsg" aria-hidden="true">${l.segno}</span><span class="small">${H(l.titolo.slice(0, 60))}</span>${chip(l)}</div>`).join('')}</div>${aperto ? (L.filter(l => l.uid === aperto).map(dettaglio).join('')) : ''}`}
-    <div class="row"><button type="button" class="btn" data-pdprop="1">Proponi più tempo ai fragili</button>${pesati.length ? `<button type="button" class="btn" data-pdtogli="1">Togli i pesi dal piano (${pesati.length})</button>` : ''}</div>
+    <div class="row"><button type="button" class="btn" data-condividi="pa:?">Condividi</button><button type="button" class="btn" data-tbda="pa:?">Apri come tabella</button><button type="button" class="btn" data-pdprop="1">Proponi più tempo ai fragili</button>${pesati.length ? `<button type="button" class="btn" data-pdtogli="1">Togli i pesi dal piano (${pesati.length})</button>` : ''}</div>
     <div id="pdAnt"></div>
     <p class="small mut">La padronanza non è una previsione del voto. Leggere ed evidenziare non la alzano: contano flashcard, quiz, orale, pagina bianca e simulazioni.</p>`;
   if (prop) anteprima();

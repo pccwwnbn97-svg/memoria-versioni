@@ -1,0 +1,55 @@
+/* Dove stanno le lezioni (docs/STRUTTURA.md, «Sono a lezione»): un documento per lezione e, a parte, i pezzi d'audio e le foto.
+   Sul computer in db/aula e private/aula (server/aula.js), altrove nella memoria dell'app (IndexedDB «memoria-aula»). Prima di scrivere si rilegge e si unisce.
+   La riga che si sta scrivendo passa subito da un registro piccolo (localStorage): se l'app si chiude non si perde nemmeno quella. */
+(() => {
+const AU = window.AULA, PI = window.PIANO; if (!AU || !PI) return;
+const api = () => (window.NS && window.NS.api && !(window.NS_INFO && window.NS_INFO.isExample) ? window.NS.api : null), mem = new Map(), ogg = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+let dbp = null; const base = () => dbp || (dbp = new Promise(ok => { if (!window.indexedDB) return ok(null); const r = window.indexedDB.open('memoria-aula', 1); r.onupgradeneeded = () => { r.result.createObjectStore('d'); r.result.createObjectStore('a'); }; r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); }));
+async function db(st, k, v) { const b = await base(); if (!b) { const c = st + '/' + k; if (v === undefined) return mem.get(c) || null; if (v === null) mem.delete(c); else mem.set(c, v); return null; } return new Promise((ok, no) => { const t = b.transaction(st, v === undefined ? 'readonly' : 'readwrite'), o = t.objectStore(st), q = v === undefined ? o.get(k) : v === null ? o.delete(k) : o.put(v, k); t.oncomplete = () => ok(v === undefined ? q.result || null : null); t.onerror = t.onabort = () => no(Object.assign(new Error('spazio'), { code: (t.error && t.error.name) === 'QuotaExceededError' ? 'ENOSPC' : 'IDB' })); }); }
+async function chiavi(pre) { const b = await base(); if (!b) return [...mem.keys()].filter(k => k.startsWith('a/' + pre)).map(k => k.slice(2)); return new Promise(ok => { const q = b.transaction('a').objectStore('a').getAllKeys(IDBKeyRange.bound(pre, pre + '\uffff')); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]); }); }
+const prendi = async k => { const a = api(); if (a) { const r = await a('db/get', { path: 'aula/' + k }); return r.exists ? r.data : null; } const v = await db('d', k); return v ? JSON.parse(v) : null; };
+const poni = async (k, v) => { const a = api(); return a ? a('db/set', { path: 'aula/' + k, data: v }) : db('d', k, JSON.stringify(v)); };
+let coda = Promise.resolve(); const fila = f => { const r = coda.then(f, f); coda = r.catch(e => { console.warn('aula', e && e.message); }); return r; };
+
+/* ---------- registro ---------- */
+const REG = 'memoria.aula.coda', leggiReg = () => { try { return ogg(JSON.parse(localStorage.getItem(REG))); } catch (e) { return {}; } }, scriviReg = R => { try { if (Object.keys(R).length) localStorage.setItem(REG, JSON.stringify(R)); else localStorage.removeItem(REG); } catch (e) { /* pieno: resta la scrittura normale */ } };
+const annota = (id, rid, r) => { const R = leggiReg(); (R[id] = R[id] || {})[rid] = r; scriviReg(R); };
+const spunta = (id, righe) => { const R = leggiReg(); if (!R[id]) return; for (const [k, r] of Object.entries(R[id])) if (righe[k] && righe[k].ts >= r.ts) delete R[id][k]; if (!Object.keys(R[id]).length) delete R[id]; scriviReg(R); };
+
+/* ---------- documenti: in memoria c'è sempre quello aperto, e non cambia oggetto ---------- */
+const aperte = new Map(), M = () => { const m = PI.st.miei; m.aula = m.aula || {}; return m.aula; }, di = id => { const x = M()[id]; return x && !x.via ? x : null; };
+const dentro = (d, n) => { for (const k of Object.keys(d)) delete d[k]; return Object.assign(d, n); };
+async function dati(id) { if (aperte.has(id)) return aperte.get(id); const x = await prendi(id).catch(() => null), R = leggiReg()[id]; if (aperte.has(id)) return aperte.get(id); let d = AU.pulisci(x || {}); if (R) d = AU.unisci(d, { righe: R }); if (x && x.ult) d.ult = x.ult; if (x && x.ric) d.ric = 1; aperte.set(id, d); if (R) salva(id); return d; }
+const attesa = new Map();
+function salva(id) { if (!attesa.has(id)) attesa.set(id, fila(async () => { attesa.delete(id); const d = aperte.get(id); if (!d || !di(id)) return; const disco = await prendi(id); if (disco) { const o = AU.pulisci(disco); for (const [k, r] of Object.entries(o.righe)) if (!d.righe[k] || r.ts > d.righe[k].ts) d.righe[k] = r; if (o.trs > d.trs) { d.tr = o.tr; d.trs = o.trs; } for (const [k, v] of Object.entries(o.riv)) if (!d.riv[k]) d.riv[k] = v; } const p = Object.assign(AU.pulisci(d), d.ric ? { ric: 1 } : {}, d.ult ? { ult: d.ult } : {}); await poni(id, p); spunta(id, p.righe); })); return attesa.get(id); }
+function tocca(id, d) { const x = di(id); if (!x) return; x.dur = Math.round(AU.durata(d)); x.b = AU.peso(d); x.ts = Date.now(); clearTimeout(tocca.t); tocca.t = setTimeout(() => PI.save(), 800); }
+function nuova(o) { const id = AU.nuovoId(); M()[id] = { n: String(o.n || '').slice(0, 160) || 'Lezione', ex: o.ex || '', uid: o.uid || '', at: PI.today(), ts: Date.now(), dur: 0, b: 0 }; aperte.set(id, AU.vuota({ t0: Date.now() })); PI.save(); salva(id); return id; }
+
+/* ---------- audio e foto ---------- */
+const b64 = async b => { const u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }, u8 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const chP = (id, s, n) => id + '|' + s + '|' + String(n).padStart(6, '0');
+async function pezzo(id, s, n, blob) { const a = api(); if (a) return a('aula/pezzo', { id, s, n, b64: await b64(blob) }); await db('a', chP(id, s, n), await blob.arrayBuffer()); return { ok: true }; }
+async function pezzi(id) { const a = api(); if (a) return a('aula/pezzi', { id }); const o = {}; for (const k of await chiavi(id + '|')) { const [, s, n] = k.split('|'), x = o[s] = o[s] || { n: 0, b: 0 }; if (+n === x.n) { x.n++; x.b += ((await db('a', k)) || { byteLength: 0 }).byteLength; } } return o; }
+async function audio(id, seg) { const a = api(), P = []; if (a) { let da = 0; for (;;) { const r = await a('aula/leggi', { id, s: seg.k, da }); if (r.manca) return null; const u = u8(r.b64); if (!u.length) break; P.push(u); da += u.length; if (da >= r.tot) break; } } else for (let i = 0; ; i++) { const u = await db('a', chP(id, seg.k, i)); if (!u) break; P.push(u); } return P.length ? new Blob(P, { type: seg.mime }) : null; }
+// un audio già fatto (Memo Vocali, un altro dispositivo) si mette dentro a pezzi
+async function importa(id, k, blob, avanza) { const Z = 3e6; let n = 0; for (let i = 0; i < blob.size; i += Z) { await pezzo(id, k, n++, blob.slice(i, i + Z)); if (avanza) avanza(Math.min(1, (i + Z) / blob.size)); } return n; }
+async function pulisciAudio(id) { const a = api(); if (a) await a('aula/togli', { id }); else for (const k of await chiavi(id + '|')) await db('a', k, null); }
+async function togliAudio(id) { const a = api(); if (a) await a('aula/togli', { id }); else for (const k of await chiavi(id + '|')) await db('a', k, null); const d = await dati(id); d.noaudio = Date.now(); d.seg = []; await salvaTolto(id, d); }
+const salvaTolto = (id, d) => fila(async () => { await poni(id, AU.pulisci(d)); tocca(id, d); });
+async function spazio() { const a = api(); try { if (a) return (await a('aula/spazio', {})).libero; if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); return e.quota - e.usage; } } catch (e) { /* non si sa */ } return null; }
+const IMG = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, FOTO = new Map();
+async function mettiFoto(u) { if (!IMG.test(u)) throw new Error('immagine non valida'); let a = 5381, b = 52711; for (let i = 0; i < u.length; i++) { const c = u.charCodeAt(i); a = (Math.imul(a, 33) ^ c) >>> 0; b = (Math.imul(b, 31) + c) >>> 0; } const k = 'f-' + a.toString(36) + b.toString(36) + u.length.toString(36); await fila(() => poni(k, { u })); FOTO.set(k, u); return k; }
+async function foto(k) { if (!/^f-[a-z0-9]{4,40}$/.test(k || '')) return ''; if (!FOTO.has(k)) { const d = await prendi(k).catch(() => null); if (d && IMG.test(d.u || '')) FOTO.set(k, d.u); } return FOTO.get(k) || ''; }
+async function elimina(id) { const d = await dati(id); const a = api(); if (a) await a('aula/togli', { id }); else for (const k of await chiavi(id + '|')) await db('a', k, null); M()[id] = { via: Date.now(), ts: Date.now() }; aperte.delete(id); PI.save(); await fila(() => poni(id, {})); return d; }
+
+/* ---------- un'altra finestra sta registrando? ---------- */
+const VIVA = 'memoria.aula.viva', viva = id => { try { const v = JSON.parse(localStorage.getItem(VIVA)); return !!v && v.id === id && Date.now() - v.t < 20000; } catch (e) { return false; } }, batti = id => { try { if (id) localStorage.setItem(VIVA, JSON.stringify({ id, t: Date.now() })); else localStorage.removeItem(VIVA); } catch (e) { /* niente */ } };
+// per la sincronizzazione (web/sincrodati.js): righe, foto e trascrizione; l'audio e il posto del file restano qui
+const sinc = {
+  async leggi() { await coda; const o = {}, F = {}; for (const [id, v] of Object.entries(M())) { if (!v || v.via) continue; const g = aperte.get(id) || await prendi(id); if (!g || !g.righe) continue; const d = AU.pulisci(g), x = o[id] = { righe: d.righe, riv: d.riv, seg: {}, buchi: {}, t0: d.t0, fine: d.fine || 0, tr: { t: d.tr, ts: d.trs } }; for (const s of d.seg) { const { f, ...r } = s; x.seg[s.k] = r; } for (const b of d.buchi) x.buchi[String(b.da).replace('.', '_')] = b; for (const r of AU.righe(d)) if (r.f && !F[r.f]) { const u = await foto(r.f); if (u) F[r.f] = u; } } if (Object.keys(F).length) o['-foto'] = F; return o; },
+  async metti(D) { const per = {}; for (const [[id, q, k], v] of D) if (id === '-foto') { if (typeof v === 'string' && IMG.test(v)) await mettiFoto(v); } else if (di(id)) (per[id] = per[id] || []).push([q, k, v]);
+    for (const [id, X] of Object.entries(per)) { const d = JSON.parse(JSON.stringify(await dati(id))); for (const [q, k, v] of X) { if (q === 'righe') d.righe[k] = v === undefined ? { via: Date.now(), ts: Date.now() } : v; else if (q === 'riv') { if (v === undefined) delete d.riv[k]; else d.riv[k] = v; } else if (q === 'seg') { if (v && !d.noaudio && !d.seg.some(s => s.k === k)) d.seg.push(v); } else if (q === 'buchi') { if (v && !d.buchi.some(b => b.da === v.da)) d.buchi.push(v); } else if (q === 'tr') { if (v) { d.tr = v.t; d.trs = v.ts; } } else if ((q === 't0' || q === 'fine') && v) d[q] = v; }
+      const n = AU.pulisci(d), a = aperte.get(id); if (a.ult) n.ult = a.ult; if (a.ric) n.ric = 1; dentro(a, n); await fila(() => poni(id, AU.pulisci(a))); } }
+};
+window.AULADATI = { sinc, letta: id => aperte.get(id) || null, M, di, dati, salva, annota, tocca, nuova, pezzo, pezzi, audio, importa, togliAudio, pulisciAudio, spazio, mettiFoto, foto, img: k => FOTO.get(k) || '', elimina, viva, batti, api, sostituisci: (id, n) => { const d = aperte.get(id); dentro(d, n); return salva(id); }, ferme: async () => { await coda; await coda; await coda; }, prendi, poni, fila };
+})();

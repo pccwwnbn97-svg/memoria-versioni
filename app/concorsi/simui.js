@@ -118,7 +118,7 @@ function simHtml(cid, s) {
   if (s.esito) return esitoHtml(cid, s);
   const q = s.D[s.i], a = s.risposte[q.k];
   const dati = Object.keys(s.risposte).filter(k => s.risposte[k] != null).length;
-  let h = `<div class="cnsimq"><div class="row cnsimtop"><span class="small">${H(T('Domanda'))} ${s.i + 1} / ${s.D.length}${q.m ? ' · ' + H(q.m) : ''}</span>
+  let h = `<div class="cnsimq aspfisso"><div class="row cnsimtop"><span class="small">${H(T('Domanda'))} ${s.i + 1} / ${s.D.length}${q.m ? ' · ' + H(q.m) : ''}</span>
     <span class="small" role="timer" aria-label="${H(T('Tempo che resta'))}"><span aria-hidden="true">⏱</span> <b id="cnTimer">${mmss(resta(s))}</b></span><span class="small mut">${dati} ${H(T('date'))}</span></div>
     <fieldset><legend class="cndom">${H(q.d)}</legend>${q.o.map((o, i) => `<label class="cnopzr"><input type="radio" name="cnr" data-cnsr="${H(cid)}" value="${i}"${a === i ? ' checked' : ''}> <b>${Q.LETTERE[i]})</b> ${H(o)}</label>`).join('')}</fieldset>`;
   if (s.segni) h += `<fieldset class="row small cnsicuro"><legend>${H(T('Quanto sei sicuro?'))} <span class="mut">${H(T('(facoltativo)'))}</span></legend>${[['sicuro', 'Sicuro'], ['indeciso', 'Indeciso'], ['caso', 'A caso']].map(([k, t]) => `<label><input type="radio" name="cns" data-cnss="${H(cid)}" value="${k}"${s.sicurezza[q.k] === k ? ' checked' : ''}> ${H(T(t))}</label>`).join(' ')}</fieldset>`;
@@ -230,5 +230,6 @@ document.addEventListener('click', e => {
   }
 });
 QU.sezione(sezione);
+(window.PROVE_APERTE = window.PROVE_APERTE || []).push(() => Object.values(QU.vista).some(x => x && x.sim && !x.sim.esito));
 window.CONCORSI_SIM_UI = { html: simHtml, regoleDi, principale, proveQuiz, numero, consegna, avvia };
 })();

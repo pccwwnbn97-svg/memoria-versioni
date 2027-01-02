@@ -61,7 +61,7 @@ function disegnaEd(focus) {
   const esami = Object.keys(Ex);
   const arg = (Ex[ed.ex] && Ex[ed.ex].u) || [];
   const proposti = im.rett.filter(q => q.proposto).length;
-  el.innerHTML = `<div class="occin">
+  el.innerHTML = `<div class="occin" data-zroot="1">
     <div class="row"><h2 id="occT">${H(T('Flashcard con immagine'))}</h2><span class="sp"></span><button type="button" class="btn" data-oa="chiudi">${H(T('Annulla'))}</button></div>
     <div class="row"><label class="small">${H(T('Esame'))} <select data-oe="ex">${esami.map(k => `<option value="${H(k)}"${k === ed.ex ? ' selected' : ''}>${H(Ex[k].n || k)}</option>`).join('')}</select></label>
       <label class="small">${H(T('Argomento'))} <select data-oe="uid"><option value="">—</option>${arg.map(u => `<option value="${H(u[2] || '')}"${u[2] && u[2] === ed.uid ? ' selected' : ''}>${H(u[0])}</option>`).join('')}</select></label></div>
@@ -70,16 +70,18 @@ function disegnaEd(focus) {
       <label class="small"><input type="radio" name="occModo" value="una"${im.modo === 'una' ? ' checked' : ''}> ${H(T('Copri una sola parte'))}</label>
       <label class="small"><input type="radio" name="occModo" value="tutte"${im.modo === 'tutte' ? ' checked' : ''}> ${H(T('Coprile tutte e chiedine una'))}</label></fieldset>
     <p class="small mut">${H(T('Trascina sull\'immagine per coprire una parte. Da tastiera: «Aggiungi un riquadro», poi le frecce per spostarlo, Maiuscole e frecce per cambiarne la misura, Canc per toglierlo.'))}</p>
-    <div class="row"><button type="button" class="btn" data-oa="meno" aria-label="${H(T('Rimpicciolisci'))}">−</button><span class="small">${Math.round(ed.zoom * 100)}%</span><button type="button" class="btn" data-oa="piu" aria-label="${H(T('Ingrandisci'))}">+</button>
+    <div class="row">${window.ZOOM.barra({ pieno: false })}
       <button type="button" class="btn" data-oa="agg">${H(T('Aggiungi un riquadro'))}</button>
       ${api() ? `<button type="button" class="btn" data-oa="proponi">${H(T('Proponi i riquadri dal testo'))}</button>` : ''}
       ${proposti ? `<button type="button" class="btn pri" data-oa="conferma">${H(T('Conferma i proposti'))} (${proposti})</button><button type="button" class="btn" data-oa="scarta">${H(T('Scarta i proposti'))}</button>` : ''}</div>
-    <div class="occwrap"><div class="occst${ed.zoom > 1 ? ' zoom' : ''}"${ed.zoom > 1 ? ` style="width:${Math.round(ed.zoom * 100)}%;max-width:none"` : ''}><img src="${H(ed.src)}" alt="${H(im.alt || im.nome)}" draggable="false">
+    <div class="occwrap"><div class="occst"><img src="${H(ed.src)}" alt="${H(im.alt || im.nome)}" draggable="false">
       ${im.rett.map((q, i) => `<div class="occr${q.proposto ? ' prop' : ''}${q.id === ed.sel ? ' sel' : ''}" tabindex="0" role="button" data-or="${q.id}" style="left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%" aria-label="${H(T('Riquadro'))} ${i + 1}, ${H(pos(q))}${q.r ? ': ' + H(q.r) : ''}${q.proposto ? ' (' + H(T('proposto')) + ')' : ''}"><span>${i + 1}</span></div>`).join('')}
     </div></div>
     <ol class="occl">${im.rett.map((q, i) => `<li${q.proposto ? ' class="prop"' : ''}><label class="small">${H(T('Riquadro'))} ${i + 1}${q.proposto ? ' · ' + H(T('proposto')) : ''} <input data-orr="${q.id}" value="${H(q.r)}" placeholder="${H(T('Che cosa c\'è sotto'))}"></label> <button type="button" class="lnk" data-ordel="${q.id}">${H(T('Togli'))}</button></li>`).join('')}</ol>
     <p id="occMsg" class="small" role="status"></p>
     <div class="row"><span class="sp"></span><button type="button" class="btn" data-oa="chiudi">${H(T('Annulla'))}</button><button type="button" class="btn pri" data-oa="salva">${H(T('Salva le carte'))}</button></div></div>`;
+  const q = el.querySelector('.occwrap'), im0 = q.querySelector('img'), Z = window.ZOOM.immagine(q, q.querySelector('.occst'), { alto: () => window.innerHeight * .6, min: 1, doppio: false, fermo: () => true, z: ed.zoom, cambiato: z => { ed.zoom = z; } }), via = () => { if (ed && ed.zoom > 1) Z.vai(ed.zoom); };
+  if (im0.complete && im0.naturalWidth) via(); else im0.addEventListener('load', via, { once: true });
   if (focus) { const f = el.querySelector(focus); if (f) f.focus(); }
 }
 const msgEd = t => { const m = $('occMsg'); if (m) m.textContent = t; };
@@ -120,6 +122,7 @@ document.addEventListener('pointerdown', e => {
   if (!ed) return;
   const st = e.target.closest && e.target.closest('#occEd .occst'); if (!st) return;
   const R = st.getBoundingClientRect(), fx = (e.clientX - R.left) / (R.width || 1), fy = (e.clientY - R.top) / (R.height || 1);
+  if (tr && e.pointerType === 'touch' && !e.isPrimary) { tr = null; const t = document.querySelector('#occEd .occtmp'); if (t) t.remove(); return; }   // due dita: è lo zoom, non un riquadro
   const r = e.target.closest('.occr');
   if (r) { const q = ed.img.rett.find(x => x.id === r.dataset.or); ed.sel = q.id; tr = { muovi: q, x0: fx, y0: fy, qx: q.x, qy: q.y, R }; }
   else tr = { x0: fx, y0: fy, R };
@@ -171,18 +174,16 @@ function disegna(box, c, shown, k) {
   if (!piene[im.id] && api()) piena(im.id).then(s => { if (s && PI.st.occImg[im.id]) { const x = box.querySelector(`img[data-occimg="${im.id}"]`); if (x) x.src = s; } });
   const R = im.rett.filter(q => !q.proposto && q.r), n = R.findIndex(q => q.id === c.occ.r), t = R[n];
   const src = srcDi(im);
-  const fig = document.createElement('div'); fig.className = 'occfig';
+  const fig = document.createElement('div'); fig.className = 'occfig'; fig.dataset.zroot = '1';
   if (!src) { box.append(document.createTextNode(c.q)); return; }
   fig.innerHTML = `<div class="occwrap"><div class="occst"><img data-occimg="${H(im.id)}" src="${H(src)}" alt="${H(im.alt || im.nome)}">
     ${R.map((q, i) => (im.modo === 'tutte' || q.id === c.occ.r) ? `<div class="occc${q.id === c.occ.r ? ' occt' : ''}${q.id === c.occ.r && shown ? ' occv' : ''}" style="left:${q.x * 100}%;top:${q.y * 100}%;width:${q.w * 100}%;height:${q.h * 100}%" aria-hidden="true">${q.id === c.occ.r ? (shown ? H(q.r) : '?') : i + 1}</div>` : '').join('')}</div></div>
     <p class="small">${H(T('Che cosa c\'è sotto il riquadro evidenziato?'))}</p>
     <p class="occsr">${H(T('Immagine'))}: ${H(im.alt || im.nome)}. ${t ? H(T('Il riquadro da indovinare è')) + ' ' + H(pos(t)) + '.' : ''}</p>
-    <div class="row"><button type="button" class="btn sm" data-occz="1" aria-pressed="false">${H(T('Ingrandisci'))}</button><button type="button" class="btn sm" data-occmod="${H(im.id)}">${H(T('Modifica l\'immagine'))}</button></div>`;
-  box.append(fig);
+    <div class="row">${window.ZOOM.barra()}<button type="button" class="btn sm" data-occmod="${H(im.id)}">${H(T('Modifica l\'immagine'))}</button></div>`;
+  box.append(fig); ingrandibile(fig);
 }
 document.addEventListener('click', e => {
-  const z = e.target.closest && e.target.closest('[data-occz]');
-  if (z) { const f = z.closest('.occfig'); const on = !f.classList.contains('big'); f.classList.toggle('big', on); z.setAttribute('aria-pressed', String(on)); return; }
   const m = e.target.closest && e.target.closest('[data-occmod]'); if (m) { modifica(m.dataset.occmod); return; }
   const a = e.target.closest && e.target.closest('#occEd [data-oa]');
   if (a && ed) {
@@ -190,7 +191,6 @@ document.addEventListener('click', e => {
     if (x === 'chiudi') chiudi();
     else if (x === 'salva') salvaEd();
     else if (x === 'agg') { const q = nuovoRett(0.4, 0.4, 0.2, 0.1); disegnaEd(`[data-or="${q.id}"]`); msgEd(T('Riquadro aggiunto al centro: spostalo con le frecce e scrivi la risposta.')); }
-    else if (x === 'piu' || x === 'meno') { ed.zoom = Math.max(1, Math.min(3, ed.zoom + (x === 'piu' ? 0.5 : -0.5))); disegnaEd(`[data-oa="${x}"]`); }
     else if (x === 'proponi') proponi();
     else if (x === 'conferma') { ed.img.rett.forEach(q => { delete q.proposto; }); disegnaEd(); }
     else if (x === 'scarta') { ed.img.rett = ed.img.rett.filter(q => !q.proposto); disegnaEd(); }
@@ -263,8 +263,7 @@ function barra() {
   add.closest('.card').insertAdjacentHTML('beforeend', `<div id="occBar" class="occbar">
     <div class="row"><label class="btn">${H(T('Flashcard con immagine'))} <input type="file" accept="image/*" data-occfile="1" hidden></label>
       <label class="btn">${H(T('Importa da Anki'))} <input type="file"${iOS() ? '' : ' accept=".apkg,.colpkg,.txt,.tsv,.csv,text/plain"'} data-ankifile="1" hidden></label>
-      <button type="button" class="btn" data-ankiapkg="1">${H(T('Esporta il mazzo per Anki (.apkg)'))}</button>
-      <button type="button" class="btn" data-ankiesp="1">${H(T('Esporta come testo'))}</button></div>
+      <button type="button" class="btn" data-condividi="mi:mz:*">${H(T('Condividi tutte le flashcard'))}</button></div>
     <div id="ankiPrev"></div><p id="ankiMsg" class="small" role="status"></p></div>`);
 }
 let imp = null;
@@ -304,8 +303,7 @@ document.addEventListener('change', async e => {
   if (t.dataset && t.dataset.ankiex && imp) imp.ex = t.value;
 });
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-ankisi],[data-ankino],[data-ankiesp],[data-ankiapkg]'); if (!b) return;
-  if (b.dataset.ankiapkg) { b.disabled = true; esportaApkg().catch(() => { $('ankiMsg').textContent = T('Esportazione non riuscita.'); }).finally(() => { b.disabled = false; }); return; }
+  const b = e.target.closest && e.target.closest('[data-ankisi],[data-ankino]'); if (!b) return;
   if (b.dataset.ankino) { imp = null; anteprima(); return; }
   if (b.dataset.ankisi && imp && imp.apkg) { b.disabled = true; importaApkg().catch(() => { $('ankiMsg').textContent = T('Importazione non riuscita: il pacchetto non è leggibile.'); }); return; }
   if (b.dataset.ankisi && imp) {
@@ -313,13 +311,6 @@ document.addEventListener('click', e => {
     const k = PI.addCards(L); imp = null; anteprima();
     $('ankiMsg').textContent = T('# carte importate: le rivedi da domani.').replace('#', k.length);
     return;
-  }
-  if (b.dataset.ankiesp) {
-    const Ex = E(), C = Object.values(PI.cardsAll()).filter(c => !c.occ);
-    const out = ANKI.esporta(C.map(c => ({ q: c.q, a: c.a, tag: [...(c.tag || []), 'Memoria', Ex[c.ex] ? (Ex[c.ex].k || Ex[c.ex].n) : ''] })));
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([out], { type: 'text/plain;charset=utf-8' })); a.download = 'memoria-flashcard-anki.txt'; document.body.append(a); a.click(); a.remove();
-    const n = Object.values(PI.cardsAll()).filter(c => c.occ).length;
-    $('ankiMsg').textContent = T('# carte esportate per Anki.').replace('#', C.length) + (n ? ' ' + T('Le carte con immagine restano nell\'app.') : '');
   }
 });
 
@@ -394,9 +385,11 @@ async function importaApkg() {
   imp = null; anteprima();
   m.textContent = T('# carte importate da Anki, con le date di ripasso.').replace('#', tot);
 }
-async function esportaApkg() {
-  const m = $('ankiMsg'), Ex = E(), C = PI.cardsAll(), occImg = PI.st.occImg || {};
-  m.textContent = T('Preparazione del mazzo…');
+// le carte di un esame (con i suoi moduli), o tutte: le usa «Condividi»
+const scelte = ex => Object.fromEntries(Object.entries(PI.cardsAll()).filter(([, c]) => !ex || (c.ex ? (E()[c.ex] && E()[c.ex].padre) || c.ex : 'senza') === ex));
+function testoAnki(ex) { const Ex = E(); return ANKI.esporta(Object.values(scelte(ex)).filter(c => !c.occ).map(c => ({ q: c.q, a: c.a, tag: [...(c.tag || []), 'Memoria', Ex[c.ex] ? (Ex[c.ex].k || Ex[c.ex].n) : ''] }))); }
+async function pacchetto(ex) {
+  const Ex = E(), C = scelte(ex), occImg = PI.st.occImg || {};
   const L = APKG.daMemoria(C, PI.st.ripLog, ex => Ex[ex] ? (Ex[ex].n || Ex[ex].k || ex) : ''), immagini = {};
   const file = async id => {
     const im = occImg[id]; if (!im) return '';
@@ -412,19 +405,19 @@ async function esportaApkg() {
     }
     if (o.fig) { if (o.fig.q) c.imgQ = await file(o.fig.q); if (o.fig.a) c.imgA = await file(o.fig.a); }
   }
-  const b = APKG.scrivi(L, immagini, PI.today(), { mazzo: 'Memoria' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([b], { type: 'application/octet-stream' })); a.download = 'memoria-flashcard.apkg'; document.body.append(a); a.click(); a.remove();
-  m.textContent = T('# carte esportate per Anki, con immagini e date di ripasso.').replace('#', L.length);
+  return APKG.scrivi(L, immagini, PI.today(), { mazzo: 'Memoria' });
 }
+// le carte con immagine: lo stesso zoom del lettore; le parti coperte stanno in percentuale e restano al loro posto
+function ingrandibile(fig) { const q = fig.querySelector('.occwrap'), st = fig.querySelector('.occst'); window.ZOOM.immagine(q, st, { alto: () => window.innerHeight * .45 }); }
 // carta importata con un'immagine sul fronte o sul retro
 function figura(box, c, shown) {
   const I = PI.st.occImg || {};
   const fig = (id, testo) => {
     const im = I[id]; if (!im) return;
     const src = srcDi(im); if (!src && !api()) return;
-    const d = document.createElement('div'); d.className = 'occfig';
+    const d = document.createElement('div'); d.className = 'occfig'; d.dataset.zroot = '1';
     d.innerHTML = `<div class="occwrap"><div class="occst"><img data-occimg="${H(im.id)}" src="${H(src)}" alt="${H(im.alt || im.nome || testo || T('Immagine'))}"></div></div>`;
-    box.append(d);
+    d.insertAdjacentHTML('beforeend', `<div class="row">${window.ZOOM.barra()}</div>`); box.append(d); ingrandibile(d);
     if (!piene[im.id] && api()) piena(im.id).then(s => { const x = s && d.querySelector('img'); if (x) x.src = s; });
   };
   if (c.fig.q) fig(c.fig.q, c.q);
@@ -432,5 +425,5 @@ function figura(box, c, shown) {
   if (shown && c.fig.a) fig(c.fig.a, c.a);
 }
 barra();
-window.OCCUI = { figura, disegna, apri, modifica, ritaglia, ed: () => ed, anteprima: () => imp };
+window.OCCUI = { pacchetto, testoAnki, figura, disegna, apri, modifica, ritaglia, ed: () => ed, anteprima: () => imp };
 })();

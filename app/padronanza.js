@@ -10,7 +10,7 @@
   const LIVELLI = [
     ['inizio', 'Da iniziare', '○'], ['pochi', 'Dati insufficienti', '◌'], ['fragile', 'Fragile', '◔'], ['costruzione', 'In costruzione', '◑'], ['solido', 'Solido', '●']
   ];
-  const PESI = { flashcard: 1, quiz: 1.5, simulazione: 2, orale: 2, 'pagina bianca': 2, tutor: 1, misto: 1.5 };   // tutor: «Prima provo io» (già scontato se ho usato gli indizi); misto: ripasso misto (web/misto.js)
+  const PESI = { flashcard: 1, quiz: 1.5, simulazione: 2, orale: 2, 'pagina bianca': 2, tutor: 1, misto: 1.5, schema: 2, tabella: 2 };   // tutor: «Prima provo io» (già scontato se ho usato gli indizi); misto: ripasso misto (web/misto.js)
   const MIN_PROVE = 5;
   const SOGLIE = { fragile: 0.5, solido: 0.75 };          // sotto 0,5 fragile; da 0,75 solido
   const PENA = { errore: 0.05, erroriMax: 0.2, dubbio: 0.05, dubbiMax: 0.15, giorni1: 21, calo1: 0.1, giorni2: 45, calo2: 0.2 };
@@ -70,7 +70,7 @@
   function perche(d) {
     const r = [];
     if (d.carte.tot) r.push(`${d.carte.giuste} ${d.carte.giuste === 1 ? 'carta' : 'carte'} su ${d.carte.tot} giuste all'ultimo ripasso`);
-    const N = { quiz: ['quiz', 'quiz'], simulazione: ['simulazione', 'simulazioni'], orale: ['orale', 'orali'], 'pagina bianca': ['pagina bianca', 'pagine bianche'], tutor: ['prova con il tutor', 'prove con il tutor'], misto: ['domanda del ripasso misto', 'domande del ripasso misto'] };
+    const N = { quiz: ['quiz', 'quiz'], simulazione: ['simulazione', 'simulazioni'], orale: ['orale', 'orali'], 'pagina bianca': ['pagina bianca', 'pagine bianche'], tutor: ['prova con il tutor', 'prove con il tutor'], misto: ['domanda del ripasso misto', 'domande del ripasso misto'], schema: ['schema ricostruito', 'schemi ricostruiti'], tabella: ['tabella riempita', 'tabelle riempite'] };
     for (const [da, L] of Object.entries(d.prove.per)) {
       const buone = L.filter(x => x >= 0.6).length;
       r.push(`${L.length} ${L.length === 1 ? N[da][0] : N[da][1]}, ${buone} ${buone === 1 ? 'andata bene' : 'andate bene'}`);

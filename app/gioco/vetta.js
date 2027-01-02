@@ -33,7 +33,8 @@
   const GL = () => window.GIOCO_LETTERE;
   const studente = () => !window.LAB || !window.LAB.mode || window.LAB.mode === 'studente';
   const oggi = () => G.oggi();
-  const lettere = () => (GL() && GL().tutte ? GL().tutte() : []);
+  // quelle del deserto si aprono davanti alla loro porta, non qui
+  const lettere = () => (GL() && GL().tutte ? GL().tutte().filter(x => x.apre.t !== 'porta') : []);
   const q = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString((window.I18N && window.I18N.lang) || 'it', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return d; } };
   PV.registra('risposte', x => { const t = String(x.testo == null ? '' : x.testo).slice(0, 20000); if (!D.test(x.scritta || '')) return null; return { testo: t, scritta: x.scritta, portata: !!x.portata }; });
   // la laurea vera di adesso (se era segnata per sbaglio e poi tolta, la vetta non c'è più; le lettere aperte restano aperte)
@@ -77,6 +78,7 @@
       corpo = `<p>${H(T(ids.length ? 'Le hai lette tutte.' : 'Non c\'erano lettere. La strada l\'hai fatta lo stesso.'))}</p>
         ${risp.length && s.fatto ? `<p class="small">${H(T('Hai risposto. La risposta ti aspetta all\'inizio della prossima montagna.'))}</p>` : `<label class="small">${H(T('Rispondi a chi eri quando hai iniziato.'))}<textarea data-gv-risp rows="6" autocomplete="off" spellcheck="true"></textarea></label>
         <div class="row"><button type="button" class="btn pri" data-gv="rispondi">${H(T('Rispondi'))}</button><button type="button" class="btn" data-gv="esci">${H(T('Più tardi'))}</button></div>`}
+        ${Object.values(G.stato().scene || {}).some(x => x.n === 23 && x.s === 'vista') && window.GIOCO_ORIZZONTE ? window.GIOCO_ORIZZONTE.html() : ''}
         <div class="row"><button type="button" class="btn" data-gv="chiudi">${H(T('Chiudi'))}</button></div>`;
     }
     dlg.innerHTML = `<div class="gv-corpo">${montagna(ids.length, s.visto ? Math.min(i + (fine ? 0 : 1), ids.length) : 0)}<h2>${H(T('La vetta'))}</h2>${corpo}</div>`;

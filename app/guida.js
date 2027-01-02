@@ -2,7 +2,7 @@
    Ogni fase del timer ha i suoi passi interattivi; i testi si salvano nel doc lab/sessioni. */
 (() => {
 const PI = window.PIANO, L = window.LAB;
-if (!PI || !L || !L.sesStore || !PI.ORDER.length) return;   // senza esami da preparare non c'è una sessione da guidare
+if (!PI || !L || !L.sesStore) return;   // senza esami da preparare non c'è una sessione da guidare, ma la chat, i file e il lettore sì
 const $ = i => document.getElementById(i);
 const H = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const E = PI.E, ORDER = PI.ORDER, STORE = L.sesStore;
@@ -39,6 +39,7 @@ function firstOf(ex, d) {
   return !Object.keys(all).some(k => k < d && all[k] && all[k].ex === ex && all[k].tipo === 'u' && Object.keys(all[k].done || {}).length);
 }
 function rec() {
+  if (!E[ORDER[0]]) return { ex: '', u: 0, tipo: '', done: {}, t: {}, fb: {}, gaps: {}, n: {}, expl: [], props: [], quiz: [] };   // nessun esame: niente da ricordare
   // una sessione guidata per sessione del piano: la prima del giorno sta sotto la data (come prima), le altre sotto data#codice
   const c = planCtx(), L = PI.sessDi ? PI.sessDi(PI.today()) : [], d = PI.today() + (c.sid && L.length > 1 && L[0].sid !== c.sid ? '#' + c.sid : ''), all = sAll();
   if (!all[d]) {
@@ -117,7 +118,7 @@ const allSteps = S => plan(S).flat();
 const phaseOf = (S, id) => plan(S).findIndex(a => a.includes(id));
 
 /* ---------- Claude e materiali ---------- */
-const sample = () => L.sample && L.sample();
+const sample = () => L.haIA();
 function ctxText(ex, units, extra) {
   const e = E[ex];
   return `Sei un tutor per uno studente di ${window.nsCorso()} (Italia).\nEsame: ${e.n}. Formato d'esame: ${e.fmt}\n` +
@@ -211,7 +212,7 @@ function blankBody(kind, S, f) {
     : kind === 'blankr' ? `Senza guardare nulla, scrivi tutto quello che sai su ${T.weak && T.weak.length ? 'questi punti deboli:' : '<b>' + H(T.label) + '</b>.'}${T.weak && T.weak.length ? li(T.weak) : ''}`
     : `Chiudi tutto. Per 5 minuti scrivi (o detta) tutto quello che ricordi di <b>${H(T.label)}</b>: concetti, meccanismi, esempi, nomi. Poi l'IA lo confronta con il materiale del corso.`;
   return `<p>${lead}</p>${ta(S, f, 'Scrivi qui, senza guardare…', 170)}
-    <div class="row">${tmrB(kind === 'blank1' || kind === 'blankr' ? 300 : 600)}${mic(f)}<button type="button" class="btn pri" data-act="cmp" data-k="${kind}" data-f="${f}">Confronta con il materiale</button></div>${fbBlank(S.fb[f])}`;
+    <div class="row">${tmrB(kind === 'blank1' || kind === 'blankr' ? 300 : 600)}${mic(f)}<button type="button" class="btn pri" data-act="cmp" data-k="${kind}" data-f="${f}">Confronta con il materiale</button>${window.MANOUI ? `<button type="button" class="btn" data-bmano="${kind}">Rispondi a mano</button>` : ''}</div>${fbBlank(S.fb[f])}`;
 }
 function body(id, S) {
   const ex = S.ex, ut = unitT(ex, S.u);
@@ -238,12 +239,15 @@ function body(id, S) {
       <div class="row">${mic('exT')}<button type="button" class="btn pri" data-act="expl">Controlla la spiegazione</button></div>
       ${S.expl.length ? `<div class="gex">${S.expl.slice().reverse().map(x => `<details${x === S.expl[S.expl.length - 1] ? ' open' : ''}><summary><b>${H(x.s)}</b> · ${H(x.v || '')}</summary>${x.fb ? `<div class="g3"><div><h4>Giusto</h4>${li(arr(x.fb.giusto))}</div><div><h4>Mancava</h4>${li(arr(x.fb.mancante))}</div><div><h4>Da correggere</h4>${li(arr(x.fb.errori))}</div></div>` : ''}</details>`).join('')}</div>` : ''}`;
     case 'pause': return `<div class="gpause"><b>Alzati.</b> Bevi un bicchiere d'acqua, cammina, guarda lontano. Niente telefono né social: la pausa serve a consolidare, non a riempire la testa di altro.</div><div class="row">${tmrB(600, 'Avvia 10:00')}</div>`;
-    case 'map': return `<p>Senza guardare, costruisci lo schema dell'argomento. Poi confronta con le slide e completa con un altro colore.</p>
+    case 'map': { const SL = window.SCHEMILEGA, dis = SL ? SL.mini(S.t.sk) : '', scritte = ['mC', 'mP', 'mL'].some(k => (S.t[k] || '').trim()); return `<p>Senza guardare, costruisci lo schema dell'argomento. Poi confronta con le slide e completa con un altro colore.</p>
+      ${SL ? `${dis}<div class="row"><button type="button" class="btn pri" data-act="disegna">${dis ? 'Continua a disegnare' : 'Disegna lo schema'}</button></div>` : ''}
+      <details class="gcas"${scritte || !SL ? ' open' : ''}><summary>Preferisco scrivere nelle caselle</summary>
       <label class="small mut">Come: i passaggi del meccanismo, in ordine</label>${ta(S, 'mC', 'A → B → C…', 110)}
       <label class="small mut">Perché: cause, funzione, conseguenze</label>${ta(S, 'mP', 'Succede perché… serve a…', 100)}
       <label class="small mut">Collegamenti con altri argomenti ed esami</label>${ta(S, 'mL', 'Es. lega con un altro argomento o con un altro esame…', 80)}
-      <div class="row"><button type="button" class="btn pri" data-act="map">Cosa manca nello schema?</button></div>
-      ${S.fb.map ? `<div class="gfb g3"><div><h4>Ben fatto</h4>${li(arr(S.fb.map.buono))}</div><div><h4>Manca</h4>${li(arr(S.fb.map.manca))}</div><div><h4>Da correggere</h4>${li(arr(S.fb.map.errori))}</div></div>${arr(S.fb.map.collegamenti).length ? `<h4>Collegamenti che potresti aggiungere</h4>${li(arr(S.fb.map.collegamenti))}` : ''}` : ''}`;
+      </details>
+      <div class="row"><button type="button" class="btn" data-act="map">Cosa manca nello schema?</button></div>
+      ${S.fb.map ? `<div class="gfb g3"><div><h4>Ben fatto</h4>${li(arr(S.fb.map.buono))}</div><div><h4>Manca</h4>${li(arr(S.fb.map.manca))}</div><div><h4>Da correggere</h4>${li(arr(S.fb.map.errori))}</div></div>${arr(S.fb.map.collegamenti).length ? `<h4>Collegamenti che potresti aggiungere</h4>${li(arr(S.fb.map.collegamenti))}` : ''}` : ''}`; }
     case 'ownq': {
       const qs = [0, 1, 2].map(i => (S.t['q' + i] || '').trim());
       if (!qs.some(Boolean)) return `<p class="mut">Non hai scritto domande nell'anteprima. Tornaci (Inizio → Anteprima) oppure fatti suggerire le domande.</p><div class="row"><button type="button" class="btn" data-act="sugq">Suggeriscimi le domande</button></div>`;
@@ -491,12 +495,12 @@ const ACT = {
     });
   },
   map: (b, S, id) => {
-    const c = (S.t.mC || '').trim(), p = (S.t.mP || '').trim(), l = (S.t.mL || '').trim();
-    if ((c + p).length < 20) { msg(id, 'Scrivi almeno il come o il perché.'); return; }
+    const c = (S.t.mC || '').trim(), p = (S.t.mP || '').trim(), l = (S.t.mL || '').trim(), dis = window.SCHEMILEGA ? window.SCHEMILEGA.testo(S.t.sk).slice(0, 8000) : '';
+    if ((c + p + dis).length < 20) { msg(id, 'Disegna lo schema, o scrivi almeno il come o il perché.'); return; }
     run(b, id, async () => {
       const ref = await groundText(S.ex, [S.u]);
       const others = ORDER.filter(k => k !== S.ex).map(k => E[k].n).join(', ');
-      const r = await ask(ctxText(S.ex, [S.u]) + refBlock(ref) + `\nSchema dello studente.\nCOME (passaggi): ${c}\nPERCHÉ (cause, funzione): ${p}\nCOLLEGAMENTI: ${l}\n\nAltri esami del suo percorso: ${others}.\nValuta lo schema: cosa è giusto, cosa manca nella catena causale, cosa è sbagliato, e quali collegamenti utili con altri argomenti o esami potrebbe aggiungere. In italiano, specifico. Rispondi solo con JSON: {"buono": ["…"], "manca": ["…"], "errori": ["…"], "collegamenti": ["…"]}`);
+      const r = await ask(ctxText(S.ex, [S.u]) + refBlock(ref) + `\nSchema dello studente.${dis ? '\nDISEGNATO (forme e collegamenti):\n' + dis : ''}\nCOME (passaggi): ${c}\nPERCHÉ (cause, funzione): ${p}\nCOLLEGAMENTI: ${l}\n\nAltri esami del suo percorso: ${others}.\nValuta lo schema: cosa è giusto, cosa manca nella catena causale, cosa è sbagliato, e quali collegamenti utili con altri argomenti o esami potrebbe aggiungere. In italiano, specifico. Rispondi solo con JSON: {"buono": ["…"], "manca": ["…"], "errori": ["…"], "collegamenti": ["…"]}`);
       S.fb.map = r; autoDone(S, id); persist(); reStep(id);
     });
   },
@@ -587,6 +591,7 @@ const ACT = {
     L.searchIn([S.ex], g, 2).then(hs => { box.innerHTML = hs.length ? hs.map(h => `<details class="gpas" open><summary><b>${H(h.s)}</b>${h.p ? ' · ' + H(h.p) : ''}</summary><p>${H(h.t)}</p></details>`).join('') : '<p class="small mut">Non trovato nei materiali: cercalo nelle slide.</p>'; })
       .catch(() => { box.innerHTML = '<p class="small mut">Non riesco a leggere i materiali ora.</p>'; });
   },
+  disegna: (b, S) => { window.SCHEMILEGA.sessione(S, unitT(S.ex, S.u), S.ex, ((E[S.ex] && E[S.ex].u[S.u]) || [])[2] || ''); persist(); },
   wadd: (b, S, id) => { const t = (S.t.wnew || '').trim(); if (!t) return; PI.addWeak(t, S.ex); S.t.wnew = ''; S.n.weak = (S.n.weak || 0) + 1; persist(); reStep(id); },
   gofs: (b, S) => { fsEx = S.ex; fsQ = ''; fsOpen(exDir(S.ex)).then(() => { fsRender(); const c = $('cartelle'); if (c) c.scrollIntoView({ behavior: 'smooth' }); }); },
   mark: (b, S, id) => { if (PI.markDone()) { S.done.close = true; persist(); reStep(id); msg(id, 'Giorno segnato come fatto nel planner.'); } }
@@ -600,7 +605,7 @@ function grade(ok, S, id) {
 
 /* ---------- integrazione con il timer ---------- */
 function stepsHtml(i, running) {
-  if (!root) return '';
+  if (!root || !ORDER.length) return '';
   const S = rec(), P = plan(S), k = Math.min(PI.tabDi ? PI.tabDi(i) : i, P.length - 1), a = P[k] || [];
   return a.map(id => `<li class="${S.done[id] ? 'gok' : ''}"><button type="button" class="lnk" data-goto="${id}">${S.done[id] ? '✓ ' : ''}${H(ST[id].t(S))}</button> <span class="small mut">${ST[id].min}'</span></li>`).join('') +
     (running ? '' : '<li class="small mut">Avvia la sessione: la guida qui sotto segue le fasi.</li>');
@@ -616,6 +621,7 @@ window.addEventListener('piano-update', () => { if (root && !root.closest('.view
 STORE.on(() => { const a = document.activeElement; if (root && (!a || !root.contains(a) || a.tagName === 'BUTTON')) render(); });
 
 function init() {
+  if (!ORDER.length) return;
   mount();
   const t = PI.tm; tab = t ? Math.min(PI.tabDi ? PI.tabDi(t.i) : t.i, 4) : 0;
   const S = rec();
@@ -690,7 +696,6 @@ function fsMount() {
     <p class="mut" style="margin-top:8px;max-width:72ch">Apri slide, sbobine e appunti dell'esame dalle tue cartelle: si leggono qui dentro, affiancati alla guida (PDF, Word, PowerPoint .pptx, immagini, audio e video). Con ⧉ li apri invece con ${OS.app}. Segna i preferiti con ☆ e salva gli appunti della sessione in un file. Funziona nell'app installata sul computer, dopo che le hai dato l'accesso ai file.</p>
     <div id="fsBox" class="fsbox"></div><p class="msg" id="fsMsg" aria-live="polite"></p></div>`;
   ($('sessione') || g).before(sec);
-  const nv = document.querySelector('nav[aria-label="Parti della sessione"]'); if (nv && !nv.querySelector('a[href="#cartelle"]')) nv.insertAdjacentHTML('afterbegin', '<a href="#cartelle">File e appunti</a>');
   sec.addEventListener('click', fsClick);
   sec.addEventListener('change', fsChange);
   sec.addEventListener('input', e => { if (e.target.id === 'fsQ') { fsQ = e.target.value; clearTimeout(fsQT); fsQT = setTimeout(fsRender, 300); } });
@@ -826,7 +831,7 @@ async function fsSaveNotes() {
   md += sec('Le mie 3 domande', [0, 1, 2].map(i => S.t['q' + i] ? `${i + 1}. ${S.t['q' + i]}${S.t['a' + i] ? '\n   ' + S.t['a' + i] : ''}` : '').filter(Boolean).join('\n'));
   md += sec('Dove il professore insiste', S.t.ins);
   md += S.expl.map(x => sec('Spiegazione: ' + x.s, x.t + (x.fb ? '\n\nMancava:\n' + lst(x.fb.mancante) : ''))).join('');
-  md += sec('Schema · come', S.t.mC) + sec('Schema · perché', S.t.mP) + sec('Collegamenti', S.t.mL) + (S.fb.map ? sec('Da aggiungere allo schema', lst(S.fb.map.manca)) : '');
+  md += sec('Schema', window.SCHEMILEGA ? window.SCHEMILEGA.testo(S.t.sk) : '') + sec('Schema · come', S.t.mC) + sec('Schema · perché', S.t.mP) + sec('Collegamenti', S.t.mL) + (S.fb.map ? sec('Da aggiungere allo schema', lst(S.fb.map.manca)) : '');
   md += sec('Richiamo finale', S.t.bp2) + (S.fb.bp2 ? sec('Mancava (fine)', lst(S.fb.bp2.mancante)) : '');
   if (S.oral && S.oral.q) md += sec('Domanda orale', S.oral.q + (S.fb.oral ? `\n\nVoto ${S.fb.oral.voto}/30. Risposta modello: ${S.fb.oral.risposta_modello || ''}` : ''));
   const dir = exDir(ex) + '/APPUNTI SESSIONI', name = `${d} - ${ut.split(':')[0].replace(/[\/\\:*?"<>|]+/g, ' ').slice(0, 60).trim()}.md`;
@@ -857,27 +862,28 @@ const VT = { pdf: 'pdf', docx: 'docx', pptx: 'pptx', png: 'img', jpg: 'img', jpe
   m4a: 'audio', mp3: 'audio', wav: 'audio', aac: 'audio', mp4: 'video', mov: 'video', m4v: 'video', webm: 'video' };
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', m4a: 'audio/mp4', mp3: 'audio/mpeg', wav: 'audio/wav', aac: 'audio/aac', mp4: 'video/mp4', mov: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', emf: '', wmf: '' };
 const extOf = n => (n.split('.').pop() || '').toLowerCase();
-let vw = null, vwPath = '', vwUrls = [], vwPdf = null, vwZoom = 1, vwIO = null, vwWide = false, vwTok = 0;
+let vw = null, vwPath = '', vwUrls = [], vwPdf = null, vwZ = null, vwIO = null, vwWide = false, vwTok = 0;
 const pos = () => { const d = STORE.data; if (!d.pos || typeof d.pos !== 'object') d.pos = {}; return d.pos; };
 function vwMount() {
   if (vw) return vw;
   vw = document.createElement('aside');
-  vw.id = 'viewer'; vw.hidden = true; vw.setAttribute('aria-label', 'Lettore file');
+  vw.id = 'viewer'; vw.hidden = true; vw.dataset.zroot = '1'; vw.setAttribute('aria-label', 'Lettore file');
+  new MutationObserver(() => { if (window.CHATFAB) window.CHATFAB.metti(); }).observe(vw, { attributes: true, attributeFilter: ['hidden', 'class'] });
   vw.innerHTML = `<header><div class="vt"><b id="vwName"></b><span id="vwInfo" class="small mut"></span></div>
-    <div class="vctl"><button type="button" class="x" data-vw="out" title="Rimpicciolisci" aria-label="Rimpicciolisci">−</button><button type="button" class="x" data-vw="in" title="Ingrandisci" aria-label="Ingrandisci">+</button>
-    <button type="button" class="btn sm" data-vw="wide" id="vwWide">Schermo intero</button><button type="button" class="btn sm" data-vw="ext">Apri con ${OS.app}</button><button type="button" class="btn sm pri" data-vw="chat">Chiedi all'IA</button>
+    <div class="vctl">${window.ZOOM.barra({ misure: true, pieno: false })}
+    <button type="button" class="btn sm" data-vw="wide" id="vwWide">Schermo intero</button><button type="button" class="btn sm" data-tbpercorso="" hidden>Apri come tabella</button><button type="button" class="btn sm" data-vw="ext">Apri con ${OS.app}</button><button type="button" class="btn sm" data-foglio="">Apri un foglio</button><button type="button" class="btn sm pri" data-vw="chat">Chiedi all'IA</button>
     <button type="button" class="x" data-vw="close" aria-label="Chiudi il lettore" title="Chiudi (Esc)">×</button></div></header>
     <div id="vwBody" class="vbody" tabindex="0"></div>`;
   document.body.appendChild(vw);
   vw.addEventListener('click', e => { const b = e.target.closest('[data-vw]'); if (!b) return; const a = b.dataset.vw;
     if (a === 'close') vwClose();
     else if (a === 'chat') chatToggle(true);
-    else if (a === 'wide') { vwWide = !vwWide; vwLayout(); if (vwPdf) vwPdfLayout(); }
-    else if (a === 'ext') desk.shell.openPath(vwPath).catch(er => vwInfo('Non riesco ad aprirlo fuori: ' + (er && er.message || er)));
-    else if (a === 'in' || a === 'out') { vwZoom = Math.max(.5, Math.min(3, vwZoom * (a === 'in' ? 1.2 : 1 / 1.2))); vwApplyZoom(); } });
+    else if (a === 'wide') { vwWide = !vwWide; vwLayout(); vwMisura(); }
+    else if (a === 'ext') desk.shell.openPath(vwPath).catch(er => vwInfo('Non riesco ad aprirlo fuori: ' + (er && er.message || er))); });
+  vwZoomMonta();
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && vw && !vw.hidden) vwClose(); });
-  $('vwBody').addEventListener('scroll', () => { clearTimeout(vwBody.t); vwBody.t = setTimeout(vwSavePos, 400); vwPage(); });
-  window.addEventListener('resize', () => { if (vwPdf && !vw.hidden) { clearTimeout(vwLayout.t); vwLayout.t = setTimeout(vwPdfLayout, 250); } });
+  $('vwBody').addEventListener('scroll', () => { clearTimeout(vwBody.t); vwBody.t = setTimeout(() => { vwSavePos(); vwDettagli(); }, 250); vwPage(); });
+  window.addEventListener('resize', () => { if (!vw.hidden) { clearTimeout(vwLayout.t); vwLayout.t = setTimeout(vwMisura, 250); } });
   return vw;
 }
 const vwBody = {};
@@ -917,26 +923,45 @@ function vwSavePos() {
   if (!vwPath) return; const b = $('vwBody'); if (!b) return;
   let v = b.scrollTop / Math.max(1, b.scrollHeight);
   if (vwPdf) { const pg = [...b.querySelectorAll('.pg')].find(x => x.offsetTop + x.offsetHeight > b.scrollTop + 40); v = pg ? 'p' + pg.dataset.n : v; }
-  const P = pos(); P[vwPath] = v; const ks = Object.keys(P); if (ks.length > 60) delete P[ks[0]]; STORE.save();
+  const P = pos(); P[vwPath] = v; const ks = Object.keys(P); if (ks.length > 60) delete P[ks[0]];
+  // ingrandimento e punto esatto, per ogni file
+  const V = viste(), pg = vwPdf && [...b.querySelectorAll('.pg')].find(x => x.offsetTop + x.offsetHeight > b.scrollTop); delete V[vwPath]; V[vwPath] = { z: +vwZ.z.toFixed(3), x: +(b.scrollLeft / Math.max(1, b.scrollWidth)).toFixed(4), y: +(pg ? (b.scrollTop - pg.offsetTop) / Math.max(1, pg.offsetHeight) : b.scrollTop / Math.max(1, b.scrollHeight)).toFixed(4) };
+  if (pg) V[vwPath].n = +pg.dataset.n; const kv = Object.keys(V); if (kv.length > 60) delete V[kv[0]]; STORE.save();
 }
+const viste = () => { const d = STORE.data; if (!d.viste || typeof d.viste !== 'object') d.viste = {}; return d.viste; };
 function vwRestore() {
   const v = pos()[vwPath], b = $('vwBody'); if (v == null) return;
+  const V = viste()[vwPath]; if (V && V.z > 0 && (!!V.n === !!vwPdf)) {
+    vwZ.vai(V.z); const el = V.n ? b.querySelector(`.pg[data-n="${+V.n}"]`) : null; b.scrollTop = el ? el.offsetTop + V.y * el.offsetHeight : V.y * b.scrollHeight; b.scrollLeft = V.x * b.scrollWidth;
+    if (V.n > 1) vwInfo(($('vwInfo').textContent || '') + ' · riprendi da pagina ' + V.n); return;
+  }
   if (typeof v === 'string' && v[0] === 'p') { const el = b.querySelector(`.pg[data-n="${+v.slice(1)}"]`); if (el && +v.slice(1) > 1) { b.scrollTop = el.offsetTop - 8; vwInfo(($('vwInfo').textContent || '') + ' · riprendi da pagina ' + v.slice(1)); } }
   else if (typeof v === 'number') b.scrollTop = v * b.scrollHeight;
 }
-function vwApplyZoom() {
-  const b = $('vwBody');
-  if (vwPdf) { vwPdfLayout(); return; }
-  b.style.setProperty('--z', vwZoom);
+/* lo zoom del lettore (web/zoom.js): 100% = la pagina larga quanto il lettore; per testi e slide cresce il carattere */
+let vwImg = null, vwImp = '';   // un file immagine si misura da solo; vwImp: l'impronta del PDF aperto, per i segni a mano
+function vwZoomMonta() {
+  const b = $('vwBody'), suoi = '.tl span,.vhost,.vtxt,.vsl,.lbox,mark';
+  vwZ = window.ZOOM.su(b, { pezzi: '.pg,.vsl,.vhost,.vtxt,.vimg img',
+    applica: z => { if (vwPdf) b.style.setProperty('--pw', vwLargo() * z); else if (vwImg) vwImg(z); else b.style.setProperty('--z', z); },
+    fine: () => { vwRidisegna(); vwSavePos(); }, largo: () => 1,
+    intera: () => { if (vwPdf) { const H1 = vwPdf._ar.height / vwPdf._ar.width * vwLargo(); return (b.clientHeight - 24) / H1; } const im = b.querySelector('.vimg img'); return im && im.naturalWidth ? Math.min(1, (b.clientHeight - 32) / (im.naturalHeight * Math.min(1, (b.clientWidth - 32) / im.naturalWidth))) : 1; },
+    fermo: t => document.documentElement.classList.contains('occ-rit') || !!t.closest(suoi) || !!t.closest('.pg[data-vuota="1"]'),
+    doppio: e => { const im = e.target.closest('img'); if (im) window.ZOOM.figura(im.currentSrc || im.src, im.alt); else if (e.target.closest('.pg')) vwZ.vai(vwZ.z > 1.01 ? 1 : 2, e.clientX, e.clientY); } });
+  vw.addEventListener('click', e => { if (e.target.closest('[data-zm=intera]') && vwPdf) { const n = vwCurPage(), p = b.querySelector(`.pg[data-n="${n}"]`); if (p) b.scrollTop = p.offsetTop - 8; } });
+  b.addEventListener('dblclick', e => { const im = e.target.closest('.vhost img,.vsl img'); if (im) { e.stopImmediatePropagation(); window.ZOOM.figura(im.currentSrc || im.src, im.alt); } }, true);
 }
+const vwLargo = () => Math.max(200, $('vwBody').clientWidth - 32);
+// il lettore ha cambiato larghezza: stesso ingrandimento, misure rifatte
+function vwMisura() { if (!vwZ) return; vwZ.vai(vwZ.z); }
 const blobUrl = (u8, type) => { const u = URL.createObjectURL(new Blob([u8], { type: type || '' })); vwUrls.push(u); return u; };
 async function viewFile(path) {
   if (!desk || !desk.fs) return;
   vwMount(); vwCleanup();
   const tok = vwTok, name = base(path), ext = extOf(name), t = VT[ext], b = $('vwBody');
-  vw.querySelector('[data-vw=ext]').hidden = false;
+  vw.querySelector('[data-vw=ext]').hidden = false; { const q = vw.querySelector('[data-tbpercorso]'); q.hidden = !(window.TABELLEESCE && window.TABELLEESCE.adatto(name)); q.dataset.tbpercorso = path; }
   if (vw.hidden) vwDietro = { y: window.scrollY || 0, el: document.activeElement };
-  vwPath = path; vwZoom = 1; vwWide = true; vw.hidden = false; vwLayout(); vwSetDoc({ name, kind: kind(name), parts: [], page: 1, pages: 0 });
+  vwPath = path; vwImg = null; vwWide = true; vw.hidden = false; vwLayout(); vwZ.z = 1; vwZ.mostra(); vwSetDoc({ name, kind: kind(name), parts: [], page: 1, pages: 0 });
   $('vwName').textContent = name; vwInfo(kind(name)); b.style.removeProperty('--z'); b.scrollTop = 0;
   if (!t) { vwSetDoc({ name, kind: kind(name), parts: [], page: 1, pages: 0, done: true, note: 'formato non leggibile nell\'app' }); b.innerHTML = `<div class="vmsg"><p>Questo formato (${H(ext.toUpperCase() || 'senza estensione')}) non si legge dentro l'app. ${ext === 'ppt' ? 'Le slide in formato PowerPoint vecchio (.ppt) si aprono solo con PowerPoint o Keynote; se le salvi come .pptx o PDF le leggi qui.' : ''}</p><button type="button" class="btn pri" data-vw="ext">Apri con ${OS.app}</button></div>`; return; }
   b.innerHTML = '<p class="vmsg mut">Apertura…</p>';
@@ -947,15 +972,15 @@ async function viewFile(path) {
     vwInfo(kind(name) + ' · ' + (stt.size > 1e6 ? (stt.size / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(stt.size / 1e3)) + ' KB'));
     const u8 = await desk.fs.readFile(path);
     if (tok !== vwTok) return;
-    if (t === 'pdf') await vwPdfOpen(u8, tok);
-    else if (t === 'img') { b.innerHTML = `<div class="vimg"><img alt="${H(name)}" src="${blobUrl(u8, MIME[ext])}"></div>`; }
+    if (t === 'pdf') { vwImp = window.PENNA ? window.PENNA.impronta(u8) : ''; await vwPdfOpen(u8, tok); }
+    else if (t === 'img') { b.innerHTML = `<div class="vimg"><img alt="${H(name)}" src="${blobUrl(u8, MIME[ext])}" draggable="false"></div>`; const im = b.querySelector('img'); vwImg = z => { if (im.naturalWidth) im.style.cssText = `width:${Math.round(Math.min(im.naturalWidth, vwLargo()) * z)}px;max-width:none`; }; await new Promise(ok => { im.onload = im.onerror = ok; setTimeout(ok, 1500); }); if (tok !== vwTok) return; vwImg(1); }
     else if (t === 'txt' && ext === 'md') { await vwMd(new TextDecoder().decode(u8), name); }
     else if (t === 'txt') { const pre = document.createElement('pre'); pre.className = 'vtxt'; pre.textContent = new TextDecoder().decode(u8); b.innerHTML = ''; b.appendChild(pre); vwSetDoc({ name, kind: kind(name), parts: [pre.textContent.slice(0, 60000)], page: 1, pages: 1 }); }
     else if (t === 'audio') { b.innerHTML = `<div class="vmsg"><audio controls preload="metadata" src="${blobUrl(u8, MIME[ext])}"></audio><p class="small mut">Mentre ascolti puoi scrivere nella guida qui accanto.</p></div>`; }
     else if (t === 'video') { b.innerHTML = `<div class="vimg"><video controls preload="metadata" src="${blobUrl(u8, MIME[ext])}"></video></div>`; const v = b.querySelector('video'); v.onerror = () => { b.innerHTML = `<div class="vmsg"><p>Questo video non si riproduce qui.</p><button type="button" class="btn pri" data-vw="ext">Apri con ${OS.app}</button></div>`; }; }
     else if (t === 'docx') await vwDocx(u8, tok);
     else if (t === 'pptx') await vwPptx(u8, tok);
-    if (tok === vwTok) { vwRestore(); if (t !== 'pdf' && vwDoc) { vwDoc.done = true; vwPage(); } window.dispatchEvent(new CustomEvent('vw-aperto', { detail: { path, tipo: t } })); }
+    if (tok === vwTok) { vwRestore(); if (t !== 'pdf' && vwDoc) { vwDoc.done = true; vwPage(); } window.dispatchEvent(new CustomEvent('vw-aperto', { detail: { path, tipo: t, imp: t === 'pdf' ? vwImp : '' } })); }
   } catch (er) {
     if (tok !== vwTok) return;
     if (vwDoc) { vwDoc.done = true; vwDoc.note = 'file non leggibile nell\'app'; vwPage(); }
@@ -969,23 +994,28 @@ async function vwMd(text, name) {
   const b = $('vwBody'); b.innerHTML = '<div class="vdoc"><div class="vhost"></div></div>';
   const host = b.querySelector('.vhost'); host.classList.add('vmd');
   // nel lettore il testo resta nella pagina (non in una zona isolata): si seleziona per note ed evidenziazioni
-  if (window.marked && window.DOMPurify) host.innerHTML = window.DOMPurify.sanitize(window.marked.parse(text, { gfm: true }), { FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'img', 'iframe'], FORBID_ATTR: ['style', 'color', 'bgcolor'] });
+  const fmv = window.MATEFUORI.proteggi(text); if (fmv.L.length) await window.MATEMATICA.carica();   // le formule non passano da Markdown
+  if (window.marked && window.DOMPurify) host.innerHTML = window.DOMPurify.sanitize(window.marked.parse(fmv.t, { gfm: true }), { FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'img', 'iframe'], FORBID_ATTR: ['style', 'color', 'bgcolor'] });
   else { host.style.whiteSpace = 'pre-wrap'; host.textContent = text; }
+  if (window.marked && window.DOMPurify) window.MATEFUORI.rimetti(host, fmv.L);
   vwSetDoc({ name, kind: 'Appunti', parts: [text.slice(0, 60000)], page: 1, pages: 1, done: true });
 }
 function viewNote(name, text) {
   vwMount(); vwCleanup();
-  vwPath = ''; vwZoom = 1; vw.hidden = false; vwLayout();
+  vwPath = ''; vwImg = null; vw.hidden = false; vwLayout(); vwZ.z = 1; vwZ.mostra(); $('vwBody').style.removeProperty('--z');
   $('vwName').textContent = name; vwInfo('Appunti salvati nel tuo account'); $('vwBody').scrollTop = 0;
-  vw.querySelector('[data-vw=ext]').hidden = true;
+  vw.querySelector('[data-vw=ext]').hidden = true; vw.querySelector('[data-tbpercorso]').hidden = true;
   vwMd(text, name);
 }
 
-/* PDF: pagine disegnate quando entrano in vista */
-async function vwPdfOpen(u8, tok) {
+async function apriPdf(u8) {
   await loadJs('pdfw'); await loadJs('pdf');
   const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = LIBSRC.pdfw || LIB.pdfw;
-  const doc = await lib.getDocument({ data: u8, isEvalSupported: false }).promise;
+  return lib.getDocument({ data: u8, isEvalSupported: false }).promise;
+}
+/* PDF: pagine disegnate quando entrano in vista */
+async function vwPdfOpen(u8, tok) {
+  const doc = await apriPdf(u8);
   if (tok !== vwTok) { doc.destroy(); return; }
   vwPdf = doc;
   vwInfo(($('vwInfo').textContent || '') + ' · ' + doc.numPages + (doc.numPages === 1 ? ' pagina' : ' pagine'));
@@ -1005,20 +1035,22 @@ async function vwPdfOpen(u8, tok) {
 }
 function vwPdfLayout() {
   const b = $('vwBody'), doc = vwPdf; if (!doc || !b) return;
-  const W = Math.max(200, (b.clientWidth - 32) * vwZoom), ar = vwPdf._ar.height / vwPdf._ar.width;
+  b.style.setProperty('--ar', vwPdf._ar.height / vwPdf._ar.width); b.style.setProperty('--pw', vwLargo() * vwZ.z);
   if (vwIO) vwIO.disconnect();
-  b.querySelectorAll('.pg').forEach(pg => { pg.style.width = W + 'px'; pg.style.height = Math.round(W * ar) + 'px'; pg.dataset.w = ''; const c = pg.querySelector('canvas'); if (c) c.remove(); });
   const tok = vwTok;
-  vwIO = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) vwPdfDraw(en.target, W, tok); }), { root: b, rootMargin: '600px 0px' });
+  vwIO = new IntersectionObserver(es => es.forEach(en => { en.target._vista = en.isIntersecting; if (en.isIntersecting) vwPdfDraw(en.target, tok); }), { root: b, rootMargin: '600px 0px' });
   b.querySelectorAll('.pg').forEach(pg => vwIO.observe(pg));
 }
+const vwScala = v1 => vwLargo() * vwZ.z / v1.width, vwDpr = () => Math.min(2, window.devicePixelRatio || 1);
+// a gesto finito: le pagine in vista si ridisegnano alla misura giusta (durante il gesto si stira il disegno che c'è)
+function vwRidisegna() { const b = $('vwBody'); if (vwPdf && b) b.querySelectorAll('.pg').forEach(pg => { if (pg._vista) vwPdfDraw(pg, vwTok); }); }
 // testo di una pagina come lo strato di testo: i pezzi uno dopo l'altro, separati da uno spazio
 const tlTesto = items => (items || []).filter(x => x && x.str && x.str.trim()).map(x => x.str).join(' ');
-async function vwTesto(pg, page, sc, v1, tok) {
-  const tc = await page.getTextContent(); if (tok !== vwTok) return;
-  const old = pg.querySelector('.tl'); if (old) old.remove();
-  const S = window.LETTURA ? window.LETTURA.strato(tc.items, v1.height, sc) : [];
-  const tl = document.createElement('div'); tl.className = 'tl'; tl.setAttribute('aria-label', 'Testo della pagina ' + pg.dataset.n);
+async function vwTesto(pg, page, v1, tok) {
+  const tc = await page.getTextContent(); if (tok !== vwTok || pg.querySelector('.tl')) return;
+  // il testo sta alla misura vera della pagina e si ingrandisce con lei: note ed evidenziazioni non si rifanno mai
+  const S = window.LETTURA ? window.LETTURA.strato(tc.items, v1.height, 1) : [];
+  const tl = document.createElement('div'); tl.className = 'tl'; tl.style.cssText = `width:${v1.width}px;height:${v1.height}px;--w1:${v1.width}`; tl.setAttribute('aria-label', 'Testo della pagina ' + pg.dataset.n);
   S.forEach((x, i) => { if (i) tl.append(' '); const sp = document.createElement('span'); sp.textContent = x.t; sp.style.cssText = `left:${x.left}px;top:${x.top}px;font-size:${x.size}px;width:${x.width}px;height:${x.height}px`; tl.append(sp); });
   pg.dataset.vuota = S.length ? '' : '1';
   pg.appendChild(tl);
@@ -1027,24 +1059,38 @@ async function vwTesto(pg, page, sc, v1, tok) {
 // file lunghi: si tengono disegnate solo le pagine vicine a quella che si legge
 function vwPdfAlleggerisci(cur) {
   const b = $('vwBody'); if (!b || !vwPdf || !window.LETTURA) return;
-  const tieni = new Set(window.LETTURA.vicine(cur, vwPdf.numPages, 4));
-  b.querySelectorAll('.pg[data-w]').forEach(pg => { if (pg.dataset.w && !tieni.has(+pg.dataset.n)) { pg.dataset.w = ''; pg.querySelectorAll('canvas,.tl').forEach(x => x.remove()); } });
+  const tieni = new Set(window.LETTURA.vicine(cur, vwPdf.numPages, vwZ.z > 1.5 ? 2 : Math.max(4, Math.ceil((b.clientHeight + 1200) / Math.max(60, vwLargo() * vwZ.z)))));
+  b.querySelectorAll('.pg[data-w]').forEach(pg => { if (pg.dataset.w && !tieni.has(+pg.dataset.n)) { pg.dataset.w = ''; pg._via = true; pg.querySelectorAll('canvas').forEach(x => { x.width = x.height = 0; x.remove(); }); pg.querySelectorAll('.tl,.pn').forEach(x => x.remove()); } });
 }
-async function vwPdfDraw(pg, W, tok) {
-  if (pg.dataset.w === String(W) || !vwPdf) return; pg.dataset.w = String(W);
+// Il disegno di tutta la pagina non passa gli 8 milioni di punti: oltre, la parte che si vede ha un disegno suo, sempre nitido
+const VWPUNTI = 8e6;
+async function vwPdfDraw(pg, tok) {
+  if (!vwPdf || pg._fa) { pg._rifai = true; return; } pg._fa = true; pg._rifai = pg._via = false; pg.dataset.w = pg.dataset.w || '0';
   vwPdfAlleggerisci(+pg.dataset.n);
   try {
-    const page = await vwPdf.getPage(+pg.dataset.n); if (tok !== vwTok) return;
-    const v1 = page.getViewport({ scale: 1 }), dpr = Math.min(2, window.devicePixelRatio || 1), sc = W / v1.width, vp = page.getViewport({ scale: sc * dpr });
-    pg.style.setProperty('--sc', sc);
-    try { await vwTesto(pg, page, sc, v1, tok); } catch (e) { /* senza testo: resta l'immagine */ }
-    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-    c.style.width = W + 'px'; c.style.height = Math.round(v1.height * sc) + 'px'; pg.style.height = c.style.height;
-    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
-    if (tok !== vwTok || pg.dataset.w !== String(W)) return;
-    const old = pg.querySelector('canvas'); if (old) old.remove(); pg.insertBefore(c, pg.firstChild);
-  } catch (e) { pg.dataset.w = ''; }
+    const page = await vwPdf.getPage(+pg.dataset.n); if (tok !== vwTok || pg._via) return;
+    const v1 = page.getViewport({ scale: 1 }); pg.style.setProperty('--ar', v1.height / v1.width); pg._mis = [v1.width, v1.height, page.rotate || 0]; if (window.PENNAUI) window.PENNAUI.pagina(pg);
+    if (!pg.querySelector('.tl')) { try { await vwTesto(pg, page, v1, tok); } catch (e) { /* senza testo: resta l'immagine */ } }
+    if (pg._via) return;
+    const vuole = vwScala(v1) * vwDpr(), s = Math.min(vuole, Math.sqrt(VWPUNTI / (v1.width * v1.height))), ha = +pg.dataset.w;
+    if (!(ha >= s * 0.99 && ha <= s * 1.8)) {
+      const vp = page.getViewport({ scale: s }), c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; if (tok !== vwTok || pg._via) return;
+      const old = pg.querySelector('canvas:not(.det)'); if (old) { old.width = old.height = 0; old.remove(); } pg.insertBefore(c, pg.firstChild); pg.dataset.w = s;
+    }
+    await vwDettaglio(pg, page, v1, vuole, s, tok);
+  } catch (e) { pg.dataset.w = ''; } finally { pg._fa = false; if (pg._via) pg.querySelectorAll('canvas,.tl,.pn').forEach(x => x.remove()); if (pg._rifai && tok === vwTok) { pg._rifai = false; vwPdfDraw(pg, tok); } }
 }
+async function vwDettaglio(pg, page, v1, vuole, s, tok) {
+  const old = pg.querySelector('canvas.det'), leva = () => { if (old) { old.width = old.height = 0; old.remove(); } }; if (vuole <= s * 1.02) return leva();
+  const B = $('vwBody').getBoundingClientRect(), r = pg.getBoundingClientRect(), M = 120, k = vuole / (r.width / v1.width), x0 = Math.max(0, B.left - M - r.left), y0 = Math.max(0, B.top - M - r.top), x1 = Math.min(r.width, B.right + M - r.left), y1 = Math.min(r.height, B.bottom + M - r.top);
+  if (!(x1 > x0 && y1 > y0)) return leva(); const qui = [x0, y0, x1, y1, r.width].map(Math.round).join(); if (old && old.dataset.q === qui) return;
+  const c = document.createElement('canvas'), vp = page.getViewport({ scale: vuole }), ox = Math.round(x0 * k), oy = Math.round(y0 * k); c.className = 'det'; c.dataset.q = qui; c.width = Math.round((x1 - x0) * k); c.height = Math.round((y1 - y0) * k);
+  c.style.cssText = `left:${x0 / r.width * 100}%;top:${y0 / r.height * 100}%;width:${(x1 - x0) / r.width * 100}%;height:${(y1 - y0) / r.height * 100}%`;
+  await page.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: [1, 0, 0, 1, -ox, -oy] }).promise; if (tok !== vwTok) return; leva(); pg.insertBefore(c, pg.querySelector('.tl') || null);
+}
+// scorrendo da ingranditi: la parte nuova che si vede diventa nitida
+function vwDettagli() { if (vwPdf && vwZ && (vwZ.z > 1 || $('vwBody').querySelector('canvas.det'))) vwRidisegna(); }
 /* Word: convertito in HTML, ripulito, mostrato in una zona isolata */
 async function vwDocx(u8, tok) {
   await loadJs('mammoth'); await loadJs('purify');
@@ -1057,6 +1103,15 @@ async function vwDocx(u8, tok) {
   if (!clean.trim()) b.innerHTML = '<p class="vmsg mut">Il documento sembra vuoto.</p>';
   const tx = new DOMParser().parseFromString(clean, 'text/html').body; tx.querySelectorAll('p,li,h1,h2,h3,h4,tr').forEach(e => e.append('\n'));
   if (tok === vwTok) vwSetDoc({ name: base(vwPath), kind: 'Word', parts: [tx.textContent.replace(/\n{3,}/g, '\n\n').slice(0, 60000)], page: 1, pages: 1 });
+}
+// il testo di un file, pagina per pagina, senza aprirlo nel lettore (web/chatlegge.js)
+async function testoFile(nome, u8) {
+  const t = VT[extOf(nome)];
+  if (t === 'txt') return [new TextDecoder().decode(u8).slice(0, 400000)];
+  if (t === 'pdf') { const doc = await apriPdf(u8.slice()), P = []; try { for (let i = 1; i <= Math.min(doc.numPages, 1500); i++) { const tc = await (await doc.getPage(i)).getTextContent(); P.push(tc.items.map(x => x.str + (x.hasEOL ? '\n' : ' ')).join('').replace(/[ \t]+/g, ' ').trim()); } } finally { doc.destroy(); } return P; }
+  if (t === 'docx') { await loadJs('mammoth'); return [(await window.mammoth.extractRawText({ arrayBuffer: u8.buffer.slice(u8.byteOffset, u8.byteOffset + u8.byteLength) })).value]; }
+  if (t === 'pptx') { await loadJs('zip'); const zip = await window.JSZip.loadAsync(u8), N = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => +a.match(/\d+/)[0] - +b.match(/\d+/)[0]), P = []; for (const n of N) { const xml = new DOMParser().parseFromString(await zip.file(n).async('string'), 'application/xml'); P.push([...xml.getElementsByTagNameNS('*', 'p')].map(p => [...p.getElementsByTagNameNS('*', 't')].map(x => x.textContent).join('')).filter(x => x.trim()).join('\n')); } return P; }
+  throw new Error('senza testo');
 }
 /* PowerPoint (.pptx): testo, immagini e note del relatore di ogni slide */
 async function vwPptx(u8, tok) {
@@ -1101,11 +1156,11 @@ function fileCtx() {
   ctxT = P.map((t, i) => pick.has(i) ? `[${vwDoc.kind === 'Slide' ? 'slide' : 'pagina'} ${i + 1}] ${t.slice(0, 1500)}` : '').filter(Boolean).join('\n');
   return { name: vwDoc.name, kind: vwDoc.kind, page: n, pages: vwDoc.pages || P.length, unit: vwDoc.kind === 'Slide' ? 'slide' : P.length > 1 ? 'pagina' : '', cur, rest: ctxT, ready: P.length > 0 || !!vwDoc.done, note: vwDoc.note || '' };
 }
-const chatCtx = () => { const S = rec(); return { ex: E[S.ex] ? E[S.ex].n : '', topic: S.tipo === 'u' ? unitT(S.ex, S.u) : S.tipo === 'set' ? 'ripasso settimanale' : 'ripasso finale e simulazione d\'esame', file: fileCtx() }; };
+const chatCtx = () => { if (!E[ORDER[0]]) return { ex: '', topic: '', file: fileCtx() }; const S = rec(); return { ex: E[S.ex] ? E[S.ex].n : '', topic: S.tipo === 'u' ? unitT(S.ex, S.u) : S.tipo === 'set' ? 'ripasso settimanale' : 'ripasso finale e simulazione d\'esame', file: fileCtx() }; };
 const ctxKey = c => c.ex + '|' + c.topic + '|' + (c.file ? c.file.name + '#' + c.file.page + '#' + c.file.ready : '');
 /* ---------- chat nativa dentro l'app ---------- */
 LIB.marked = 'https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js';
-const CH = L.chatStore;
+const CH = L.chatStore, CV = window.CONVERSAZIONI;   // CH: i file salvati dalla chat; CV: le conversazioni (web/chatdati.js)
 const chd = () => { const d = CH.data; if (!Array.isArray(d.list)) d.list = []; if (!d.c || typeof d.c !== 'object') d.c = {}; if (!Array.isArray(d.files)) d.files = []; return d; };
 const cuid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 let chatEl = null, chCur = null, chBusy = false, chCtl = null, chCtxOn = true, chPub = false, chImg = 'auto', chSugAI = null, chSugKey = '', chSugBusy = false, chSugCtl = null, chSugT = 0, chLim = null, webBroken = false;
@@ -1126,18 +1181,26 @@ table{border-collapse:collapse;display:block;overflow:auto}td,th{border:1px soli
 blockquote{margin:.5em 0;padding-left:10px;border-left:3px solid color-mix(in srgb,currentColor 30%,transparent)}
 :first-child{margin-top:0}:last-child{margin-bottom:0}`;
 function mdInto(host, text) {
-  const sh = host.shadowRoot || host.attachShadow({ mode: 'open' });
+  const sh = host.shadowRoot || host.attachShadow({ mode: 'open' }), MF = window.MATEFUORI, fm = MF.proteggi(text);
+  if (fm.L.length && !window.katex) window.MATEMATICA.carica().then(ok => { if (ok && host.isConnected) mdInto(host, text); });
   if (window.marked && window.DOMPurify) {
-    sh.innerHTML = `<style>${MDCSS}</style>` + window.DOMPurify.sanitize(window.marked.parse(text, { gfm: true }), { FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'img', 'iframe'], FORBID_ATTR: ['style', 'color', 'bgcolor'] });
+    sh.innerHTML = `<style>${MDCSS}</style>` + window.DOMPurify.sanitize(window.marked.parse(fm.t, { gfm: true }), { FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'img', 'iframe'], FORBID_ATTR: ['style', 'color', 'bgcolor'] });
+    MF.rimetti(sh, fm.L);
     sh.querySelectorAll('a').forEach(a => { if (!/^https:\/\//i.test(a.getAttribute('href') || '')) a.removeAttribute('href'); else { a.target = '_blank'; a.rel = 'noopener'; } });
   } else { sh.innerHTML = `<style>${MDCSS}:host{white-space:pre-wrap}</style>`; sh.append(document.createTextNode(text)); }
 }
-const chConv = () => chCur && chd().c[chCur];
+const chConv = () => (chCur && CV.corpo(chCur)) || null, chVoce = () => chCur && CV.voce(chCur);
+// dove sta la conversazione: il suo esame o lavoro; una nuova nasce dove sei
+function chQui() { const h = location.hash, k = window.PAGINA_LAVORO && /^#(esame|progetto|percorso|tesi|concorso)\//.test(h) ? window.PAGINA_LAVORO.corrente() : ''; if (k) return k; if (/^#(sessione|studio)/.test(h) || (chCtxOn && fileCtx())) { const S = rec(); return (E[S.ex] && E[S.ex].padre) || S.ex; } return ''; }
+let chCasaNuova = null;   // «Nuova conversazione» dalla scheda di un esame: nasce lì
+const chCasa = () => { const v = chVoce(); return v ? v.ex : chCasaNuova != null ? chCasaNuova : chQui(); };
+// l'esame a cui vanno carte ed errori: quello della conversazione, se c'è, altrimenti quello della sessione
+function chEs() { const S = rec(), k = chCasa(), L0 = k && window.ESAME ? window.ESAME.idsDi(k) : []; return !k || L0.includes(S.ex) || !L0.length ? { ex: S.ex, u: S.tipo === 'u' ? S.u : null } : { ex: L0[0], u: null }; }
 /* ---------- file salvati dalla chat ---------- */
 const slug = t => String(t).replace(/[\/\\:*?"<>|#\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'appunti';
 async function chWrite(title, md) {
   const S = rec(), d = chd(), day = PI.today(), f = chCtxOn ? fileCtx() : null;
-  const head = `# ${title}\n\n*${E[S.ex].n} · ${day.split('-').reverse().join('/')}${f ? ' · dal file «' + f.name + '»' + (f.pages > 1 ? ', ' + f.unit + ' ' + f.page : '') : ''}*\n\n`;
+  const head = `# ${title}\n\n*${E[S.ex] ? E[S.ex].n + ' · ' : ''}${day.split('-').reverse().join('/')}${f ? ' · dal file «' + f.name + '»' + (f.pages > 1 ? ', ' + f.unit + ' ' + f.page : '') : ''}*\n\n`;
   const text = head + md + '\n';
   const rec0 = { id: cuid(), name: `${day} - ${slug(title)}.md`, ex: S.ex, at: new Date().toISOString() };
   if (desk && desk.fs && fsOk) {
@@ -1164,64 +1227,59 @@ async function chWrite(title, md) {
 function chSaveFile(q, answer) { chWrite(q.replace(/\s+/g, ' ').slice(0, 80) || 'Risposta dell\'IA', answer); }
 function chSaveConv() {
   const c = chConv(); if (!c || !c.m.length) { chFlash('La conversazione è vuota.'); return; }
-  chWrite('Chat · ' + (c.t || 'conversazione'), c.m.map(m => m.r === 'user' ? `## ❓ ${m.c.replace(/\n+/g, ' ')}` : m.c + (m.src && m.src.length ? '\n\nFonti: ' + m.src.map(x => `[${x.title || x.url}](${x.url})`).join(' · ') : '')).join('\n\n'));
+  chWrite('Chat · ' + ((chVoce() || {}).t || 'conversazione'), c.m.map(m => m.r === 'user' ? `## ❓ ${m.c.replace(/\n+/g, ' ')}` : m.c + (m.src && m.src.length ? '\n\nFonti: ' + m.src.map(x => `[${x.title || x.url}](${x.url})`).join(' · ') : '')).join('\n\n'));
 }
 function chRenderFiles() {
   const box = $('chFiles'); if (!box || box.hidden) return;
   const fs0 = chd().files, t = PI.today();
   const today = fs0.filter(x => String(x.at).slice(0, 10) === t), prev = fs0.filter(x => String(x.at).slice(0, 10) !== t);
   const row = x => `<div class="chf"><button type="button" class="o" data-f="open" data-id="${H(x.id)}" title="Apri nel lettore">📝 ${H(x.name.replace(/^\d{4}-\d\d-\d\d - /, ''))}</button><span class="small mut">${H(E[x.ex] ? E[x.ex].k : '')}</span>${x.path ? `<button type="button" class="x" data-f="show" data-id="${H(x.id)}" aria-label="Mostra in ${OS.fm}" title="Mostra in ${OS.fm}">↗</button>` : ''}<button type="button" class="x" data-f="del" data-id="${H(x.id)}" aria-label="Togli dall'elenco" title="Togli dall'elenco (il file resta nella cartella)">×</button></div>`;
-  box.innerHTML = `<div class="row"><button type="button" class="btn sm pri" data-f="all" data-id="">Salva questa chat come file</button></div>` +
+  box.innerHTML = `<div class="row"><button type="button" class="btn sm pri" data-f="all" data-id="">Salva questa chat come file</button><button type="button" class="btn sm" data-condividi="ch:?">Condividi la conversazione</button></div>` +
     (today.length ? `<p class="small"><b>Di questa sessione</b></p>${today.map(row).join('')}` : '<p class="small mut">Oggi non hai ancora salvato file: usa «Salva file» sotto una risposta.</p>') +
     (prev.length ? `<p class="small"><b>Prima</b></p>${prev.slice(0, 30).map(row).join('')}` : '');
 }
-function chSave() {
-  const d = chd();
-  d.list = d.list.filter(x => d.c[x.id]).slice(0, 25);
-  for (const k of Object.keys(d.c)) if (!d.list.some(x => x.id === k)) delete d.c[k];
-  const size = () => new Blob([JSON.stringify(d)]).size;
-  while (size() > 230000) {
-    const old = [...d.list].reverse().find(x => x.id !== chCur && d.c[x.id]);
-    if (old) { d.list = d.list.filter(x => x !== old); delete d.c[old.id]; continue; }
-    const c = chConv(); if (c && c.m.length > 2) c.m.splice(0, 2); else break;
-  }
-  CH.save();
-}
+const chSave = () => { chd(); CH.save(); };   // solo i file salvati: le conversazioni si salvano una per una
 function chatMount() {
   const fab = document.createElement('button');
-  fab.type = 'button'; fab.id = 'chatFab'; fab.title = 'Chiedi all\'IA'; fab.setAttribute('aria-label', 'Apri la chat con l\'IA'); fab.setAttribute('aria-expanded', 'false');
+  fab.type = 'button'; fab.id = 'chatFab'; fab.className = 'rv'; fab.title = 'Chiedi all\'IA'; fab.setAttribute('aria-label', 'Apri la chat con l\'IA'); fab.setAttribute('aria-expanded', 'false');
   fab.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm3 6.5a1.5 1.5 0 1 0 0 .01zm5 0a1.5 1.5 0 1 0 0 .01zm5 0a1.5 1.5 0 1 0 0 .01z"/></svg>';
-  // pulsante in basso a destra, sempre visibile; la pagina lascia spazio sotto perché non copra altri pulsanti;
+  fab.insertAdjacentHTML('beforeend', `<span class="rt">Chiedi all'IA</span>`);
+  // sta nella barra fissa, mai sopra la pagina: in fondo al menu, in alto sul telefono, nella testata del lettore quando copre tutto;
   // durante le simulazioni d'esame è nascosto (html.in-prova, web/lab.css)
-  document.body.appendChild(fab);
+  const metti = () => {
+    const v = $('viewer'), stretto = window.matchMedia && window.matchMedia('(max-width:700px)').matches;
+    const su = v && !v.hidden && (stretto || v.classList.contains('full')) && v.querySelector('header'), b = su || (stretto ? $('railTop') : document.querySelector('#rail .rgiu')) || document.body;
+    if (fab.parentNode === b && (su || b.firstElementChild === fab)) return;
+    const f = document.activeElement === fab; if (su) b.appendChild(fab); else b.prepend(fab); if (f) fab.focus({ preventScroll: true });
+  };
+  window.CHATFAB = { metti }; document.body.appendChild(fab); metti(); window.addEventListener('resize', metti);
   chatEl = document.createElement('section');
   chatEl.id = 'chatPanel'; chatEl.hidden = true; chatEl.setAttribute('aria-label', 'Chat con l\'IA');
-  chatEl.innerHTML = `<header><b>Chiedi all'IA</b><span class="chuse" id="chUse"></span><span class="sp"></span>
-      <button type="button" class="btn sm" id="chFilesB" aria-expanded="false" title="File salvati dalla chat">File</button><button type="button" class="btn sm" id="chHist" aria-expanded="false">Cronologia</button><button type="button" class="btn sm" id="chNew">Nuova</button>
-      <button type="button" class="x" id="chatX" aria-label="Chiudi la chat">×</button></header>
-    <div class="chctx" id="chCtx" hidden><span id="chCtxT"></span><button type="button" class="chip" id="chImg" aria-pressed="false" title="Manda all'IA l'immagine della pagina, utile per figure e schemi">📷 Pagina</button><button type="button" class="x" id="chCtxX" aria-label="Non usare il file" title="Usa o ignora il file aperto">×</button></div>
+  chatEl.innerHTML = `<header><b>Chiedi all'IA</b><span class="chuse" id="chUse"></span><span class="sp"></span><button type="button" class="x" id="chatX" aria-label="Chiudi la chat">×</button></header>
+    <div class="chstr"><button type="button" class="btn sm" id="chNew">Nuova</button><button type="button" class="btn sm" id="chHist" aria-expanded="false">Conversazioni</button><button type="button" class="btn sm" id="chFilesB" aria-expanded="false" title="File salvati dalla chat">File</button><button type="button" class="btn sm" data-foglio="">Apri un foglio</button></div>
+    <div class="chtit" id="chTit" hidden></div>
     <ul class="chhist" id="chList" hidden></ul>
     <div class="chhist" id="chFiles" hidden></div>
     <div class="chmsgs" id="chMsgs"></div>
     <div class="chsug" id="chSug" hidden></div>
     <div class="tubar" id="tuBar"></div>
-    <div class="chcomp"><textarea id="chQ" rows="1" placeholder="Chiedi qualsiasi cosa…" aria-label="Messaggio per l'IA"></textarea>
+    <div class="chcomp" data-arrsuo="1"><div class="chleg" id="chLeg"><span class="small mut">All'IA arriva:</span>
+    <div class="chctx" id="chCtx" hidden><span id="chCtxT"></span><button type="button" class="chip" id="chImg" aria-pressed="false" title="Manda all'IA l'immagine della pagina, utile per figure e schemi">📷 Pagina</button><button type="button" class="x" id="chCtxX" aria-label="Non usare il file" title="Usa o ignora il file aperto">×</button></div>
+    <span id="chMat"></span></div><div id="chIstr"></div><div id="chMenz" hidden></div><textarea id="chQ" rows="1" placeholder="Chiedi qualsiasi cosa…" aria-label="Messaggio per l'IA"></textarea>
       <div class="chbar"><button type="button" class="chip" id="chPub" aria-pressed="false" title="L'IA cerca articoli su PubMed e li cita">🔬 Articoli</button><button type="button" class="chip" id="chIdea" aria-pressed="false">💡 Idee</button><span class="sp"></span>
       <button type="button" class="chsend" id="chSend" aria-label="Invia" disabled>↑</button></div>
       <p class="small mut" id="chFoot" aria-live="polite"></p></div>`;
   document.body.appendChild(chatEl);
   fab.onclick = () => chatToggle();
   $('chatX').onclick = () => chatToggle(false);
-  $('chNew').onclick = () => { if (chCtl) chCtl.abort(); chCur = null; chRenderAll(); $('chQ').focus(); };
+  $('chNew').onclick = () => { if (chCtl) chCtl.abort(); chCur = null; chCasaNuova = null; chRenderAll(); $('chQ').focus(); };
   $('chFilesB').onclick = () => { const l = $('chFiles'), o = l.hidden; l.hidden = !o; $('chFilesB').setAttribute('aria-expanded', String(o)); if (o) { $('chList').hidden = true; chRenderFiles(); } };
   $('chFiles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.f === 'all') { chSaveConv(); return; } const f = chd().files.find(x => x.id === b.dataset.id); if (!f) return;
     if (b.dataset.f === 'open') { if (f.path && desk && desk.fs) viewFile(f.path); else if (f.text) viewNote(f.name, f.text); else chFlash('Questo file si apre nell\'app installata.'); }
     if (b.dataset.f === 'show' && f.path && desk && desk.shell) desk.shell.showItemInFolder(f.path).catch(() => chFlash('File non trovato: forse è stato spostato.'));
     if (b.dataset.f === 'del') { if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Togli?'; return; } const d = chd(); d.files = d.files.filter(x => x !== f); chSave(); chRenderFiles(); } });
   $('chHist').onclick = () => { $('chFiles').hidden = true; const l = $('chList'), o = l.hidden; l.hidden = !o; $('chHist').setAttribute('aria-expanded', String(o)); if (o) chRenderList(); };
-  $('chList').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.o) { chCur = b.dataset.o; $('chList').hidden = true; $('chHist').setAttribute('aria-expanded', 'false'); chRenderAll(); }
-    if (b.dataset.d) { if (b.dataset.arm !== '1') { b.dataset.arm = '1'; b.textContent = 'Elimina?'; return; } const d = chd(); d.list = d.list.filter(x => x.id !== b.dataset.d); delete d.c[b.dataset.d]; if (chCur === b.dataset.d) chCur = null; chSave(); chRenderList(); chRenderMsgs(); } });
+  $('chList').addEventListener('click', e => { const b = e.target.closest('[data-o]'); if (b) chApri(b.dataset.o); });
   $('chCtxX').onclick = () => { chCtxOn = !chCtxOn; chSugAI = null; chSugKey = ''; chRenderCtx(); chRenderSug(); chRenderMsgs(); };
   $('chImg').onclick = () => { chImg = $('chImg').getAttribute('aria-pressed') === 'true' ? 'off' : 'on'; chRenderCtx(); };
   $('chPub').onclick = () => { chPub = !chPub; $('chPub').setAttribute('aria-pressed', String(chPub)); };
@@ -1233,18 +1291,21 @@ function chatMount() {
   chatEl.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b || !chatEl.contains(b)) return;
     if (b.dataset.more) { chGenSug(true); return; }
+    if (b.dataset.chriprova && chConv() && !chBusy) { const m = chConv().m; chSend(m[m.length - 1].c, true); return; }
     if (b.dataset.chip) { if (!chBusy) { $('chIdea').setAttribute('aria-pressed', 'false'); chSend(b.dataset.chip); } return; }
     const a = b.dataset.a, box = b.closest('.cha'), c = chConv(); if (!a || !box || !c) return;
     const i = +box.dataset.i, m = c.m[i], uq = (c.m.slice(0, i).reverse().find(x => x.r === 'user') || {}).c || '';
-    const S = rec();
+    const S = chEs();
     if (a === 'copy') navigator.clipboard.writeText(m.c).then(() => chFlash('Risposta copiata.'), () => chFlash('Non riesco a copiare.'));
-    if (a === 'card') { PI.addCard(uq.slice(0, 600), m.c.replace(/[#*_`>]/g, '').slice(0, 1500), S.ex, S.tipo === 'u' ? S.u : null); chFlash('Salvata tra le flashcard di ' + E[S.ex].k + '.'); }
+    if (a === 'card') { PI.addCard(uq.slice(0, 600), m.c.replace(/[#*_`>]/g, '').slice(0, 1500), S.ex, S.u); chFlash('Salvata tra le flashcard di ' + E[S.ex].k + '.'); }
     if (a === 'weak') { PI.addWeak(uq.slice(0, 300), S.ex); chFlash('Aggiunto all\'archivio degli errori.'); }
     if (a === 'file') chSaveFile(uq, m.c + (m.src && m.src.length ? '\n\n## Fonti\n\n' + m.src.map(x => `- [${x.title || x.url}](${x.url})`).join('\n') : ''));
+    if (a === 'foglio' && window.FOGLIOUI) window.FOGLIOUI.dallaChat(m.c);
+    if (a === 'arg' && window.CHATUI) window.CHATUI.argomento(chCur, i);
     if (a === 'retry' && !chBusy) { c.m.splice(i, 1); chSend(uq, true); }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !chatEl.hidden && chatEl.contains(document.activeElement)) chatToggle(false); });
-  CH.on(() => { if (!chBusy && chatEl && !chatEl.hidden) chRenderAll(); });
+  window.addEventListener('chat-elenco', () => { if (!chatEl || chatEl.hidden) return; if (chCur && !CV.voce(chCur) && !chBusy) { chCur = null; chRenderMsgs(); } chRenderTit(); if (!$('chList').hidden) chRenderList(); });
 }
 let chFlT = 0;
 function chFlash(t) { const f = $('chFoot'); f.textContent = t; clearTimeout(chFlT); chFlT = setTimeout(() => { f.textContent = chFootTxt(); }, 4000); }
@@ -1265,20 +1326,25 @@ async function chatToggle(on) {
   if (!chLim && L.sample && L.sample.limits) { try { chLim = await L.sample.limits(); } catch (e) { chLim = {}; } chRenderCtx(); $('chPub').hidden = !(chLim && chLim.tools); }
   chGenSugSoon();
 }
-const chCtx = () => { const c = chatCtx(); if (!chCtxOn) c.file = null; return c; };
+const chCtx = () => { const c = chatCtx(), k = chCasa(), S = rec(); if (!chCtxOn) c.file = null; if (k && k !== ((E[S.ex] && E[S.ex].padre) || S.ex)) { c.ex = CHCASE(k) || c.ex; c.topic = ''; } return c; };
+const CHCASE = k => (window.CHATUI ? window.CHATUI.nome(k) : E[k] ? E[k].n : '');
+// il titolo e la casa della conversazione aperta
+function chRenderTit() { const b = $('chTit'), v = chVoce(); if (!b) return; b.hidden = !v; if (v) b.innerHTML = `<span class="small"><span class="mut" translate="no">${H(CHCASE(v.ex) || (window.I18N ? window.I18N.t('Conversazioni') : 'Conversazioni'))} ›</span> <b translate="no">${H(v.t)}</b></span><button type="button" class="lnk small" data-cva="menu:${H(v.id)}">Cambia</button>`; }
+async function chApri(id) { if (chBusy) { chFlash('Aspetta la fine della risposta, oppure fermala.'); return false; } const c = await CV.carica(id).catch(() => null); if (!c) { chFlash('Questa conversazione non si apre: riprova.'); return false; } chCur = id; $('chList').hidden = true; $('chHist').setAttribute('aria-expanded', 'false'); if (chatEl.hidden) await chatToggle(true); else chRenderAll(); if (window.TUTORUI) window.TUTORUI.render(); return true; }
 function chRenderCtx() {
   const f = fileCtx(), box = $('chCtx');
-  if (!f) { box.hidden = true; return; }
+  if (!f) { box.hidden = true; if (window.CHATLEGGE) window.CHATLEGGE.disegna(); return; }
   box.hidden = false; box.classList.toggle('off', !chCtxOn);
   $('chCtxT').textContent = '📄 ' + f.name + (f.unit && f.pages > 1 ? ' · ' + f.unit + ' ' + f.page + '/' + f.pages : '');
+  if (window.CHATLEGGE) window.CHATLEGGE.disegna();
   const canImg = !!(chLim && chLim.images) && vwPdf;
   $('chImg').hidden = !canImg || !chCtxOn;
   $('chImg').setAttribute('aria-pressed', String(chImgOn(f)));
 }
 const chImgOn = f => chImg === 'on' || (chImg === 'auto' && f && f.ready && (f.cur || '').length < 250);
 function chRenderList() {
-  const d = chd();
-  $('chList').innerHTML = d.list.length ? d.list.map(x => `<li><button type="button" class="o" data-o="${H(x.id)}">${H(x.t || 'Nuova chat')}</button><span class="small mut">${H(String(x.at || '').slice(0, 10).split('-').reverse().join('/'))}</span><button type="button" class="x" data-d="${H(x.id)}" aria-label="Elimina la conversazione">🗑</button></li>`).join('') : '<li class="small mut">Nessuna conversazione salvata.</li>';
+  const V = CV.voci().filter(v => !v.arc).slice(0, 12);
+  $('chList').innerHTML = (V.length ? V.map(x => `<li><button type="button" class="o" data-o="${H(x.id)}" translate="no">${x.fis ? '★ ' : ''}${H(x.t || 'Conversazione')}</button><span class="small mut" translate="no">${H(CHCASE(x.ex))}</span></li>`).join('') : '<li class="small mut">Ancora nessuna conversazione.</li>') + '<li><a class="btn sm" href="#conversazioni">Tutte le conversazioni</a></li>';
 }
 function chSuggestions() {
   const f = chCtxOn ? fileCtx() : null, S = rec();
@@ -1298,9 +1364,10 @@ function chRenderMsgs() {
       <div class="chchips">${chSuggestions().map(x => `<button type="button" data-chip="${H(x)}">${H(x)}</button>`).join('')}${L.sample ? `<button type="button" class="more" data-more="1">${chSugAI ? '↻ Altre domande' : '✨ Domande su misura per questa pagina'}</button>` : ''}</div></div>`;
     return;
   }
-  box.innerHTML = c.m.map((m, i) => m.r === 'user' ? `<div class="chu">${H(m.c)}${m.img ? '<span class="small mut"> · 📷 pagina ' + H(m.img) + '</span>' : ''}</div>` :
+  const P = window.CHAT.turni(c.m, chRulesPeso()), taglio = P.fuori ? P.da : -1;
+  box.innerHTML = c.m.map((m, i) => (i === taglio ? `<p class="chtaglio small" role="note">I messaggi sopra questa riga non vengono più inviati all'IA: la conversazione è lunga. Restano qui per te. Se servono, riscrivi il punto o aprine una nuova.</p>` : '') + (m.r === 'user' ? `<div class="chu">${H(m.c)}${m.usa && m.usa.length ? '<span class="small mut chusa" translate="no">📎 ' + H(m.usa.join(' · ')) + '</span>' : ''}${m.img ? '<span class="small mut"> · 📷 pagina ' + H(m.img) + '</span>' : ''}${P.corti.includes(i) ? '<span class="small mut"> · all\'IA arriva solo l\'inizio</span>' : ''}</div>` :
     `<div class="cha" data-i="${i}"><div class="chb"></div>${m.src && m.src.length ? `<div class="chsrc">${m.src.filter(s => /^https:\/\//i.test(s.url)).map(s => `<a href="${H(s.url)}" target="_blank" rel="noopener" title="${H(s.url)}">${H(s.title || s.url)}</a>`).join('')}</div>` : ''}${m.err ? `<p class="err small">${H(m.err)}</p>` : ''}
-      <div class="chacts"><button type="button" data-a="copy">Copia</button><button type="button" data-a="card">Flashcard</button><button type="button" data-a="weak">Punto debole</button><button type="button" data-a="file">Salva file</button>${i === c.m.length - 1 ? '<button type="button" data-a="retry">Rigenera</button>' : ''}</div></div>`).join('');
+      <div class="chacts"><button type="button" data-a="copy">Copia</button><button type="button" data-a="foglio">Metti nel foglio</button><button type="button" data-a="card">Flashcard</button><button type="button" data-a="weak">Punto debole</button><button type="button" data-a="arg">${m.arg ? '✓ ' + H(m.arg.n) : 'Collega a un argomento'}</button><button type="button" data-a="file">Salva file</button>${i === c.m.length - 1 ? '<button type="button" data-a="retry">Rigenera</button>' : ''}</div></div>`)).join('') + (!chBusy && c.m[c.m.length - 1].r === 'user' ? '<p class="small">La risposta non è arrivata. <button type="button" class="btn sm" data-chriprova="1">Riprova</button></p>' : '');
   box.querySelectorAll('.cha').forEach(el => mdInto(el.querySelector('.chb'), c.m[+el.dataset.i].c || ''));
   box.scrollTop = box.scrollHeight;
 }
@@ -1313,7 +1380,8 @@ function chSync() {
   const b = $('chSend'); b.classList.toggle('stop', chBusy); b.textContent = chBusy ? '■' : '↑'; b.setAttribute('aria-label', chBusy ? 'Interrompi' : 'Invia');
   b.disabled = !chBusy && !$('chQ').value.trim();
 }
-function chRenderAll() { if (!chatEl || chatEl.hidden) return; chRenderCtx(); chRenderMsgs(); chRenderSug(); chSync(); if (!$('chList').hidden) chRenderList(); $('chFoot').textContent = chFootTxt(); }
+let chPeso = 0; const chRulesPeso = () => chPeso;   // quanto occupano istruzioni e file nell'ultima richiesta
+function chRenderAll() { if (!chatEl || chatEl.hidden) return; chRenderTit(); chRenderCtx(); chRenderMsgs(); chRenderSug(); chSync(); if (!$('chList').hidden) chRenderList(); $('chFoot').textContent = chFootTxt(); }
 function chGenSugSoon() { /* le domande su misura partono solo su richiesta, per non consumare richieste */ }
 async function chGenSug(refresh) {
   const sm = L.sample; if (!sm || chBusy) return;
@@ -1333,11 +1401,12 @@ async function chGenSug(refresh) {
     if (a.length >= 3) chSugAI = a;
   } catch (e) {} finally { if (ctl === chSugCtl) { chSugBusy = false; chRenderMsgs(); chRenderSug(); } }
 }
+const chStudio = () => !window.CHATLEGGE || window.CHATLEGGE.studio(); let chMateriale = '';
 function chRules() {
   const S = rec(), c = chCtx(), f = c.file;
-  let r = `Sei Claude e stai parlando con uno studente di ${window.nsCorso()}${Object.keys(E).length ? ' che prepara gli esami (' + Object.values(E).map(x => x.n).join(', ') + ')' : ''}. Il tuo ruolo è aiutarlo a capire e a ricordare. Rispondi a qualsiasi domanda, anche fuori dai suoi materiali, con la tua conoscenza.
-Scrivi in italiano salvo diversa richiesta, con i termini tecnici in inglese dove si usano così. Usa Markdown quando aiuta, senza allungare. Per un concetto dimenticato: prima la risposta in due righe, poi il meccanismo e un aggancio per ricordarlo. Se non sei sicuro, dillo. Data di oggi: ${PI.today()}.
-Ora sta studiando ${c.ex}${c.topic ? ': «' + c.topic + '»' : ''}.`;
+  let r = `Sei Claude e stai parlando con uno studente di ${window.nsCorso()}${chStudio() && Object.keys(E).length ? ' che prepara gli esami (' + Object.values(E).map(x => x.n).join(', ') + ')' : ''}. Il tuo ruolo è aiutarlo a capire e a ricordare. Rispondi a qualsiasi domanda, anche fuori dai suoi materiali, con la tua conoscenza.
+Scrivi in italiano salvo diversa richiesta, con i termini tecnici in inglese dove si usano così. Usa Markdown quando aiuta, senza allungare. Per un concetto dimenticato: prima la risposta in due righe, poi il meccanismo e un aggancio per ricordarlo. Se non sei sicuro, dillo. Data di oggi: ${PI.today()}.${chStudio() && c.ex ? `
+Ora sta studiando ${c.ex}${c.topic && !window.ARGOMENTI.segnaposto(c.topic) ? ': «' + c.topic + '»' : ''}.` : ''}`;
   if (f) {
     r += `\n\nHa aperto accanto alla chat il file «${f.name}» (${f.kind}${f.pages > 1 ? ', ' + f.pages + ' ' + (f.unit === 'slide' ? 'slide' : 'pagine') : ''})${f.pages > 1 ? ' e sta guardando ' + (f.unit === 'slide' ? 'la slide ' : 'la pagina ') + f.page : ''}. Quando dice «questa slide», «questa pagina», «qui», «questo» o «non capisco», si riferisce a ciò che sta guardando. Spiega con parole semplici e poi con quelle d'esame, sciogli le sigle, completa il ragionamento che nelle slide è solo accennato distinguendo ciò che è scritto nel file da ciò che aggiungi tu, collega al resto dell'argomento e segnala cosa è probabile che chiedano all'esame.`;
     if (f.cur) r += `\n\n--- Testo della ${f.unit || 'pagina'} ${f.page} (quella che sta guardando) ---\n${f.cur}`;
@@ -1346,25 +1415,17 @@ Ora sta studiando ${c.ex}${c.topic ? ': «' + c.topic + '»' : ''}.`;
     else r += `\n\n(Questa pagina non ha testo leggibile: è probabilmente una figura.)`;
     if (f.rest) r += `\n\n--- Altre parti del file (estratti) ---\n${f.rest}`;
   }
+  r += chMateriale;
   if (window.TUTORUI) r += window.TUTORUI.regole();
   return r;
 }
-function chTurns(c) {
-  const out = []; let size = 0;
-  for (let i = c.m.length - 1; i >= 0 && out.length < 24; i--) {
-    const m = c.m[i]; if (!m.c) continue;
-    const t = m.c.slice(0, 10000); size += t.length; if (size > 120000) break;
-    out.unshift({ role: m.r, content: t });
-  }
-  while (out.length && out[0].role !== 'user') out.shift();
-  return [{ role: 'user', content: chRules() }, ...out];
-}
+function chTurns(c) { const g = chRules(); chPeso = Math.max(0, g.length - 30000); return [{ role: 'user', content: g }, ...window.CHAT.turni(c.m, chPeso).L]; }
 async function pageBlob(n) {
   const pg = document.querySelector(`#vwBody .pg[data-n="${n}"] canvas`);
   if (!pg) return null;
   return await new Promise(r => pg.toBlob(b => r(b), 'image/jpeg', 0.85));
 }
-const CHERR = { not_granted: 'Memoria non ha il permesso di usare l\'IA: controlla Impostazioni › IA.', sampling_disabled: 'L\'IA non è disponibile: controlla Impostazioni › IA.', rate_limited: 'Hai fatto molte richieste: riprova tra poco.', session_expired: 'Accedi di nuovo all\'IA da Impostazioni › IA e riprova.', refused: 'L\'IA non risponde a questa richiesta: prova a riformularla.', empty_completion: 'Nessuna risposta: prova a riformulare.', prompt_too_large: 'La conversazione è troppo lunga: inizia una nuova chat.', image_rejected: 'L\'immagine della pagina non è stata accettata: riprova senza 📷.', tools_unavailable: 'La ricerca articoli qui non è disponibile: spegni 🔬.' };
+const CHERR = { privato: window.GUARDIA ? window.GUARDIA.PERCHE : '', not_granted: 'Memoria non ha il permesso di usare l\'IA: controlla Impostazioni › IA.', sampling_disabled: 'L\'IA non è disponibile: controlla Impostazioni › IA.', rate_limited: 'Hai fatto molte richieste: riprova tra poco.', session_expired: 'Accedi di nuovo all\'IA da Impostazioni › IA e riprova.', refused: 'L\'IA non risponde a questa richiesta: prova a riformularla.', empty_completion: 'Nessuna risposta: prova a riformulare.', prompt_too_large: 'La conversazione è troppo lunga: inizia una nuova chat.', image_rejected: 'L\'immagine della pagina non è stata accettata: riprova senza 📷.', tools_unavailable: 'La ricerca articoli qui non è disponibile: spegni 🔬.' };
 function chSubmit() {
   if (chBusy) { if (chCtl) chCtl.abort(); return; }
   const q = $('chQ'), t = q.value.trim(); if (!t) return;
@@ -1374,13 +1435,18 @@ async function chSend(text, regen) {
   const sm = L.sample;
   if (chBusy) return;
   if (!sm) { chFlash(chFootTxt()); return; }
-  const d = chd();
+  // prima si prepara quello che parte: se manca un file, se è troppo o se è privato, non parte niente e la domanda torna nel campo
+  let mt = { testo: '', nomi: [] };
+  if (window.CHATLEGGE) { chBusy = true; try { mt = await window.CHATLEGGE.prepara(text); } catch (e) { const q = $('chQ'); if (!regen && !q.value) q.value = text; chBusy = false; chSync(); chFlash(e.message); return; } chBusy = false; }
+  chMateriale = mt.testo + (mt.istr || '');
   let c = chConv();
-  if (!c) { const id = cuid(); c = d.c[id] = { id, t: text.replace(/\s+/g, ' ').slice(0, 60), at: new Date().toISOString(), m: [] }; chCur = id; d.list.unshift({ id, t: c.t, at: c.at }); }
+  if (!c) { c = CV.nuova(text, chCasa()); if (window.CHATLEGGE) window.CHATLEGGE.nascita(c); chCasaNuova = null; chCur = c.id; chRenderTit(); }
+  const id = c.id;
   const f = chCtxOn ? fileCtx() : null, useImg = !!(f && chLim && chLim.images && vwPdf && chImgOn(f));
   if (!regen && window.TUTORUI) window.TUTORUI.prima(c, text);
-  if (!regen) c.m.push({ r: 'user', c: text, img: useImg ? f.page : 0 });
-  const x = d.list.find(y => y.id === c.id); if (x) { x.at = new Date().toISOString(); d.list = [x, ...d.list.filter(y => y !== x)]; }
+  if (!regen) c.m.push(Object.assign({ r: 'user', c: text, img: useImg ? f.page : 0 }, mt.nomi.length || f ? { usa: (f ? [f.name] : []).concat(mt.nomi) } : {}));
+  CV.salva(id);   // la domanda è salva prima di partire: se il servizio cade, resta
+  let chSalvato = Date.now();
   const msg = { r: 'assistant', c: '' }; c.m.push(msg);
   chRenderMsgs(); chRenderSug();
   const box = $('chMsgs'), el = box.lastElementChild, body = el.querySelector('.chb');
@@ -1389,7 +1455,7 @@ async function chSend(text, regen) {
   box.scrollTop = box.scrollHeight;
   chBusy = true; chCtl = new AbortController(); chSync(); useAdd();
   const src = [];
-  const opt = { cache: false, signal: chCtl.signal, onText: ({ text: t }) => { msg.c = t; mdInto(body, t); if (box.scrollHeight - box.scrollTop - box.clientHeight < 200) box.scrollTop = box.scrollHeight; } };
+  const opt = { cache: false, signal: chCtl.signal, onText: ({ text: t }) => { msg.c = t; if (Date.now() - chSalvato > 3000) { chSalvato = Date.now(); CV.salva(id); } mdInto(body, t); if (box.scrollHeight - box.scrollTop - box.clientHeight < 200) box.scrollTop = box.scrollHeight; } };
   if (useImg) { const b = await pageBlob(f.page); if (b) opt.images = [b]; }
   if (chPub && chLim && chLim.tools) opt.tools = [{
     name: 'cerca_pubmed', description: 'Cerca articoli scientifici su PubMed. Restituisce fino a 6 articoli con PMID, titolo, rivista, anno e inizio dell\'abstract. Usalo quando servono studi, review o dati recenti; scrivi la query in inglese.',
@@ -1424,7 +1490,7 @@ async function chSend(text, regen) {
     if (src.length) msg.src = src.slice(0, 10);
     if (window.TUTORUI && msg.c && !msg.err) window.TUTORUI.dopo(c, msg);
     chBusy = false; chCtl = null;
-    chSave(); chRenderMsgs(); chRenderSug(); chSync();
+    CV.salva(id); if (chCur === id) chRenderMsgs(); chRenderSug(); chSync();
   }
 }
 chatMount();
@@ -1434,14 +1500,19 @@ window.addEventListener('piano-update', () => { if (fsOk && !fsEx) { fsEx = rec(
 
 // lettore: per la lettura attiva (web/leggi.js)
 const VW = { path: () => vwPath, doc: () => vwDoc, body: () => $('vwBody'), el: () => vw, pdf: () => vwPdf, aperto: () => !!(vw && !vw.hidden),
-  zoom: z => { if (z == null) return vwZoom; vwZoom = Math.max(.5, Math.min(3, +z || 1)); vwApplyZoom(); return vwZoom; },
+  zoom: z => (!vwZ ? 1 : z == null ? vwZ.z : vwZ.vai(z)),
   vaiPagina: n => { const b = $('vwBody'), el = b && b.querySelector(`.pg[data-n="${+n}"],.vsl:nth-of-type(${+n})`); if (el) { b.scrollTop = el.offsetTop - 8; vwPage(); } return !!el; },
   chiudi: () => vwClose(), chat: (t, tema) => { if (window.TUTORUI) window.TUTORUI.cambia(tema || ''); chatToggle(true).then(() => { const i = document.querySelector('#chat textarea'); if (i && t) { i.value = t; i.focus(); } }); } };
-window.GUIDA = { stepsHtml, render, goto, vw: VW,
+// un file rinominato o spostato dall'app: preferiti ed elenco dei file seguono
+function segui(n) { const P = cfg().pin; for (const k of Object.keys(P)) P[k] = (P[k] || []).map(n); for (const x of chd().files) if (x.path) x.path = n(x.path); STORE.save(); chSave(); if (vwPath) vwPath = n(vwPath); }
+// la pagina bianca scritta a mano (web/mano.js): il confronto e il voto sono tuoi; prima di studiare non è una prova
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-bmano]'); if (!b || !window.MANOUI) return; const S = rec(), k = b.dataset.bmano, t = target(k, S), u = t.units.length === 1 && E[t.ex] ? E[t.ex].u[t.units[0]] : null, uid = u && u[2] || '', fonti = t.units.map(i => E[t.ex].u[i]).filter(Boolean);
+  window.MANOUI.rispondi({ n: t.label, ex: t.ex, uid, testo: t.label, fonte: () => `<p class="small">${H(T('Apri il materiale e confronta: che cosa c\'era, che cosa mancava.'))}</p>${fonti.length ? `<ul class="small">${fonti.map(x => `<li translate="no"><b>${H(x[0])}</b>${x[1] ? ': ' + H(x[1]) : ''}</li>`).join('')}</ul>` : t.weak && t.weak.length ? li(t.weak) : ''}`, voto: ok => { if (!uid || t.pre || !PI.addProva) return false; PI.addProva({ uid, ex: t.ex, da: 'pagina bianca', ok }); return true; } }); });
+window.GUIDA = { apriPdf, segui, stepsHtml, render, goto, vw: VW,
   viewFile: p => viewFile(p), viewNote: (n, t) => viewNote(n, t), files: () => chd().files, saveFiles: () => chSave(),
   chatSend: t => chSend(t), chatConv: () => chConv(), chatRender: () => { chRenderMsgs(); chRenderSug(); }, ia: () => !!L.sample,
   tema: () => { const S = rec(); const u = S.tipo === 'u' && E[S.ex] && E[S.ex].u[S.u]; return { ex: (E[S.ex] && E[S.ex].padre) || S.ex, uid: u ? u[2] || '' : '', t: u ? u[0] : '' }; },
-  desk: () => desk, fsOk: () => !!(desk && desk.fs && fsOk), exDir: ex => exDir(ex), sessions: () => sAll(), chats: () => chd(), uses5h: () => useLog().length };
+  desk: () => desk, fsOk: () => !!(desk && desk.fs && fsOk), exDir: ex => exDir(ex), sessions: () => sAll(), chats: () => chd(), conversazione: id => { const c = id && id !== '?' ? CV.corpo(id) : chConv(), v = c && CV.voce(c.id); return c ? { t: v ? v.t : '', m: c.m } : null; }, apriChat: id => chApri(id), chatBox: () => chatEl, chatToggle: v => chatToggle(v), chatCorrente: () => chCur, chatCasa: () => chCasa(), chatDice: t => chFlash(t), testoFile, pdf: apriPdf, chatNuova: ex => { if (chBusy) return; chCur = null; chCasaNuova = ex == null ? null : ex; chRenderAll(); }, chatOccupata: () => chBusy, uses5h: () => useLog().length };
 init();
 fsInit();
 })();

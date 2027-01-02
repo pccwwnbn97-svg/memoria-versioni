@@ -1,0 +1,5 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="referrer" content="no-referrer"><title>Memoria</title>
+<script>/* ritorno da Google sul sito (docs/GOOGLE.md): il permesso breve resta in questa scheda e sparisce dall'indirizzo; poi si torna nell'app */
+(function () { var q = new URLSearchParams(location.hash.slice(1)), e = ''; history.replaceState(null, '', location.pathname); try { var s = localStorage.getItem('memoria.google.stato'); localStorage.removeItem('memoria.google.stato'); if (!s || q.get('state') !== s) e = 'risposta'; else if (!q.get('access_token')) e = 'negato'; else if ((q.get('scope') || '').split(' ').indexOf('https://www.googleapis.com/auth/drive.appdata') < 0) e = 'permesso'; else sessionStorage.setItem('memoria.google', JSON.stringify({ t: q.get('access_token'), fine: Date.now() + Math.max(30, (+q.get('expires_in') || 3600) - 120) * 1000 })); sessionStorage.setItem('memoria.google.esito', e || 'ok'); } catch (x) { } location.replace('./#impostazioni/telefono'); })();
+</script></head><body></body></html>

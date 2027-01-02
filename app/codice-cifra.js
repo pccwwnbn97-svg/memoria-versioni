@@ -65,7 +65,12 @@
     try { const pt = await C.subtle.decrypt({ name: 'AES-GCM', iv: deb64(cifrato.iv) }, await chiaveAES(K, ['decrypt']), deb64(cifrato.ct)); return JSON.parse(new TextDecoder().decode(pt)); }
     catch (e) { return null; }
   }
+  // byte invece di testo (web/sincro.js): «nome» lega il contenuto al suo file, così uno non può prendere il posto di un altro
+  async function chiudiByte(K, byte, nome) { const iv = caso(12), ct = new Uint8Array(await C.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc(nome || '') }, await chiaveAES(K, ['encrypt']), byte)), o = new Uint8Array(12 + ct.length); o.set(iv); o.set(ct, 12); return o; }
+  async function apriByte(K, tutto, nome) { try { return new Uint8Array(await C.subtle.decrypt({ name: 'AES-GCM', iv: tutto.slice(0, 12), additionalData: enc(nome || '') }, await chiaveAES(K, ['decrypt']), tutto.slice(12))); } catch (e) { return null; } }
+  // una chiave chiusa solo con la frase, senza codice
+  async function creaConFrase(fr, iter) { if (!fraseValida(fr)) throw new Error('frase_non_valida'); const it = iter || ITER, K = caso(32); return { K, meta: { v: 1, iter: it, f: await chiudiChiave(K, pulisciFrase(fr), it) } }; }
   // dopo tanti errori si aspetta un po' di più (mai cancellare niente)
   const attesa = errori => errori < 3 ? 0 : Math.min(300, 15 * Math.pow(2, errori - 3));
-  return { ITER, MIN, PAROLE, PAROLE_FRASE, frase, fraseValida, pulisciFrase, crea, apriChiave, nuovoCodice, chiudi, apri, attesa };
+  return { ITER, MIN, PAROLE, PAROLE_FRASE, frase, fraseValida, pulisciFrase, crea, apriChiave, nuovoCodice, chiudi, apri, chiudiByte, apriByte, creaConFrase, b64, deb64, caso, attesa };
 });

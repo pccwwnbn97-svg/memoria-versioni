@@ -20,29 +20,36 @@ function altre() {
 }
 const disponibili = () => [principale()].concat(altre());
 const attiva = () => { const a = get('memoria.modoAttivo'); return disponibili().includes(a) ? a : principale(); };
-// testo scritto e non salvato: un campo cambiato dopo l'ultimo invio
-let sporco = false;
-document.addEventListener('input', e => { const t = e.target; if (t && t.matches && t.matches('textarea, input[type="text"], input:not([type])') && !t.matches('[type="search"], #cercaQ, #fcSearch')) sporco = true; }, true);
-document.addEventListener('submit', () => { sporco = false; }, true);
-function inCorso() {
-  const PI = window.PIANO || {}, ora = Date.now();
-  if (PI.tm && PI.tm.run) return T('C\'è una sessione di studio in corso.');
-  if (PI.fw && PI.fw.run) return T('C\'è uno studio libero in corso.');
+// testo scritto e non salvato: i campi cambiati che hanno ancora quel testo. Mandare il modulo o premere un pulsante che salva li toglie;
+// i campi che si salvano da soli (Dati, note del giorno, nomi nel menu) e le ricerche non contano.
+const DA_SOLI = '[type="search"], #cercaQ, #fcSearch, .dt *, #note, .ascr *, [data-autosalva], [data-autosalva] *', scritti = new Map();
+document.addEventListener('input', e => { const t = e.target; if (t && t.matches && t.matches('textarea, input[type="text"], input:not([type])') && !t.matches(DA_SOLI)) scritti.set(t, t.value); }, true);
+document.addEventListener('submit', e => { for (const t of [...scritti.keys()]) if (e.target.contains(t)) scritti.delete(t); }, true);
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button.pri, [data-salva]'); if (!b) return; const box = b.closest('form, fieldset, .card, .box, [role=dialog], details, section, .view') || document.body; for (const t of [...scritti.keys()]) if (box.contains(t)) scritti.delete(t); }, true);
+const sporco = () => { for (const [t, v] of scritti) if (!t.isConnected || !t.value.trim() || t.value === t.defaultValue && t.value !== v) scritti.delete(t); return scritti.size > 0; };
+// passaggio: 1 = si cambia solo pagina, il tempo della sessione continua: contano il testo e le prove aperte
+function inCorso(o) {
+  const PI = window.PIANO || {}, ora = Date.now(), pag = o && o.passaggio;
+  if (!pag && PI.tm && PI.tm.run) return T('C\'è una sessione di studio in corso.');
+  if (!pag && PI.fw && PI.fw.run) return T('C\'è uno studio libero in corso.');
   if (window.NS_ORALE_ATTIVO && ora - window.NS_ORALE_ATTIVO < 20 * 6e4) return T('C\'è un orale simulato in corso.');
-  if (sporco) return T('Hai scritto qualcosa che non hai ancora salvato.');
+  if ((window.PROVE_APERTE || []).some(f => f())) return T('C\'è una simulazione in corso.');
+  if (sporco()) return T('Hai scritto qualcosa che non hai ancora salvato.');
   return '';
 }
 function passa(k, chiedi) {
   if (!disponibili().includes(k) || k === attiva()) return false;
   const perche = inCorso();
   if (perche && !(chiedi || window.confirm)(perche + ' ' + T('Se passi ora, quello che non è salvato si perde. Passare lo stesso?'))) return false;
+  const prima = attiva(), via = window.GIOCO_ORIZZONTE ? window.GIOCO_ORIZZONTE.cammina(prima, k) : null;   // con il gioco acceso si va a piedi; si può saltare
   set('memoria.paginaModo.' + attiva(), location.hash || '#home');
   set('memoria.modoAttivo', k === principale() ? '' : k);
-  sporco = false;
-  location.hash = get('memoria.paginaModo.' + k) || '#home';
+  scritti.clear();
+  if (!via) location.hash = get('memoria.paginaModo.' + k) || '#home';
   // prima il piano va salvato davvero (si salva mezzo secondo dopo ogni modifica): poi si ricarica
   const ora = window.PIANO && window.PIANO.salvaOra ? window.PIANO.salvaOra() : null;
-  if (!window.DUEMODI_NO_RELOAD) Promise.resolve(ora).then(() => location.reload(), () => location.reload());
+  if (!window.DUEMODI_NO_RELOAD) Promise.all([Promise.resolve(ora).catch(() => 0), via]).then(() => { location.hash = get('memoria.paginaModo.' + k) || '#home'; location.reload(); });
+  else if (via) via.then(() => { location.hash = get('memoria.paginaModo.' + k) || '#home'; });
   return true;
 }
 // Impostazioni: accendere o spegnere le altre modalità. Spegnere tiene i dati, e l'app lo dice.
@@ -100,5 +107,5 @@ function collegateHtml(k) {
   if (!L.length) return '';
   return `<div class="excard dmnote"><span class="lbl">${HX(T('Note collegate'))}</span><ul class="small">${L.slice(0, 20).map(x => `<li>${HX(x.t)} <small class="mut">· ${HX(x.da)}${x.data ? ' · ' + HX(x.data) : ''}</small></li>`).join('')}</ul></div>`;
 }
-window.DUEMODI = { principale, altre, disponibili, attiva, passa, imposta, inCorso, nome, impostazioniHtml, sporco: () => sporco, mete, sceltaHtml, collegate, collegateHtml };
+window.DUEMODI = { principale, altre, disponibili, attiva, passa, imposta, inCorso, nome, impostazioniHtml, sporco, mete, sceltaHtml, collegate, collegateHtml };
 })();

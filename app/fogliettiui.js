@@ -46,7 +46,7 @@ function disegna() {
   host.innerHTML = `${fuori ? `<div class="row">${tavoliSel(tavoli)}<button type="button" class="btn sm" data-fgtnuovo="1">${T('Nuovo tavolo di foglietti')}</button></div>` : ''}
     <form class="row" data-fgadd="1"><textarea name="t" rows="2" placeholder="${T('Un\'idea, una frase, un dubbio')}" aria-label="${T('Nuovo foglietto')}"></textarea><button class="btn pri">${T('Aggiungi il foglietto')}</button></form>
     <div class="row"><button type="button" class="btn sm" data-fgnote="1">${T('Dalle note del lettore')}</button>${lav && lav.tipo === 'tesi' ? `<button type="button" class="btn sm" data-fgfonti="1">${T('Dalle Fonti')}</button>` : ''}
-      <button type="button" class="btn sm" data-fgmnuovo="1">${T('Nuovo mucchio')}</button><button type="button" class="btn sm" data-fgdoppi="1">${T('Cerca i doppioni')}</button>
+      <button type="button" class="btn sm" data-fgmnuovo="1">${T('Nuovo mucchio')}</button><button type="button" class="btn sm" data-fgdoppi="1">${T('Cerca i doppioni')}</button>${window.SCHEMILEGA ? `<button type="button" class="btn sm" data-fgschema="${H(tav)}">${T('Fanne uno schema')}</button>` : ''}
       ${lav && lav.tipo === 'tesi' ? `<button type="button" class="btn sm" data-fgcap="1">${T('I mucchi come capitoli della tesi')}</button>` : ''}</div>
     <p class="small" data-fgmsg="1" role="status"></p>
     ${stato.doppi ? `<div class="anteprima"><p class="small"><b>${T('Doppioni')}</b></p>${stato.doppi.length ? stato.doppi.map((g, i) => `<p class="small">${g.map(id => '«' + H((f.f[id] || {}).t || '') + '»').join(' = ')} <button type="button" class="btn sm" data-fgdoppiok="${i}">${T('Tieni il primo, togli gli altri')}</button></p>`).join('') : `<p class="small mut">${T('Nessun doppione.')}</p>`}<button type="button" class="btn sm" data-fgdoppino="1">${T('Chiudi')}</button></div>` : ''}
@@ -61,8 +61,8 @@ function disegna() {
     <details class="fginsieme"><summary>${T('Insieme ad altre persone')}</summary>
       <p class="small">${T('Ognuno prepara i suoi foglietti e li manda in un file; qui si uniscono in un mucchio solo, con un colore per persona.')}${lav && lav.tipo === 'tesi' ? ' <b>' + T('Per una tesi valgono le regole del tuo corso sul lavoro di gruppo.') + '</b>' : ''}</p>
       <div class="row"><label class="small">${T('Il tuo nome nel file (facoltativo)')} <input data-fgchi="1" maxlength="40" value="${H((() => { try { return localStorage.getItem(SOPR) || ''; } catch (e) { return ''; } })())}"></label>
-        <button type="button" class="btn sm" data-fgesporta="1">${T('Scarica i miei foglietti')}</button>
-        <label class="btn sm">${T('Aggiungi i foglietti di un\'altra persona')}<input type="file" accept=".json,application/json" data-fgfile="1" hidden></label></div></details>`;
+        <button type="button" class="btn sm" data-condividi="mi:fg:${H(stato.tav)}">${T('Condividi')}</button><button type="button" class="btn sm" data-salvain="fg:${H(stato.tav)}">${T('Salva in…')}</button><button type="button" class="btn sm" data-versioni="fg:${H(stato.tav)}">${T('Versioni')}</button>
+        <label class="btn sm">${T('Aggiungi i foglietti di un\'altra persona')}<input type="file" accept=".memoria,.json,application/json" data-fgfile="1" hidden></label></div></details>`;
 }
 const tavoliSel = L => L.length ? `<label class="small">${T('Tavolo')} <select data-fgtav="1">${L.map(([id, v]) => `<option value="${H(id)}" ${id === stato.tav ? 'selected' : ''}>${H(v.nome)}</option>`).join('')}</select></label>` : '';
 
@@ -86,12 +86,14 @@ async function cambio(e) {
   if (d.fgsposta) { FG.sposta(F(), d.fgsposta, t.value, null); salva(); const s = stato.host.querySelector(`[data-fgsposta="${d.fgsposta}"]`); if (s) s.focus(); return; }
   if (d.fgmnome) { const m = F().m[d.fgmnome]; if (m) { F().m[d.fgmnome] = Object.assign({}, m, { nome: t.value.trim().slice(0, 120), ts: Date.now() }); PI.save(); } return; }
   if (d.fgpers) { const p = d.fgpers; stato.nascosti = t.checked ? stato.nascosti.filter(x => x !== p) : stato.nascosti.concat(p); disegna(); return; }
-  if (d.fgfile) {
-    const f = t.files && t.files[0]; t.value = ''; if (!f) return;
-    const r = FG.leggi(await f.text()); if (!r.ok) { msg(T(r.errore)); return; }
-    if (!confirm(T('Aggiungo i foglietti di') + ' ' + r.file.chi + ' (' + r.file.foglietti.length + ')? ' + T('Restano segnati con il suo nome e si possono nascondere.'))) return;
-    const x = FG.importa(F(), stato.tav, r.file); PI.save(); disegna(); msg(T('Foglietti aggiunti') + ': ' + x.n + '.');
-  }
+  if (d.fgchi) { try { localStorage.setItem(SOPR, t.value.trim()); } catch (x) {} return; }
+  if (d.fgfile) { const f = t.files && t.files[0]; t.value = ''; if (f) arriva(await f.text()); }
+}
+// i foglietti di un'altra persona, dal pulsante qui o da «Apri un file di Memoria»
+function arriva(testo) {
+  const r = FG.leggi(testo); if (!r.ok) { msg(T(r.errore)); return; }
+  if (!confirm(T('Aggiungo i foglietti di') + ' ' + r.file.chi + ' (' + r.file.foglietti.length + ')? ' + T('Restano segnati con il suo nome e si possono nascondere.'))) return;
+  const x = FG.importa(F(), stato.tav, r.file); PI.save(); disegna(); msg(T('Foglietti aggiunti') + ': ' + x.n + '.');
 }
 function clic(e) {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, f = F();
@@ -119,12 +121,6 @@ function clic(e) {
   if (d.fgcap) { const lid = f.t[stato.tav].lav || stato.tav, D = PI.lavori.dati(lid); stato.ante = FG.capitoli(f, stato.tav, D.capitoli || [], window.TESI && window.TESI.nuovoK); if (!stato.ante.nuovi.length && !(FG.mucchi(f, stato.tav).mucchi.length)) msg(T('Fai prima qualche mucchio con un nome.')); disegna(); return; }
   if (d.fgcapno) { stato.ante = null; disegna(); msg(T('Niente è cambiato nella tesi.')); return; }
   if (d.fgcapok && stato.ante) { const lid = f.t[stato.tav].lav || stato.tav, D = PI.lavori.dati(lid); D.capitoli = stato.ante.capitoli; PI.lavori.salvaDati(lid, D); stato.ante = null; disegna(); msg(T('Capitoli aggiornati: li trovi nella scheda Capitoli.')); return; }
-  if (d.fgesporta) {
-    const chi = (stato.host.querySelector('[data-fgchi]') || {}).value || ''; try { localStorage.setItem(SOPR, chi); } catch (x) {}
-    const o = FG.esporta(f, stato.tav, chi), bl = new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), u = URL.createObjectURL(bl), a = document.createElement('a');
-    a.href = u; a.download = 'foglietti-' + String(f.t[stato.tav].nome).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30) + '.json'; document.body.appendChild(a); a.click(); a.remove();
-    msg(T('File pronto: mandalo tu, come vuoi.'));
-  }
 }
 function sezione() {
   if ($('foglietti')) return; const vs = $('v-studio'); if (!vs) return;
@@ -137,6 +133,6 @@ function sezione() {
 const PL = window.PAGINA_LAVORO;
 if (PL && PL.registra) for (const tipo of ['tesi', 'progetto']) PL.registra(tipo, 'foglietti', (pan, id) => { const v = PI.lavori.di(id); assicura(id, v ? v.n : '', id); pan.innerHTML = '<div id="fgLav"></div>'; monta(pan.querySelector('#fgLav'), id, true); });
 window.addEventListener('hashchange', () => { if (/^#(foglietti|studio)\b/.test(location.hash) && $('fgHost') && stato.host !== $('fgHost')) monta($('fgHost')); });
-window.FOGLIETTIUI = { monta, disegna, sezione, stato: () => stato };
+window.FOGLIETTIUI = { arriva, monta, disegna, sezione, stato: () => stato };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sezione); else sezione();
 })();

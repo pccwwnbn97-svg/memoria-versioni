@@ -16,9 +16,13 @@ let azioneDaBottone = '', proposta = null, temaNuovo = null, senza = null;
 function modo() { return TU.modoIniziale(lavoro(), salvato()); }
 function stato(c) {
   if (!c) return null;
-  if (!c.tu || temaNuovo != null) { c.tu = TU.nuovo(temaNuovo || (c.tu && c.tu.tema) || '', modo() || 'diretto'); temaNuovo = null; }
+  if (!c.tu || temaNuovo != null) { c.tu = TU.nuovo(temaNuovo || (c.tu && c.tu.tema) || '', modo() || (maiProvato() ? 'prova' : 'diretto')); temaNuovo = null; }
   return c.tu;
 }
+// l'argomento di oggi non è mai stato provato: la chat propone prima una domanda, anche a chi di solito vuole la risposta subito
+const lasciati = new Set();
+function maiProvato() { const t = G() ? G().tema() : {}, st = PI && PI.st; return !!(t.uid && st && !(st.prove || []).some(p => p && p.uid === t.uid) && !(st.padronanza || {})[t.uid]); }
+const propone = () => { const c = G() && G().chatConv(), t = G() ? G().tema() : {}; return modo() === 'diretto' && !(c && c.m.length) && !(c && c.tu) && temaNuovo == null && maiProvato() && !lasciati.has(t.uid) ? t : null; };
 function sceglie(m) {
   try { localStorage.setItem(KEY, m); } catch (e) { /* niente */ }
   const c = G() && G().chatConv(); if (c) { c.tu = TU.nuovo(c.tu ? c.tu.tema : '', m); }
@@ -27,7 +31,9 @@ function sceglie(m) {
 
 /* ---------- prima dell'invio e dopo la risposta (chiamate da web/guida.js) ---------- */
 let ultimo = '';
+let tocca = false;   // ha accettato la domanda: questa conversazione parte da «Prima provo io»
 function prima(c, testo) {
+  if (tocca) { tocca = false; c.tu = TU.nuovo(G().tema().t, 'prova'); }
   const s = stato(c); ultimo = testo;
   if (!s || s.modo !== 'prova') return;
   const az = azioneDaBottone; azioneDaBottone = '';
@@ -61,8 +67,8 @@ function render() {
   const ia = G().ia(), c = G().chatConv(), s = c && c.tu, m = s ? s.modo : modo();
   if (!ia) { bar.innerHTML = senzaIA(); return; }
   const scelta = m ? '' : `<p class="small">${H(T('Come vuoi partire? Lo ricordo per le prossime volte.'))}</p>`;
-  const prova = m === 'prova';
-  bar.innerHTML = `${scelta}<div class="tumodi" role="group" aria-label="${H(T('Modo del tutor'))}">
+  const prova = m === 'prova', pr = propone();
+  bar.innerHTML = `${pr ? `<div class="tuprop" role="status"><span class="small">${H(T('Non hai ancora provato'))} «<span translate="no">${H(pr.t)}</span>»: ${H(T('vuoi prima una domanda?'))}</span> <button type="button" class="btn sm pri" data-tu="domanda">${H(T('Fammi una domanda'))}</button><button type="button" class="btn sm" data-tu="lascia">${H(T('Dimmelo e basta'))}</button></div>` : ''}${scelta}<div class="tumodi" role="group" aria-label="${H(T('Modo del tutor'))}">
       <button type="button" class="chip" data-tu="prova" aria-pressed="${prova}">${H(T('Prima provo io'))}</button>
       <button type="button" class="chip" data-tu="diretto" aria-pressed="${m === 'diretto'}">${H(T('Dimmelo e basta'))}</button></div>
     ${prova && c && c.m.length ? `<div class="tuact">
@@ -94,6 +100,8 @@ document.addEventListener('click', e => {
     if (TU.daArchiviare(esito)) proposta = { domanda: t.t || T('Spiegalo a parole tue'), mia: senza.r.filter(Boolean).join(' · '), ex: t.ex, uid: t.uid };
     senza = null; render(); if (proposta) renderProposta(); return;
   }
+  if (a === 'domanda') { const t = g.tema(); tocca = true; g.chatSend(T('Fammi una domanda su') + ' «' + t.t + '»'); return; }
+  if (a === 'lascia') { lasciati.add(g.tema().uid); render(); const q = $('chQ'); if (q) q.focus(); return; }
   if (a === 'prova' || a === 'diretto') return sceglie(a);
   if (a === 'indizio') { azioneDaBottone = 'indizio'; g.chatSend(T('Dammi un indizio')); return; }
   if (a === 'svela') { azioneDaBottone = 'svela'; g.chatSend(T('Dimmi la risposta')); return; }
@@ -118,6 +126,6 @@ function cambia(tema) {
 }
 window.addEventListener('piano-update', render);
 document.addEventListener('click', e => { if (e.target.closest('#chNew, #chList [data-o]')) setTimeout(render, 0); });
-window.TUTORUI = { prima, regole, dopo, cambia, render, sceglie, stato: () => { const c = G() && G().chatConv(); return c && c.tu; } };
+window.TUTORUI = { modo, prima, regole, dopo, cambia, render, sceglie, stato: () => { const c = G() && G().chatConv(); return c && c.tu; } };
 setTimeout(render, 0);
 })();

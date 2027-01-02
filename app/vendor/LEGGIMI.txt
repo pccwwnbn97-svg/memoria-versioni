@@ -9,6 +9,8 @@ jszip.min.js             JSZip            3.10.1     MIT o GPL-3.0 (a scelta)   
 purify.min.js            DOMPurify        3.5.0      Apache-2.0 o MPL-2.0       cdnjs.cloudflare.com/ajax/libs/dompurify/3.5.0/
 marked.min.js            marked           12.0.2     MIT                        cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/
 
+Le formule (KaTeX) stanno in katex/, con il loro LEGGIMI.
+
 Ogni file è identico a quello di cdnjs (impronta SHA-512 controllata con l'API di cdnjs).
 Impronte SHA-512 (base64):
 jszip.min.js  sha512-XMVd28F1oH/O71fzwBnV7HucLxVwtxf26XV8P4wPk26EDxuGZ91N8bsOttmnomcCD3CS5ZMRL50H0GgOHvegtg==

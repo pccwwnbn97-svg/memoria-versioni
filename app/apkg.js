@@ -574,7 +574,7 @@
       }
       const imq = immaginiDi(q), ima = immaginiDi(a).filter(x => !imq.includes(x));
       imq.concat(ima).forEach(x => usate.add(x));
-      const tq = ANKI.testo(q).replace(/\[immagine\]/g, '').trim(), ta = ANKI.testo(a).replace(/\[immagine\]/g, '').trim();
+      const tq = ANKI.conFormule(ANKI.testo(q)).replace(/\[immagine\]/g, '').trim(), ta = ANKI.conFormule(ANKI.testo(a)).replace(/\[immagine\]/g, '').trim();
       if (!tq && !imq.length) continue;
       carte.push(Object.assign({ q: (tq || '[immagine]').slice(0, 1000), a: (ta || (ima.length ? '[immagine]' : '')).slice(0, 3000), tag: nt.tag.slice(0, 10), mazzo, nid: c.nid, ord: c.ord, imgQ: imq[0] || '', imgA: ima[0] || '' }, sched));
     }
@@ -643,8 +643,8 @@
     const occHtml = (o, lato) => `<div class="occ"><img src="${escH(o.img)}">${(o.rett || []).map((r, i) => (o.modo === 'tutte' || i === o.i) ? `<div class="r${i === o.i ? (lato === 'a' ? ' v' : ' t') : ''}" style="left:${(r.x * 100).toFixed(2)}%;top:${(r.y * 100).toFixed(2)}%;width:${(r.w * 100).toFixed(2)}%;height:${(r.h * 100).toFixed(2)}%"></div>` : '').join('')}</div>`;
     for (const c of carte || []) {
       if (!c || (!c.q && !c.occ)) continue;
-      const fronte = (c.occ ? occHtml(c.occ, 'q') + '<br>' : '') + (c.imgQ ? `<img src="${escH(c.imgQ)}"><br>` : '') + escH(c.q);
-      const retro = (c.occ ? occHtml(c.occ, 'a') + '<br>' : '') + (c.imgA ? `<img src="${escH(c.imgA)}"><br>` : '') + escH(c.a);
+      const fronte = (c.occ ? occHtml(c.occ, 'q') + '<br>' : '') + (c.imgQ ? `<img src="${escH(c.imgQ)}"><br>` : '') + escH(ANKI.fuori(c.q));
+      const retro = (c.occ ? occHtml(c.occ, 'a') + '<br>' : '') + (c.imgA ? `<img src="${escH(c.imgA)}"><br>` : '') + escH(ANKI.fuori(c.a));
       const nid = id++, cid = id++, sfld = ANKI.testo(fronte) || '[immagine]';
       notes.push([nid, Math.random().toString(36).slice(2, 12), mid, mod, -1, ' ' + (c.tag || []).map(tagOk).filter(Boolean).join(' ') + ' ', fronte + SEP + retro, sfld, sha1sum(sfld), 0, '']);
       const did = mazzo(c.mazzo || '');

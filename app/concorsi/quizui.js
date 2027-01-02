@@ -111,11 +111,11 @@ function studioHtml(cid, s) {
   const q = s.L[s.i];
   if (!q) {
     const giuste = s.esiti.filter(Boolean).length;
-    return `<div class="cnquiz"><h3>${H(T('Fatto'))}</h3><p>${giuste} ${H(T('giuste su'))} ${s.esiti.length}.</p>${s.esiti.length - giuste ? `<p class="small">${H(T('Le sbagliate sono nell\'archivio degli errori: tornano nel ripasso.'))}</p>` : ''}
+    return `<div class="cnquiz" data-ponte="fine"><h3>${H(T('Fatto'))}</h3><p>${giuste} ${H(T('giuste su'))} ${s.esiti.length}.</p>${s.esiti.length - giuste ? `<p class="small">${H(T('Le sbagliate sono nell\'archivio degli errori: tornano nel ripasso.'))}</p>` : ''}
       <div class="row"><button type="button" class="btn pri" data-cnstfine="${H(cid)}">${H(T('Torna ai quiz'))}</button></div></div>`;
   }
   const r = s.risposta;
-  return `<div class="cnquiz"><p class="small mut">${s.i + 1} / ${s.L.length}${q.m ? ' · ' + H(q.m) : ''}</p>
+  return `<div class="cnquiz" data-ponte="corso"><p class="small mut">${s.i + 1} / ${s.L.length}${q.m ? ' · ' + H(q.m) : ''}</p>
     <fieldset><legend class="cndom">${H(q.d)}</legend>
     ${q.o.map((o, i) => `<button type="button" class="btn cnopz${r != null ? (i === q.g ? ' cngiusta' : i === r ? ' cnsbagliata' : '') : ''}" data-cnrisp="${H(cid)}" data-i="${i}"${r != null ? ' disabled' : ''}><b>${Q.LETTERE[i]})</b> ${H(o)}${r != null && i === q.g ? ' <span class="vh">' + H(T('(giusta)')) + '</span>' : ''}</button>`).join('')}</fieldset>
     ${r != null ? `<p role="status" class="${r === q.g ? 'ok' : 'warn'}">${r === q.g ? H(T('Giusta.')) : H(T('Non è questa: la giusta è')) + ' ' + Q.LETTERE[q.g] + ') ' + H(q.o[q.g])}</p><div class="row"><button type="button" class="btn pri" data-cnavanti="${H(cid)}">${H(T('Avanti'))}</button></div>` : ''}
@@ -203,7 +203,9 @@ document.addEventListener('click', e => {
     const cid = el.dataset.cnrisp, s = vista[cid].studio, x = s.L[s.i], i = +el.dataset.i;
     if (s.risposta != null) return;
     s.risposta = i; const ok = i === x.g; s.esiti.push(ok);
+    const prima = storia()[x.k], rip = ok && !!prima && prima.u === 0 && prima.d !== PI.today();   // sbagliata un altro giorno, giusta oggi
     scriviStoria(Q.segna(storia(), x.k, ok, PI.today()));
+    try { window.dispatchEvent(new CustomEvent('memoria-risposta', { detail: { k: 'q:' + x.k, ok, err: true, rip } })); } catch (er) { /* niente */ }
     if (!ok && PI.addWeak) PI.addWeak(x.d, cid, { da: 'quiz', mia: x.o[i], giusta: x.o[x.g] });
     ridisegna(); const st = document.querySelector('.cnquiz [role=status]'); if (st) st.focus && st.focus(); return;
   }

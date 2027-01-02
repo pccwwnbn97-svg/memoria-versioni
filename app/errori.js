@@ -6,7 +6,7 @@
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.ERRORI = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
-  const DA = ['quiz', 'orale', 'flashcard', 'simulazione', 'lettura', 'pagina bianca', 'tutor', 'a mano'];
+  const DA = ['quiz', 'orale', 'flashcard', 'simulazione', 'lettura', 'pagina bianca', 'tutor', 'schema', 'tabella', 'a mano'];
   const TIPI = [['', 'Tipo non indicato'], ['nonsapevo', 'Non lo sapevo'], ['confuso', 'Confuso con altro'], ['distrazione', 'Distrazione'], ['domanda', 'Capita male la domanda']];
   const IV = [1, 3, 7, 14, 30, 60];          // come le flashcard
   const GIUSTE = 3;                           // risposte giuste in giorni diversi per chiudere

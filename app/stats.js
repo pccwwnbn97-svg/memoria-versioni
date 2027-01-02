@@ -311,8 +311,8 @@ function pairOf() { const a = D.cols[+$('aV1').value], b = D.cols[+$('aV2').valu
 
 /* ---------- grafici ---------- */
 const PAL = { light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'], dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'] };
-const dark = () => matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';
-const theme = forFile => { const d = !forFile && dark(); return { s: d ? PAL.dark : PAL.light, ink: d ? '#eee8f6' : '#1d1533', mut: d ? '#aaa1be' : '#5f5675', grid: d ? '#30293f' : '#e4def0', bg: d ? '#201a2c' : '#ffffff' }; };
+const dark = () => document.documentElement.dataset.theme === 'dark';
+const theme = forFile => { const d = !forFile && dark(), V = forFile ? null : getComputedStyle(document.documentElement), v = (k, o) => (V && V.getPropertyValue('--' + k).trim()) || o; return { s: d ? PAL.dark : PAL.light, ink: v('ink', '#1d1533'), mut: v('mut', '#5f5675'), grid: v('line', '#e4def0'), bg: v('card', '#ffffff') }; };
 function niceTicks(lo, hi, n) {
   if (lo === hi) { lo -= 1; hi += 1; }
   const span = hi - lo, step0 = span / (n || 5), mag = Math.pow(10, Math.floor(Math.log10(step0))), r = step0 / mag, step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * mag;

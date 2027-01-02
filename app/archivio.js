@@ -32,7 +32,7 @@ function monta() {
         <select id="erFStato" aria-label="Stato"><option value="aperto">Aperti</option><option value="chiuso">Chiusi (storico)</option><option value="">Tutti</option></select>
         <input id="erQ" type="search" placeholder="Cerca negli errori" aria-label="Cerca negli errori">
       </div>
-      <div class="row"><button type="button" class="btn" id="erSolo" disabled>Ripassa solo gli errori di questo esame</button>
+      <div class="row"><button type="button" class="btn" id="erSolo" disabled>Ripassa solo gli errori di questo esame</button><button type="button" class="btn" data-condividi="er:?">Condividi</button>
         <label class="small">Errori al giorno nel ripasso <input id="erLim" type="number" min="1" max="100" style="width:5em"></label>
         <span id="erN" class="small mut" aria-live="polite"></span></div>
       <p id="erAvviso" class="small" role="status"></p>

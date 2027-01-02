@@ -59,7 +59,6 @@ function home() {
   if (box) box.innerHTML = `<span class="lbl">${H(T('Scadenza della domanda'))}</span>${P.domanda ? riga(P.domanda) : '<b>—</b>'}`;
   const ht = $('hToday');
   if (ht && !oggi.length) ht.textContent = concorsi().length ? T('Nessuna sessione oggi: puoi fare un quiz o una simulazione dal concorso.') : T('Crea il tuo primo concorso e carica il bando: date, prove e programma si confermano uno per uno.');
-  const a = $('hInizia'); if (a && !oggi.length) { a.href = concorsi().length ? '#concorsi' : '#concorsi'; a.textContent = T(concorsi().length ? 'I tuoi concorsi' : 'Nuovo concorso'); }
 }
 const sh = L.show_home;
 L.show_home = () => { if (sh) sh(); home(); };

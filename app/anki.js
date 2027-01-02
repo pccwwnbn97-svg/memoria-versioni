@@ -2,9 +2,9 @@
    Solo logica (test/anki.test.js). Il mazzo completo .apkg è in web/apkg.js.
    Un file importato è testo da mostrare, mai codice: HTML e script si tolgono, le entità si traducono. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.ANKI = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./matematicafuori'));
+  else root.ANKI = factory(root.MATEFUORI);
+})(typeof self !== 'undefined' ? self : this, function (MF) {
   const SEP = { tab: '\t', comma: ',', semicolon: ';', pipe: '|', space: ' ', colon: ':' };
   const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };
 
@@ -20,6 +20,9 @@
     });
     return s.replace(/<[^>]*>/g, '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().normalize('NFC');
   }
+
+  // le formule di Anki, \(…\) e \[…\], diventano quelle di Memoria, e al contrario quando si esporta (web/matematicafuori.js)
+  const conFormule = t => (MF ? MF.daAnki(t) : t), fuori = t => (MF ? MF.versoAnki(t) : t);
 
   // una riga CSV con virgolette (i campi fra "..." possono contenere separatori e a capo)
   function campi(t, sep) {
@@ -50,7 +53,7 @@
     for (const r of campi(t, sep)) {
       if (!r.length || (r.length === 1 && !r[0].trim())) continue;
       const dati = r.filter((_, i) => !speciali.has(i));
-      const q = testo(dati[0]), a = testo(dati[1]);
+      const q = conFormule(testo(dati[0])), a = conFormule(testo(dati[1]));
       if (!q || !a) { scartate++; continue; }
       const tag = tagCol >= 0 && r[tagCol] ? testo(r[tagCol]).split(/\s+/).filter(Boolean).slice(0, 10) : [];
       carte.push({ q: q.slice(0, 1000), a: a.slice(0, 3000), tag });
@@ -70,9 +73,9 @@
   const tagOk = s => String(s || '').normalize('NFC').replace(/[\s"]+/g, '_').replace(/[^\p{L}\p{N}_:\-]/gu, '').slice(0, 60);
   function esporta(carte) {
     const righe = ['#separator:tab', '#html:true', '#tags column:3'];
-    for (const c of carte || []) { if (!c || !c.q || !c.a) continue; righe.push([esc(c.q), esc(c.a), (c.tag || []).map(tagOk).filter(Boolean).join(' ')].join('\t')); }
+    for (const c of carte || []) { if (!c || !c.q || !c.a) continue; righe.push([esc(fuori(c.q)), esc(fuori(c.a)), (c.tag || []).map(tagOk).filter(Boolean).join(' ')].join('\t')); }
     return righe.join('\n') + '\n';
   }
 
-  return { testo, campi, leggi, doppioni, esporta, norma };
+  return { testo, conFormule, fuori, campi, leggi, doppioni, esporta, norma };
 });

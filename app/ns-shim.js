@@ -88,6 +88,8 @@ async function sample(turns, opt) {
     last.content = parts;
   }
   const tools = INFO.limits.tools ? (opt.tools || []) : [];
+  // i testi privati non partono mai, da nessuna strada (web/guardia.js)
+  const GU = window.GUARDIA; if (GU && GU.privato([opt.system || '', GU.testoDi(msgs)].join('\n'))) throw E('privato', GU.PERCHE);
   const req = { system: opt.system, messages: msgs, tools: tools.map(t => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })), webSearch: !!(opt.webSearch && INFO.limits.webSearch), maxTokens: opt.maxTokens };
   let text = '', sources = [];
   for (let round = 0; round < 6; round++) {
@@ -115,7 +117,10 @@ function parseJsonLoose(t) {
   const fence = /```(?:json)?\s*([\s\S]*?)```/i.exec(s); if (fence) tries.push(fence[1]);
   const a = s.search(/[\[{]/); const b = Math.max(s.lastIndexOf('}'), s.lastIndexOf(']'));
   if (a >= 0 && b > a) tries.push(s.slice(a, b + 1));
-  for (const x of tries) { try { return JSON.parse(x); } catch (e) { /* prova il prossimo */ } }
+  // una formula scritta con una barra sola, «\(x\)» o «\alpha», rende il JSON non valido: si raddoppia la barra e si riprova
+  const fm = v => (window.MATEFUORI ? window.MATEFUORI.daIA(v) : v);
+  for (const x of tries) { try { return fm(JSON.parse(x)); } catch (e) { /* prova il prossimo */ } }
+  for (const x of tries) { try { return fm(JSON.parse(x.replace(/\\(["\\\/bfnrtu])|\\/g, (m, c) => (c ? m : '\\\\')))); } catch (e) { /* prova il prossimo */ } }
   throw E('invalid_json', 'La risposta non era JSON valido.');
 }
 
@@ -242,8 +247,8 @@ const desktop = {
   notification: {
     async show(o) {
       if (notifState() !== 'granted') return;
-      if (document.documentElement.classList.contains('in-prova')) return;   // simulazione d'esame in corso: niente notifiche
-      const n = new Notification((o && o.title) || 'Memoria', { body: (o && o.body) || '' });
+      if (document.documentElement.classList.contains('in-prova') || document.documentElement.classList.contains('in-aula')) return;   // simulazione d'esame in corso: niente notifiche
+      const n = new Notification((o && o.title) || 'Memoria', { body: window.MATEFUORI ? window.MATEFUORI.inRiga((o && o.body) || '') : (o && o.body) || '' });
       n.onclick = () => { window.focus(); n.close(); if (o && typeof o.onClick === 'function') o.onClick(); };
     }
   },
@@ -301,14 +306,18 @@ function makeTts() {
     speak(text, o) {
       return new Promise(res => {
         speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(String(text));
+        // le carte arrivano come elenco di { text }: una frase dopo l'altra; le formule si leggono in parole
+        const L = (Array.isArray(text) ? text.map(x => (x && x.text != null ? x.text : x)) : [text]).map(t => (window.MATEFUORI ? window.MATEFUORI.daLeggere(String(t), ((o && o.language) || 'it').slice(0, 2)) : String(t)));
         const lang = (o && o.language) || 'it';
+        L.forEach((t, i) => {
+        const u = new SpeechSynthesisUtterance(t);
         u.lang = lang.length === 2 ? lang + '-' + lang.toUpperCase() : lang;
         const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(lang.slice(0, 2)));
         if (v) u.voice = v;
         u.onstart = () => emit('speaking');
-        u.onend = u.onerror = () => { emit('idle'); res(); };
+        u.onend = () => { if (i === L.length - 1) { emit('idle'); res(); } }; u.onerror = () => { emit('idle'); res(); };
         speechSynthesis.speak(u);
+        });
       });
     },
     async stop() { speechSynthesis.cancel(); emit('idle'); },

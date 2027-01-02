@@ -131,7 +131,7 @@
     const out = {};
     for (const [id, d] of Object.entries(D && typeof D === 'object' ? D : {}).slice(-2000)) {
       if (!d || !str(d.t, 1000).trim()) continue;
-      out[id] = { t: str(d.t, 1000), ex: str(d.ex, 60), uid: str(d.uid, 20), path: str(d.path, 600), pag: +d.pag > 0 ? Math.round(+d.pag) : 0, at: data(d.at), chiuso: data(d.chiuso), nota: str(d.nota, 40) };
+      out[id] = { t: str(d.t, 1000), ex: str(d.ex, 60), uid: str(d.uid, 20), path: str(d.path, 600), pag: +d.pag > 0 ? Math.round(+d.pag) : 0, at: data(d.at), chiuso: data(d.chiuso), nota: str(d.nota, 40), ...(/^[a-z0-9]{4,24}$/.test(d.aula || '') ? { aula: d.aula, s: Math.max(0, +d.s || 0) } : {}) };
     }
     return out;
   }

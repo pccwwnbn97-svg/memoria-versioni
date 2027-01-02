@@ -1,5 +1,5 @@
-/* B3 · «Completa la configurazione» nella Home: quello che la prima configurazione (4 passi) non chiede più subito.
-   Una riga sola, con la cosa più importante che manca, in quest'ordine: esami (solo studenti senza esami),
+/* B3 · «Completa la configurazione» nella Home: quello che la prima configurazione non chiede più subito.
+   Una riga sola, con la cosa più importante che manca, in quest'ordine: modalità e disciplina (chi ha cominciato da un file), esami (solo studenti senza esami),
    date degli esami (nessun esame ha un appello), IA (se non è collegata), cartelle del materiale (se nessuna è scelta).
    Notifiche e telefono stanno solo nelle Impostazioni.
    - Il pulsante porta nel punto giusto; «Non ora» passa alla voce dopo. «Nascondi» nasconde tutto il riquadro.
@@ -19,7 +19,9 @@ const MD = () => window.MODALITA.di(MODO());
 const studente = () => MD().terza.k === 'esami' && MD().funzioni.appelli;
 function voci() {
   const ex = Object.values(NSP.esami || {}), out = [];
-  if (studente() && !ex.length) out.push(['esami', 'Aggiungi gli esami', 'Con gli appelli il planner prepara i giorni di studio.', 'Aggiungi', 'setup:esami']);
+  // chi ha cominciato da un file sceglie qui modalità e disciplina (web/primofile.js)
+  if (NSP.disciplina === '') out.push(['corso', 'Che cosa studi?', 'Scegli modalità e disciplina: l\'app mostra le pagine adatte.', 'Scegli', 'setup:corso']);
+  if (studente() && !ex.length) out.push(['esami', 'Aggiungi gli esami', 'Con gli appelli il planner prepara i giorni di studio.', 'Aggiungi', 'setup:piano']);
   const conData = x => /^\d{4}-\d{2}-\d{2}$/.test(x.exam || '') || (x.appelli || []).length || (x.moduli || []).some(m => m && (/^\d{4}-\d{2}-\d{2}$/.test(m.exam || '') || (m.appelli || []).length));
   if (studente() && ex.length && !ex.some(conData)) out.push(['date', 'I tuoi esami non hanno ancora una data', '', 'Aggiungi gli appelli', '#esami']);
   // PhD: il primo progetto e la data d'inizio (servono alle tappe); Curiosi: i temi della domanda del giorno (PLAN-6, punto 16)

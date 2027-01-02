@@ -10,11 +10,15 @@
 (function (root, f) { const P = f(); if (typeof module === 'object' && module.exports) module.exports = P; else root.PRIVATO = P; })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const K = 'memoria.privato', VECCHIE = 'memoria.lettere', ATTESA = 'memoria.privato.attesa';
-  const RACCOLTE = ['lettere', 'risposte', 'compagni'];
+  const RACCOLTE = ['lettere', 'risposte', 'compagni', 'campo', 'isole'];   // campo: il posto vuoto del campo; isole: le note dell'isola (PLAN-12, punti 7 e 5)
   const D = /^\d{4}-\d{2}-\d{2}$/;
   const pulitori = {};   // raccolta → funzione che pulisce una voce (la registrano lettere.js, compagni, …)
   const registra = (raccolta, fn) => { pulitori[raccolta] = fn; };
-  const vuoto = () => ({ v: 1, mod: 0, lettere: [], risposte: [], compagni: [], via: {}, copia: null, opz: {} });
+  // la nota dell'isola: { testo, scritta, coppia 'esameA|esameB', parola }
+  pulitori.isole = x => { const testo = String(x.testo == null ? '' : x.testo).slice(0, 4000).trim(), c = String(x.coppia || '').slice(0, 250); if (!testo || !/^\d{4}-\d{2}-\d{2}$/.test(x.scritta || '') || !/^[^|]{1,120}\|[^|]{1,120}$/.test(c)) return null; return { testo, scritta: x.scritta, coppia: c, parola: String(x.parola || '').slice(0, 80) }; };
+  // il posto vuoto del campo: una riga, un nome o una foto (stesse regole delle lettere)
+  pulitori.campo = x => { const tipo = ['riga', 'nome', 'foto'].includes(x.tipo) ? x.tipo : 'riga', t = String(x.t == null ? '' : x.t).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, tipo === 'nome' ? 60 : 200), foto = typeof x.foto === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.foto) && x.foto.length <= 480000 ? x.foto : ''; if (!t && !foto) return null; const o = { tipo, t }; if (foto) o.foto = foto; return o; };
+  const vuoto = () => ({ v: 1, mod: 0, lettere: [], risposte: [], compagni: [], campo: [], isole: [], via: {}, copia: null, opz: {} });
   function pulisciVoce(r, x) {
     if (!x || typeof x !== 'object' || !/^[\w-]{4,40}$/.test(x.id || '')) return null;
     const y = pulitori[r] ? pulitori[r](x) : Object.assign({}, x);

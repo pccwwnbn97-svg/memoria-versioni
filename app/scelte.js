@@ -151,9 +151,11 @@ function sceltaGiorno(d) {
 // Telefono e Impostazioni › Dati usano lo stesso file: messaggi e anteprima nel riquadro da cui si parte
 let portaDa = null;
 const portaEl = (ch, id) => (portaDa && portaDa.closest('[data-porta-box]') && portaDa.closest('[data-porta-box]').querySelector(`[data-porta-${ch}]`)) || $(id);
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   if (!e.target.closest('[data-porta="scarica"]') || !window.PORTA) return;
   portaDa = e.target;
+  // chi tiene i dati in documenti a parte (versioni, conversazioni) li raccoglie adesso: la copia è sempre intera
+  for (const x of window.PORTA_EXTRA || []) if (x.prima) { try { await x.prima(!!portaDa.closest('[data-porta-box]')); } catch (er) { portaEl('msg', 'portaMsg').textContent = 'Una parte non si è potuta leggere: riprova prima di fidarti di questa copia.'; return; } }
   const o = window.PORTA.esporta(PI.st, window.NS_PROFILE);
   // ore e testi del tirocinio (gli allegati restano sul computer)
   if (window.LAB && window.LAB.tirStore && window.TIROCINIO) o.tirocinio = window.TIROCINIO.perTelefono(window.LAB.tirStore.data);

@@ -33,9 +33,16 @@
     meta: { d: 'Chi eri quando hai iniziato?', indietro: 'Chi eri quando hai iniziato?' },
     ultimo: { d: 'Che cosa ti mancherà?' },
   };
+  // gli altri mondi (web/gioco/mondi/): quando proporle lo decide il mondo; qui le domande, perché la copia le tenga anche a gioco spento
+  const ALTROVE = {
+    'deserto:inizio': { d: 'Perché vuoi quella porta?' },
+    'deserto:prima': { d: 'Che cosa vuoi ricordarti, comunque vada?' },
+    'deserto:chiusa': { d: 'Che cosa diresti a chi fosse al tuo posto?' },
+  };
+  const diMomento = k => (typeof k === 'string' && (MOMENTI[k] || ALTROVE[k])) || null;
   const DOMANDE = ['Perché hai iniziato?', 'Hai già fatto tutta questa strada. Che cosa ti fa continuare?', 'Che cosa ti mancherà?', '',
-    ...Object.values(MOMENTI).flatMap(m => [m.d, m.indietro]).filter(Boolean)].filter((x, i, a) => a.indexOf(x) === i);
-  const APRE = ['laurea', 'esame', 'anno', 'mollare', 'subito'];
+    ...Object.values(MOMENTI).concat(Object.values(ALTROVE)).flatMap(m => [m.d, m.indietro]).filter(Boolean)].filter((x, i, a) => a.indexOf(x) === i);
+  const APRE = ['laurea', 'esame', 'anno', 'mollare', 'subito', 'porta'];
   const giorni = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
   const piu = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   const testo = (v, n) => String(v == null ? '' : v).slice(0, n);
@@ -45,12 +52,13 @@
     if (!x || typeof x !== 'object' || !/^[\w-]{4,40}$/.test(x.id || '') || !D.test(x.scritta || '')) return null;
     const v = { id: x.id, scritta: x.scritta, domanda: DOMANDE.includes(x.domanda) ? x.domanda : '', testo: testo(x.testo, MAX), stato: x.stato === 'aperta' ? 'aperta' : 'sigillata' };
     if (v.stato === 'aperta') v.aperta = D.test(x.aperta || '') ? x.aperta : v.scritta;
-    if (MOMENTI[x.momento]) v.momento = x.momento;
+    if (diMomento(x.momento)) v.momento = x.momento;
     else if (v.domanda === MOMENTI.inizio.d || v.domanda === DOMANDE[1]) v.momento = 'inizio';   // la prima lettera di B
     if (x.rif && typeof x.rif === 'string' && /^[\w:.-]{1,80}$/.test(x.rif)) v.rif = x.rif;
     const a = x.apre && typeof x.apre === 'object' ? x.apre : null;
     v.apre = { t: a && APRE.includes(a.t) ? a.t : 'laurea' };
     if (v.apre.t === 'esame') { if (a.ex && /^[\w.-]{1,60}$/.test(a.ex)) v.apre.ex = a.ex; else v.apre = { t: 'laurea' }; }
+    if (v.apre.t === 'porta') { if (/^cn-[a-z0-9]{4,16}$/.test(a.ex || '')) v.apre.ex = a.ex; else v.apre = { t: 'anno' }; }   // di quale concorso
     if (x.indietro === true) v.indietro = true;
     if (x.difficile === true) v.difficile = true;
     const g = x.dettagli;
@@ -118,6 +126,7 @@
     if (t === 'mollare') return false;               // l'app non indovina mai come stai
     if (t === 'subito') return true;
     if (t === 'laurea') return !!ctx.laurea;
+    if (t === 'porta') return !!(ctx.porte && ctx.porte.has(v.apre.ex));   // quel concorso è andato: la porta si è aperta
     if (t === 'anno') return giorni(v.scritta, ctx.oggi) >= 365;
     if (t === 'esame') { const d = (ctx.date || {})[v.apre.ex]; return !!((d && giorni(ctx.oggi, d) <= 1) || (ctx.superati && ctx.superati.has(v.apre.ex))); }
     return false;
@@ -227,22 +236,30 @@ document.getElementById('s').onclick = function () {
   const fermo = () => { try { return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return true; } };
   const nuovoId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+  // il mondo di adesso, se ha le sue lettere (il deserto: web/gioco/mondi/deserto.js)
+  const mondo = () => { const M = window.GIOCO_MONDI, w = M && M.attivo && M.attivo(); return w && window.LAB && w.modo === window.LAB.mode && w.lettere || null; };
+  const concorsi = () => { const PI = window.PIANO; try { return PI && PI.lavori ? PI.lavori.tutti('concorso') : []; } catch (e) { return []; } };
+  const porte = () => { const E = window.CONC_ESITI; return new Set(E ? concorsi().filter(c => E.porta(window.PIANO.lavori.dati(c.id)) === 'aperta').map(c => c.id) : []); };
+  const nomeConcorso = id => (concorsi().find(c => c.id === id) || {}).n || '';
   // dai dati veri: esami da dare con l'appello, superati, carte di oggi, fatti per i momenti
   function dateEsami() {
     const PI = window.PIANO, o = {};
-    try { for (const k of Object.keys((PI && PI.E) || {})) { const d = PI.dateOf ? PI.dateOf(k) : ''; if (D.test(d || '')) o[k] = d; } } catch (e) { /* piano non pronto */ }
+    try { for (const k of Object.keys((PI && PI.E) || {})) { if (/^cn-/.test(k)) continue; const d = PI.dateOf ? PI.dateOf(k) : ''; if (D.test(d || '')) o[k] = d; } } catch (e) { /* piano non pronto */ }
+    const m = mondo(); if (m && m.date) try { Object.assign(o, m.date()); } catch (e) { /* niente */ }   // le prove con la data confermata
     return o;
   }
   const nomeEsame = k => { const PI = window.PIANO, E = (PI && PI.E) || {}; if (E[k]) return E[k].n || k; const s = ((window.NS_PROFILE || {}).superati || []).find(x => x && x.k === k); return s ? s.n || k : k; };
   function fatti() { try { return window.GIOCO_FATTI ? window.GIOCO_FATTI.fatti(oggi()) : null; } catch (e) { return null; } }
   function contesto() {
     const F = fatti() || { superati: [], laurea: false };
-    return { oggi: oggi(), laurea: !!F.laurea, date: dateEsami(), superati: new Set((F.superati || []).map(s => s.k)) };
+    return { oggi: oggi(), laurea: !!F.laurea, porte: porte(), date: dateEsami(), superati: new Set((F.superati || []).map(s => s.k)) };
   }
   function daScrivere() {
     const F = fatti(); if (!F) return [];
     if (window.GIOCO_SCENE && window.GIOCO_SCENE.quieto && window.GIOCO_SCENE.quieto()) return [];   // il giorno della scena 14 o 16: nessun invito
     const G = window.GIOCO, s = G && G.stato ? G.stato() : {};
+    const ctx = { oggi: oggi(), inizio: s.inizio, lettere: tutte(), saltati: opz().saltati || {} }, m = mondo();
+    if (m) return m.momenti(ctx).map(x => Object.assign({ tipo: 'ora', domanda: diMomento(x.k).d, chiave: x.k + (x.rif ? ':' + x.rif : '') }, x)).filter(x => !ctx.saltati[x.chiave] && !ctx.lettere.some(y => y.momento === x.k && (x.una || y.rif === x.rif)));
     return momenti(F, { oggi: oggi(), ora: new Date().getHours(), inizio: s.inizio, lettere: tutte(), saltati: opz().saltati || {} });
   }
 
@@ -251,6 +268,11 @@ document.getElementById('s').onclick = function () {
   let dlg = null, bozza = { foto: '', voce: '' }, reg = null;
   const vuotaBozza = () => { bozza = { foto: '', voce: '' }; fermaRegistrazione(true); };
   function opzioniApre() {
+    if (mondo()) { const L = concorsi(); return `<fieldset class="gl-apre"><legend class="small">${H(T('Quando si apre'))}</legend>
+      ${L.length ? `<label><input type="radio" name="gl-apre" value="porta" checked> ${H(T('Quando si apre la porta'))}</label> <select data-gl-porta aria-label="${H(T('Concorso'))}">${L.map(c => `<option value="${H(c.id)}">${H(c.n)}</option>`).join('')}</select>` : ''}
+      <label><input type="radio" name="gl-apre" value="anno"${L.length ? '' : ' checked'}> ${H(T('Fra un anno'))}</label>
+      <label><input type="radio" name="gl-apre" value="mollare"> ${H(T('Quando avrò voglia di mollare'))}</label>
+      <p class="small mut">${H(T('Quando arriva il momento la busta si illumina nello zaino: decidi tu se aprirla. Quella per quando avrai voglia di mollare non si illumina mai.'))}</p></fieldset>`; }
     const E = dateEsami(), PI = window.PIANO, sup = contesto().superati, ex = Object.keys((PI && PI.E) || {}).filter(k => !sup.has(k));
     return `<fieldset class="gl-apre"><legend class="small">${H(T('Quando si apre'))}</legend>
       <label><input type="radio" name="gl-apre" value="laurea" checked> ${H(T('Alla laurea'))}</label>
@@ -297,7 +319,8 @@ document.getElementById('s').onclick = function () {
     if (dlg.dataset.rif) extra.rif = dlg.dataset.rif;
     if (dlg.dataset.indietro) extra.indietro = true;
     const r = dlg.querySelector('input[name="gl-apre"]:checked');
-    if (r) { extra.apre = { t: r.value }; if (r.value === 'esame') { const s = dlg.querySelector('[data-gl-esame]'); extra.apre.ex = s ? s.value : ''; } }
+    if (r) { extra.apre = { t: r.value }; if (r.value === 'esame') { const s = dlg.querySelector('[data-gl-esame]'); extra.apre.ex = s ? s.value : ''; } if (r.value === 'porta') { const s = dlg.querySelector('[data-gl-porta]'); extra.apre.ex = s ? s.value : ''; } }
+    if (/^deserto:/.test(extra.momento || '')) extra.apre = { t: 'porta', ex: String(extra.rif || '').split(':')[0] };
     const c = dlg.querySelector('[data-gl-diff]'); if (c && c.checked) extra.difficile = true;
     if (bozza.foto) extra.foto = bozza.foto;
     if (bozza.voce) extra.voce = bozza.voce;
@@ -454,6 +477,7 @@ document.getElementById('s').onclick = function () {
     if (t === 'anno') return T('Si apre dal #').replace('#', quando(piu(x.scritta, 365)));
     if (t === 'mollare') return T('Si apre quando lo scegli tu.');
     if (t === 'subito') return T('Si apre quando vuoi.');
+    if (t === 'porta') { const n = nomeConcorso(x.apre.ex); return T('Si apre quando si apre la porta.') + (n ? ' ' + n : ''); }
     return T('Si apre alla laurea.');
   }
   function voceAperta(x) {
@@ -471,7 +495,7 @@ document.getElementById('s').onclick = function () {
   }
   function zainoHtml(dove) {
     const L = tutte(), ctx = contesto(), o = opz(), studente = !window.LAB || !window.LAB.mode || window.LAB.mode === 'studente';
-    const M = dove === 'impostazioni' || !studente ? [] : daScrivere();
+    const M = dove === 'impostazioni' || !(studente || mondo()) ? [] : daScrivere();
     const fogli = M.map(m => `<li class="gl-invito${m.tipo === 'indietro' ? ' gl-vuota' : ''}">${BUSTA(m.tipo === 'indietro' ? 'gl-vuota-b' : 'gl-luce')}<div>
       <p class="small">${H(T(m.tipo === 'indietro' ? 'Una busta vuota' : 'Un foglio ti aspetta'))}</p><p class="gl-dom">${H(T(m.domanda))}</p>
       <button type="button" class="btn sm pri" data-gl="scrivi" data-gl-domanda="${H(m.domanda)}" data-gl-momento="${H(m.k)}" data-gl-rif="${H(m.rif || '')}" data-gl-indietro="${m.tipo === 'indietro' ? '1' : ''}">${H(T('Scrivi'))}</button>

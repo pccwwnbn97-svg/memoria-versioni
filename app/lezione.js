@@ -1,6 +1,6 @@
 /* «Spiegalo a qualcuno» (PLAN-11, punto 3): la lezione che prepari per chi parte da zero, in un file che mandi tu.
    - crea(bozza)      → il file «lezione»: { tipo: 'memoria-lezione', v: 1, id, creato, da, titolo, materia, testo, parole, domande, carte }.
-                        Dentro c'è solo quello che hai scritto tu: niente voti, piano, esami, note private, «Da dove parto», «A chi serve».
+                        Dentro c'è solo quello che hai scritto tu: niente voti, piano, esami, note private, «Da dove parto».
    - leggi(testo)     → { ok, lezione, avvisi } oppure { ok: false, errore }: il file che arriva è di altri. Si controlla la grandezza,
                         si accetta solo la forma nota, si tolgono codice, indirizzi non web e caratteri strani; una versione futura si rifiuta.
    - risposta(lez, …) → il file «Qui non ho capito», che torna a chi ha preparato la lezione; leggiRisposta lo controlla allo stesso modo.
@@ -8,8 +8,9 @@
    - stampa(lez)      → pagina da stampare, con il testo ripulito.
    st.lezioni = { id: { lez, at, ts } | { via, ts } } (ricevute); st.lezioniMie = { id: bozza | { via, ts } } (le tue).
    Modulo puro: si prova con require. */
-(function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.LEZIONE = f(); })(typeof self !== 'undefined' ? self : this, function () {
+(function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(require('./matematicafuori')); else root.LEZIONE = f(root.MATEFUORI); })(typeof self !== 'undefined' ? self : this, function (MF) {
   const TIPO = 'memoria-lezione', TIPO_RISP = 'memoria-nonhocapito', V = 1, MAX = 1500000;
+  const SK = () => (typeof window !== 'undefined' && window.SCHEMIFILE) || (typeof require === 'function' ? require('./schemifile') : null);   // gli schemi dentro una lezione: solo disegno, ripulito
   const ogg = x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
   const H = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   // testo pulito: niente tag, niente script, niente caratteri di controllo; quello che resta è solo testo
@@ -34,13 +35,14 @@
       domande: L(o.domande, 40).map(x => ({ q: t(ogg(x).q, LIM.q), a: t(ogg(x).a, LIM.a) })).filter(x => x.q),
       carte: L(o.carte, 200).map(x => ({ q: t(ogg(x).q, LIM.q), a: t(ogg(x).a, LIM.a) })).filter(x => x.q && x.a)
     };
+    const sk = SK() ? L(o.schemi, 12).map(x => SK().leggero(SK().dentro(x).s)).filter(x => x.L.length) : []; if (sk.length) r.schemi = sk;
     if (tolto && avvisi) avvisi.push('Nel file c\'era del codice o dei caratteri strani: li ho tolti, resta solo il testo.');
     return r;
   }
   function crea(b, ora) {
     const o = ogg(b);
     return forma({ id: o.id, creato: new Date(ora || Date.now()).toISOString(), da: o.soprannome, titolo: o.titolo, materia: o.materia, testo: o.testo,
-      parole: o.parole, domande: o.domande, carte: o.carte });
+      parole: o.parole, domande: o.domande, carte: o.carte, schemi: o.schemi });
   }
   function apri(testo, tipo) {
     const s = typeof testo === 'string' ? testo : '';
@@ -56,7 +58,7 @@
     const a = apri(testo, TIPO); if (!a.ok) return a;
     const avvisi = [], lez = forma(a.o, avvisi);
     if (!lez.id) return { ok: false, errore: 'Il file è rovinato o non è una lezione di Memoria.' };
-    if (!lez.testo && !lez.domande.length && !lez.carte.length) return { ok: false, errore: 'La lezione è vuota.' };
+    if (!lez.testo && !lez.domande.length && !lez.carte.length && !lez.schemi) return { ok: false, errore: 'La lezione è vuota.' };
     return { ok: true, lezione: lez, avvisi };
   }
   // «Qui non ho capito»: torna a chi ha preparato la lezione, con il pezzo e la domanda di chi la studia
@@ -84,13 +86,13 @@
     return out;
   }
   function stampa(lez) {
-    const l = forma(ogg(lez));
+    const l = forma(ogg(lez)), HM = (t, br) => { const f = x => (br ? H(x).replace(/\n/g, '<br>') : H(x)); return MF ? MF.inHtml(t, f) : f(t); };   // le formule si stampano come formule
     return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>${H(l.titolo)}</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:40em;margin:2em auto;padding:0 1em}h1{font-size:1.5em}li{margin:.3em 0}.mut{color:#555}</style></head><body>
 <h1>${H(l.titolo)}</h1>${l.materia ? `<p class="mut">${H(l.materia)}</p>` : ''}${l.da ? `<p class="mut">Preparata da ${H(l.da)}</p>` : ''}
-${l.testo.split(/\n{2,}/).map(p => `<p>${H(p).replace(/\n/g, '<br>')}</p>`).join('')}
-${l.parole.length ? `<h2>Parole</h2><dl>${l.parole.map(x => `<dt><b>${H(x.p)}</b></dt><dd>${H(x.spieg)}</dd>`).join('')}</dl>` : ''}
-${l.domande.length ? `<h2>Domande</h2><ol>${l.domande.map(x => `<li>${H(x.q)}</li>`).join('')}</ol>` : ''}
-${l.carte.length ? `<h2>Flashcard</h2><ol>${l.carte.map(x => `<li>${H(x.q)} — <span class="mut">${H(x.a)}</span></li>`).join('')}</ol>` : ''}
+${l.testo.split(/\n{2,}/).map(p => `<p>${HM(p, 1)}</p>`).join('')}
+${l.parole.length ? `<h2>Parole</h2><dl>${l.parole.map(x => `<dt><b>${H(x.p)}</b></dt><dd>${HM(x.spieg)}</dd>`).join('')}</dl>` : ''}
+${l.domande.length ? `<h2>Domande</h2><ol>${l.domande.map(x => `<li>${HM(x.q)}</li>`).join('')}</ol>` : ''}
+${l.carte.length ? `<h2>Flashcard</h2><ol>${l.carte.map(x => `<li>${HM(x.q)} — <span class="mut">${HM(x.a)}</span></li>`).join('')}</ol>` : ''}
 </body></html>`;
   }
   // unione con il telefono e con la copia: vince la modifica più recente; una lezione tolta resta tolta
@@ -121,7 +123,7 @@ ${l.carte.length ? `<h2>Flashcard</h2><ol>${l.carte.map(x => `<li>${H(x.q)} — 
       o[id] = { titolo: t(v.titolo, 160), ex: t(v.ex, 60), uid: t(v.uid, 40), testo: t(v.testo, 20000), soprannome: t(v.soprannome, 40),
         parole: (Array.isArray(v.parole) ? v.parole : []).map(x => t(x, 40)).slice(0, 60), carte: (Array.isArray(v.carte) ? v.carte : []).map(x => t(x, 40)).slice(0, 200),
         domande: (Array.isArray(v.domande) ? v.domande : []).map(x => ({ q: t(ogg(x).q, 600), a: t(ogg(x).a, 2000) })).filter(x => x.q).slice(0, 40),
-        memoria: !!v.memoria, at: /^\d{4}-\d{2}-\d{2}$/.test(v.at || '') ? v.at : '', ts: +v.ts || 0 };
+        schemi: (Array.isArray(v.schemi) ? v.schemi : []).map(x => t(x, 40)).filter(Boolean).slice(0, 12), memoria: !!v.memoria, at: /^\d{4}-\d{2}-\d{2}$/.test(v.at || '') ? v.at : '', ts: +v.ts || 0 };
     }
     return o;
   }

@@ -9,16 +9,7 @@
   const H = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
   const T = t => (window.I18N && window.I18N.t ? window.I18N.t(t) : t);
   const studente = () => !window.LAB || !window.LAB.mode || window.LAB.mode === 'studente';
-  const SCENE = {
-    prato: ['Nel prato, al buio.'],
-    meta: ['Ti svegli a metà strada. Non ricordi di aver dormito.', 'Sotto di te ci sono delle luci. Le conti. Sono tue.'],
-    poco: ['La cima è vicina.', 'Da qui si vede quasi tutta la strada.'],
-    ritorno: ['La montagna si riaccende piano.', 'Nello zaino c\'è una corda.'],
-    altra: ['Vieni da un\'altra montagna.', 'Le luci che hai portato restano accese.'],
-    magistrale: ['Una montagna nuova.', 'Quella di prima è accesa, laggiù.']
-  };
-  const INIZIATO = 'Perché hai iniziato?', CONTINUARE = 'Hai già fatto tutta questa strada. Che cosa ti fa continuare?';
-  const biglietto = (p, sup) => p === 'prato' || p === 'magistrale' ? INIZIATO : p === 'poco' ? 'Che cosa ti mancherà?' : p === 'ritorno' && !sup ? INIZIATO : CONTINUARE;
+  const { SCENE, biglietto } = window.GIOCO_MONDI.di('montagna').inizio;
   let passo = null;   // { fase: 'domanda'|'scena'|'biglietto', p }
   function host() {
     const pf = document.getElementById('pfMappa'), hm = document.getElementById('hMappa');

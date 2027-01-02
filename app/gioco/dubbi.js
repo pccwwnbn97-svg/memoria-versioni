@@ -66,7 +66,8 @@
     return L.filter(d => d.stato === 'aperto').sort((a, b) => (b.ex === esameVicino) - (a.ex === esameVicino) || String(a.nato).localeCompare(String(b.nato))).slice(0, 6);
   }
   // una battuta, sempre la stessa per quel Dubbio in quel giorno (niente casualità che cambia a ogni apertura)
-  function battuta(d, oggi) { const B = BATTUTE[d.specie] || BATTUTE.nebbiolo; let h = 0; for (const c of d.key + (oggi || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return B[h % B.length]; }
+  // altre: le battute in più del mondo di adesso ({ specie: […] }, web/gioco/mondi.js, «dubbi»)
+  function battuta(d, oggi, altre) { const B = (BATTUTE[d.specie] || BATTUTE.nebbiolo).concat((altre && altre[d.specie]) || []); let h = 0; for (const c of d.key + (oggi || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return B[h % B.length]; }
   // le battute dei Gemelli hanno già le loro virgolette (anche tradotte: „…“, "…")
   const virgolette = t => /^[«„"“]/.test(t) ? t : '«' + t + '»';
   return { SPECIE, NOMI, BATTUTE, SVG, GIUSTE, virgolette, specieDi, elenco, nuoviAmici, perMappa, battuta, norm };

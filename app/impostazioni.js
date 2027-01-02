@@ -1,7 +1,7 @@
 /* B4 · Impostazioni: quello che decidi (il Profilo mostra quello che hai fatto).
-   Una pagina sola con ricerca: Studio, Notifiche, IA, Cartelle, Telefono, Aspetto e lingua, Dati.
+   Una pagina con le schede in alto (#impTabs) e la ricerca, che guarda in tutte: Studio, Notifiche, IA, Cartelle, Telefono, Aspetto e lingua, Dati.
    Ogni impostazione sta in un posto solo; dalle altre pagine si arriva con #impostazioni/<parte>.
-   IA, cartelle e corso si cambiano in una finestra con quella parte sola (web/onboarding.js, NS.setup(parte, { solo: true })).
+   IA, cartelle e corso si cambiano in una finestra con quella parte sola (web/onboarding.js, NS.setup(parte)).
    Sul telefono (niente NS.api) IA, cartelle e corso non ci sono: si cambiano sul computer. */
 (() => {
 const $ = i => document.getElementById(i);
@@ -11,13 +11,6 @@ const NSP = window.NS_PROFILE || {}, INFO = (window.NS && window.NS.info) || {};
 const desk = () => !!(window.NS && window.NS.api);
 const MODI = Object.fromEntries(window.MODALITA.elenco().map(m => [m.k, m.breve || m.nome]));
 
-/* ---------- Aspetto: colori chiari, scuri o come il sistema (resta su questo dispositivo) ---------- */
-const TEMA = 'memoria.tema';
-function tema(v) {
-  if (v === 'light' || v === 'dark') document.documentElement.dataset.theme = v; else delete document.documentElement.dataset.theme;
-}
-try { tema(localStorage.getItem(TEMA) || ''); } catch (e) { /* niente */ }
-
 // PLAN-6, punto 4: funzioni spente in questa modalità che si possono accendere (web/modalita.js, «accendibili»).
 // La scelta sta nel piano (st.funzioni): copia dei dati e telefono.
 const FUNZT = { piano: ['Piano', 'Calendario, sessioni e impegni, come per gli esami.'], padronanza: ['Padronanza', 'Quanto sai di ogni argomento, dalle prove delle sessioni.'], simulazioni: ['Prova a voce', 'Domande a voce con il timer, come un orale.'] };
@@ -26,6 +19,8 @@ function funzioniHtml() {
   if (!acc.length || !PI || !PI.st) return '';
   return `<fieldset class="impfz"><legend class="small"><b>${H(T('Funzioni da accendere'))}</b></legend>${acc.map(f => `<label class="small"><input type="checkbox" data-funz="${f}"${M.accesa(mode, f, PI.st.funzioni) ? ' checked' : ''}> <b>${H(T((FUNZT[f] || [f])[0]))}</b> · ${H(T((FUNZT[f] || ['', ''])[1]))}</label>`).join('<br>')}</fieldset>`;
 }
+document.addEventListener('change', e => { if (e.target.id === 'impBreve' && window.STRUTTURA) window.STRUTTURA.mostraTutto(!e.target.checked); });
+document.addEventListener('change', e => { const m = e.target.dataset && e.target.dataset.menu; if (m && window.ALBERO) window.ALBERO.imposta({ [m]: e.target.checked }); });
 document.addEventListener('change', e => {
   const c = e.target.closest && e.target.closest('[data-funz]'); if (!c || !window.PIANO || !window.PIANO.funzione) return;
   window.PIANO.funzione(c.dataset.funz, c.checked);
@@ -35,7 +30,7 @@ function schede() {
   if (c) {
     const uni = NSP.universita && NSP.universita.nome;
     c.innerHTML = `<h3>${H(T('Corso e modalità'))}</h3><p class="small">${H(T(MODI[NSP.modalita || 'studente'] || 'Studente'))}${NSP.corsoDiLaurea ? ' · ' + H(NSP.corsoDiLaurea) : ''}${uni ? ' · ' + H(uni) : ''}</p>
-      <div class="row"><button type="button" class="btn" data-imp="corso">${H(T('Cambia'))}</button></div>${funzioniHtml()}${window.DUEMODI ? window.DUEMODI.impostazioniHtml() : ''}`;
+      <div class="row"><button type="button" class="btn" data-imp="corso">${H(T('Cambia'))}</button>${(NSP.modalita || 'studente') === 'studente' ? `<button type="button" class="btn" data-imp="piano">${H(T('Ricarica il piano di studi'))}</button>` : ''}</div>${funzioniHtml()}${window.DUEMODI ? window.DUEMODI.impostazioniHtml() : ''}`;
   }
   const ia = $('impIa');
   if (ia) {
@@ -50,7 +45,8 @@ function schede() {
       <p class="small mut">${H(T('Slide, sbobine e appunti: l\'app li legge per argomenti, quiz e ricerca.'))}</p>
       <div class="row"><button type="button" class="btn" data-imp="cartelle">${H(T('Scegli'))}</button><button type="button" class="btn" data-imp="materiale">${H(T('Materiale per esame'))}</button></div>`;
   }
-  const sel = $('impTema'); if (sel) { try { sel.value = localStorage.getItem(TEMA) || ''; } catch (e) { /* niente */ } }
+  if ($('impBreve') && window.STRUTTURA) $('impBreve').checked = window.STRUTTURA.breve();
+  if (window.ALBERO) { const m = window.ALBERO.menu(); document.querySelectorAll('[data-menu]').forEach(c => { c.checked = m[c.dataset.menu]; }); }
   const lang = $('pfLang');
   if (lang && window.I18N && !lang.firstChild) {
     lang.innerHTML = window.I18N.select('id="pfLangSel" aria-label="Lingua dell\'app"');
@@ -61,8 +57,11 @@ function schede() {
 
 /* ---------- Ricerca: mostra solo i riquadri che contengono le parole (nella lingua dell'app) ---------- */
 const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// la scheda aperta viene dall'indirizzo (LAB.impParte); senza, o se qui non c'è, la prima
+function parte() { const L = [...document.querySelectorAll('#impTabs [data-impt]')].filter(a => !a.hidden).map(a => a.dataset.impt), p = window.LAB && window.LAB.impParte; return L.includes(p) ? p : L[0]; }
 function cerca(q) {
-  const n = norm(q).trim(), sez = [...document.querySelectorAll('#v-impostazioni .impsez')];
+  const n = norm(q).trim(), sez = [...document.querySelectorAll('#v-impostazioni .impsez')], qui = parte();
+  for (const a of document.querySelectorAll('#impTabs [data-impt]')) { const on = !n && a.dataset.impt === qui; a.setAttribute('aria-selected', String(on)); a.tabIndex = a.dataset.impt === qui ? 0 : -1; }
   let tot = 0;
   for (const s of sez) {
     if (s.dataset.desk && !desk()) { s.hidden = true; continue; }
@@ -74,24 +73,22 @@ function cerca(q) {
       p.classList.toggle('impoff', !ok);
       if (ok && !(p.dataset.desk && !desk())) vis++;
     }
-    const tutta = !n || titolo.includes(n) || vis > 0 || (!pezzi.length && norm(s.textContent).includes(n));
+    const tutta = !n ? s.dataset.sez === qui : titolo.includes(n) || vis > 0 || (!pezzi.length && norm(s.textContent).includes(n));
     s.hidden = !tutta; if (tutta) tot++;
   }
   const out = $('impQn'); if (out) out.textContent = n ? (tot ? '' : T('Nessuna impostazione trovata.')) : '';
 }
 
 document.addEventListener('input', e => { if (e.target && e.target.id === 'impQ') cerca(e.target.value); });
-document.addEventListener('change', e => {
-  if (e.target && e.target.id === 'impTema') { try { localStorage.setItem(TEMA, e.target.value); } catch (er) { /* niente */ } tema(e.target.value); }
-});
 document.addEventListener('click', e => {
-  const b = e.target.closest('#v-impostazioni [data-imp], #impTutta'); if (!b || !window.NS || !window.NS.setup) return;
-  if (b.id === 'impTutta') window.NS.setup('corso'); else window.NS.setup(b.dataset.imp, { solo: true });
+  const b = e.target.closest('#v-impostazioni [data-imp]'); if (!b || !window.NS || !window.NS.setup) return;
+  window.NS.setup(b.dataset.imp);
 });
 
 window.LAB = window.LAB || {};
 const prima = window.LAB.show_impostazioni;
-window.LAB.show_impostazioni = () => { if (prima) prima(); schede(); const q = $('impQ'); cerca(q ? q.value : ''); };
-window.IMPOSTAZIONI = { cerca, schede, tema };
-schede();
+// da una scheda all'altra (o da un collegamento) la ricerca si svuota: si vede la scheda chiesta
+window.LAB.show_impostazioni = cambio => { if (prima) prima(); schede(); const q = $('impQ'); if (q && (cambio || window.LAB.impParte)) q.value = ''; cerca(q ? q.value : ''); };
+window.IMPOSTAZIONI = { cerca, schede };
+schede(); cerca('');
 })();

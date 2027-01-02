@@ -168,8 +168,8 @@ footer .logo{font-size:20px;color:var(--ink)}
       <div><em>I</em><b>Planner</b><p>Divide gli argomenti nei giorni fino all'esame e si riadatta quando salti un giorno.</p></div>
       <div><em>II</em><b>Sessione guidata</b><p>Un timer a passi: leggi, ripeti a voce, pagina bianca, quiz.</p></div>
       <div><em>III</em><b>Flashcard</b><p>Ripasso a intervalli, anche degli esami già dati.</p></div>
-      <div><em>IV</em><b>Orale simulato</b><p>Domande come all'esame, con il voto e quello che mancava.</p></div>
-      <div><em>V</em><b>Lettura attiva</b><p>Evidenzi, prendi note e crei carte direttamente su PDF, Word e slide.</p></div>
+      <div><em>IV</em><b>Orale simulato</b><p>L'app fa la domanda, tu rispondi a voce, poi riascolti e confronti. Anche senza IA.</p></div>
+      <div><em>V</em><b>Lettura attiva</b><p>Evidenzi, prendi note e crei carte su PDF, Word e slide. Sui PDF scrivi anche con la penna.</p></div>
       <div><em>VI</em><b>Archivio degli errori</b><p>Raccoglie gli errori dei quiz e dell'orale e te li fa ripassare.</p></div>
       <div><em>VII</em><b>Padronanza</b><p>Per ogni argomento: da iniziare, fragile, in costruzione o solido, con il perché.</p></div>
       <div><em>VIII</em><b>Esplora</b><p>Atlante, meccanismi, articoli e molecole per andare oltre il programma.</p></div>
@@ -183,8 +183,8 @@ footer .logo{font-size:20px;color:var(--ink)}
     <p class="intro" id="verIntro">Una volta installata, Memoria si aggiorna da sola all'apertura.</p>
     <div class="os">
       <div><h3>macOS</h3><div id="osMac"></div><p>Apri il file .dmg e trascina Memoria in Applicazioni.</p></div>
-      <div><h3>Windows</h3><div id="osWin"></div><p>Il file di installazione per Windows arriverà in una prossima versione.</p></div>
-      <div><h3>Linux</h3><div id="osLin"></div><p>I file per Linux arriveranno in una prossima versione.</p></div>
+      <div><h3>Windows</h3><div id="osWin"></div><p>Apri il file .exe. Se compare «Windows ha protetto il PC»: Ulteriori informazioni › Esegui comunque. Non l'abbiamo ancora provato su un computer vero.</p></div>
+      <div><h3>Linux</h3><div id="osLin"></div><p>Tasto destro sul file › Proprietà › Permessi › «Consenti l'esecuzione», poi doppio clic. Non l'abbiamo ancora provato su un computer vero.</p></div>
     </div>
   </div>
 </section>
@@ -268,7 +268,7 @@ footer .logo{font-size:20px;color:var(--ink)}
     if (file.and) {
       $('andNota').textContent = 'Apri questa pagina sul telefono, scarica il file .apk e aprilo: Android chiede di consentire l\'installazione da questa fonte (si fa una volta). Gli aggiornamenti per Android, per ora, si scaricano da qui.';
       $('telSt').textContent = 'Android';
-      $('telIntro').textContent = 'Su Android Memoria c\'è già: il planner, le flashcard, le sessioni e gli impegni funzionano anche senza computer; l\'IA e le cartelle dei file restano sul computer. Per avere il tuo corso e i tuoi esami: sul computer apri Piano › Promemoria › «Porta sul telefono», scarica il file e aprilo nell\'app del telefono con «Unisci un file».';
+      $('telIntro').textContent = 'Su Android Memoria c\'è già: il planner, le flashcard, le sessioni e gli impegni funzionano anche senza computer; l\'IA e le cartelle dei file restano sul computer. Per avere il tuo corso e i tuoi esami: sul computer apri Impostazioni › Telefono › «Porta sul telefono», scarica il file e aprilo nell\'app del telefono con «Unisci un file».';
     }
     if (ver) { $('verIntro').textContent = `Versione ${ver}. Una volta installata, Memoria si aggiorna da sola all'apertura.`; $('novita').textContent = 'Versione ' + ver; }
     // pulsante principale: il file giusto per questo computer

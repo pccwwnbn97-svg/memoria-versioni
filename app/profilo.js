@@ -1,11 +1,10 @@
-/* Profilo: riepilogo dello studio, grafici e galleria dei file generati. */
+/* Profilo: riepilogo dello studio, grafici; «Tutti i miei lavori» è web/mieiui.js. */
 (() => {
 const PI = window.PIANO, L = window.LAB, G = () => window.GUIDA;
 if (!PI || !L) return;
 const $ = i => document.getElementById(i);
 const H = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const E = PI.E, ORDER = PI.ORDER;
-const FM = /Mac/i.test(navigator.platform || navigator.userAgent) ? 'Finder' : /Win/i.test(navigator.platform || navigator.userAgent) ? 'Esplora file' : 'cartella';
 const GRAD = (window.NS_PROFILE || {}).scadenza || '2099-12-31', SES_MIN = 160;
 const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -28,10 +27,27 @@ function stats() {
   const weak = Object.values(st.weak || {});
   const ses = G() ? G().sessions() : {};
   const sesDone = Object.values(ses).filter(x => x && x.done && Object.values(x.done).some(Boolean)).length;
-  const files = G() ? G().files().length : 0;
+  const files = window.MIEIUI ? window.MIEIUI.tutti().length : 0;
   const sup = ((window.NS_PROFILE || {}).superati || []).filter(f => !f.idoneita).length, passed = ORDER.filter(k => PI.exStatus(k) === 'passed').length + sup, tutti = ORDER.length + sup;
   return { tot, streak, cards, weak, sesDone, files, passed, tutti, ses };
 }
+// i numeri in alto; il terzo campo dice che è un voto (resta fuori da «Condividi» finché non lo accendi)
+function numeri(s, f) {
+  const k = [
+    [hrs(s.tot), 'ore di studio registrate'],
+    [s.streak, s.streak === 1 ? 'giorno con studio' : 'giorni con studio'],
+    [s.sesDone, 'sessioni guidate'],
+    [s.cards.length, 'flashcard nel mazzo'],
+    [s.files, 'lavori fatti qui'],
+  ];
+  // esami, voti e CFU solo dove ci sono (web/modalita.js: PhD e Curiosi non li hanno)
+  const fz = x => !L.funzione || L.funzione(x);
+  if (fz('appelli')) k.push([`${s.passed}/${s.tutti}`, 'esami superati']);
+  if (f && f.media && fz('media')) k.push([f.media.toFixed(2).replace('.', ','), 'media degli esami fatti', 1]);
+  if (f && f.cfu && fz('cfu')) k.push([f.cfu, 'CFU degli esami fatti']);
+  return k;
+}
+L.numeri = () => numeri(stats(), L.fattiStats ? L.fattiStats() : null);
 function renderTop() {
   const s = stats(), f = L.fattiStats ? L.fattiStats() : null, t = PI.today(), dl = PI.diff(t, GRAD);
   const hr = new Date().getHours();
@@ -39,18 +55,7 @@ function renderTop() {
   const nx = PI.nextExam && PI.nextExam();
   if (L.funzione && !L.funzione('appelli')) $('pfSub').textContent = (window.NS_PROFILE || {}).corsoDiLaurea || 'Il tuo percorso';   // niente scadenze d'esame
   else $('pfSub').textContent = `${(window.NS_PROFILE || {}).corsoDiLaurea || 'Il tuo percorso'} · ${dl > 0 ? dl + ' giorni alla scadenza (' + GRAD.split('-').reverse().join('/') + ')' : 'scadenza raggiunta'}${nx ? ' · prossimo esame: ' + E[nx.id].k + ' il ' + fmtD(nx.ex) : ''}`;
-  const k = [
-    [hrs(s.tot), 'ore di studio registrate'],
-    [s.streak, s.streak === 1 ? 'giorno con studio' : 'giorni con studio'],
-    [s.sesDone, 'sessioni guidate'],
-    [s.cards.length, 'flashcard nel mazzo'],
-    [s.files, 'file nella galleria'],
-  ];
-  // esami, voti e CFU solo dove ci sono (web/modalita.js: PhD e Curiosi non li hanno)
-  const fz = x => !L.funzione || L.funzione(x);
-  if (fz('appelli')) k.push([`${s.passed}/${s.tutti}`, 'esami superati']);
-  if (f && f.media && fz('media')) k.push([f.media.toFixed(2).replace('.', ','), 'media degli esami fatti']);
-  if (f && f.cfu && fz('cfu')) k.push([f.cfu, 'CFU degli esami fatti']);
+  const k = numeri(s, f);
   $('pfKpi').innerHTML = k.map(([b, l]) => `<div class="kpi"><b>${H(b)}</b><span>${H(l)}</span></div>`).join('');
 }
 
@@ -103,7 +108,7 @@ function renderExams() {
     const pct = status === 'passed' ? 100 : Math.round(done.size / tot * 100);
     const cards = Object.values(st.cards || {}).filter(c => c.ex === k).length;
     const weak = Object.values(st.weak || {}).filter(w => w.ex === k && !w.done).length;
-    return `<div class="pfr" data-k="${H(k)}"><div class="exn"><i style="background:${e.c}"></i><b>${H(e.k)}</b><span class="small mut">${status === 'passed' ? 'superato' + (g ? ' · ' + H(g) : '') : b ? 'appello ' + fmtD(b.ex) + (b.ex >= t ? ' · tra ' + PI.diff(t, b.ex) + ' g' : '') : 'appello da inserire'}</span>${e.modSep ? `<span class="small mut">${ids.filter(id => E[id].votoMod).length} di ${ids.length} moduli con voto</span>` : ''}${status !== 'passed' && PI.appelliEd && !e.modSep ? PI.appelliEd(k) : ''}</div>
+    return `<div class="pfr" data-k="${H(k)}"><div class="exn"><i style="background:${e.c}"></i><b translate="no">${H(e.n || e.k)}</b><span class="small mut">${status === 'passed' ? 'superato' + (g ? ' · ' + H(g) : '') : b ? 'appello ' + fmtD(b.ex) + (b.ex >= t ? ' · tra ' + PI.diff(t, b.ex) + ' g' : '') : 'appello da inserire'}</span>${e.modSep ? `<span class="small mut">${ids.filter(id => E[id].votoMod).length} di ${ids.length} moduli con voto</span>` : ''}${status !== 'passed' && PI.appelliEd && !e.modSep ? PI.appelliEd(k) : ''}</div>
       <div class="exbar" title="${done.size} argomenti su ${tot} studiati"><i style="width:${pct}%;background:${e.c}"></i></div>
       <div class="exnum"><b>${pct}%</b><span class="small mut">${done.size}/${tot} argomenti · ${cards} carte · ${weak} punti deboli</span></div></div>`;
   });
@@ -114,7 +119,7 @@ function cardChart() {
   const g = [['Nuove', C.filter(c => !c.step).length, 'n'], ['In consolidamento', C.filter(c => c.step >= 1 && c.step < 4).length, 'm'], ['Consolidate', C.filter(c => c.step >= 4).length, 'c']];
   const due = C.filter(c => c.due <= t).length, max = Math.max(1, ...g.map(x => x[1]));
   return `<div class="ch"><div class="chhead"><h3>Flashcard</h3><span class="small mut">${due} da ripassare oggi</span></div>
-    ${g.map(([l, n, c]) => `<div class="hrow" title="${l}: ${n}"><span>${l}</span><div class="hbar"><i class="${c}" style="width:${n / max * 100}%"></i></div><b>${n}</b></div>`).join('')}</div>`;
+    ${g.map(([l, n, c]) => `<div class="barrow" title="${l}: ${n}"><span>${l}</span><div class="hbar"><i class="${c}" style="width:${n / max * 100}%"></i></div><b>${n}</b></div>`).join('')}</div>`;
 }
 function lineChart(pts, max, unit, label, color, min) {
   min = min || 0;
@@ -142,67 +147,6 @@ function renderSessions() {
   const sez = $('pf-sessioni'); if (sez) sez.classList.toggle('vuota', !g);
 }
 
-/* ---------------- galleria ---------------- */
-let gEx = 'all', gTy = 'all', gQ = '', scanned = [], excerpts = {};
-const tyOf = f => f.ty === 'sessione' ? 'sessione' : 'chat';
-const TYL = { chat: 'Dalla chat', sessione: 'Appunti di sessione' };
-function allFiles() {
-  const own = G() ? G().files() : [], seen = new Set(own.filter(f => f.path).map(f => f.path));
-  return [...own, ...scanned.filter(f => !seen.has(f.path))].sort((a, b) => String(b.at).localeCompare(String(a.at)));
-}
-async function scan(manual) {
-  const g = G(); if (!g || !g.fsOk()) { if (manual) $('glMsg').textContent = 'Per cercare i file nelle cartelle apri l\'app installata e collega le cartelle.'; return; }
-  const desk = g.desk(), out = [];
-  for (const k of ORDER) {
-    const base = g.exDir(k) + '/APPUNTI SESSIONI';
-    for (const [dir, ty] of [[base, 'sessione'], [base + '/Chat', 'chat']]) {
-      let ents = []; try { ents = await desk.fs.readdir(dir); } catch (e) { continue; }
-      for (const x of ents) if (!x.isDirectory && /\.md$/i.test(x.name)) {
-        const p = dir + '/' + x.name; let at = (x.name.match(/^\d{4}-\d\d-\d\d/) || [''])[0];
-        try { const s = await desk.fs.stat(p); at = new Date(s.mtimeMs).toISOString(); } catch (e) {}
-        out.push({ id: 'fs:' + p, name: x.name, ex: k, at, path: p, ty });
-      }
-    }
-  }
-  scanned = out;
-  if (manual) $('glMsg').textContent = `Trovati ${out.length} file nelle cartelle APPUNTI SESSIONI.`;
-  renderGallery();
-}
-async function excerpt(f) {
-  if (excerpts[f.id] != null) return;
-  excerpts[f.id] = '';
-  let t = f.text || '';
-  const g = G();
-  if (!t && f.path && g && g.fsOk()) { try { t = await g.desk().fs.readFile(f.path, 'utf8'); } catch (e) { t = ''; } }
-  excerpts[f.id] = t.replace(/^#.*\n+/, '').replace(/^\*.*\*\n+/, '').replace(/[#*_>`\[\]]/g, '').replace(/\(https?:[^)]*\)/g, '').replace(/\s+/g, ' ').trim().slice(0, 220);
-  const el = document.querySelector(`.glc[data-id="${CSS.escape(f.id)}"] .gle`); if (el) el.textContent = excerpts[f.id];
-}
-function renderGallery() {
-  const fs = allFiles();
-  const exs = ORDER.filter(k => fs.some(f => f.ex === k));
-  $('glEx').innerHTML = [['all', 'Tutti gli esami'], ...exs.map(k => [k, E[k].k])].map(([k, l]) => `<button type="button" data-ex="${k}" aria-pressed="${gEx === k}">${k !== 'all' ? `<i style="background:${E[k].c}"></i>` : ''}${H(l)}</button>`).join('');
-  $('glTy').innerHTML = [['all', 'Tutto'], ['chat', 'Dalla chat'], ['sessione', 'Appunti di sessione']].map(([k, l]) => `<button type="button" data-ty="${k}" aria-pressed="${gTy === k}">${l}</button>`).join('');
-  const q = gQ.trim().toLowerCase();
-  const list = fs.filter(f => (gEx === 'all' || f.ex === gEx) && (gTy === 'all' || tyOf(f) === gTy) && (!q || f.name.toLowerCase().includes(q)));
-  $('glGrid').innerHTML = list.length ? list.slice(0, 120).map(f => { const e = E[f.ex] || { k: '', c: '#999' }, title = f.name.replace(/^\d{4}-\d\d-\d\d - /, '').replace(/\.md$/i, ''), ty = tyOf(f);
-    return `<article class="glc" data-id="${H(f.id)}" style="--c:${e.c}"><button type="button" class="glo" data-open="${H(f.id)}"><span class="glt">${H(TYL[ty])}</span><b>${H(title)}</b><span class="gle">${H(excerpts[f.id] || '')}</span></button>
-      <footer><span class="glx"><i></i>${H(e.k)}</span><span>${fmtD(f.at)}</span>${f.path ? `<button type="button" class="x" data-show="${H(f.id)}" aria-label="Mostra in ${FM}" title="Mostra in ${FM}">↗</button>` : ''}</footer></article>`; }).join('')
-    : `<div class="glempty"><b>${fs.length ? 'Nessun file con questi filtri.' : 'La galleria è vuota.'}</b><p class="mut">${fs.length ? 'Cambia esame, tipo o ricerca.' : 'Salva una risposta della chat con «Salva file», oppure gli appunti di una sessione dalla sezione dei file: li ritrovi qui.'}</p></div>`;
-  list.slice(0, 40).forEach(excerpt);
-}
-function wire() {
-  $('glQ').addEventListener('input', e => { gQ = e.target.value; renderGallery(); });
-  $('glEx').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { gEx = b.dataset.ex; renderGallery(); } });
-  $('glTy').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { gTy = b.dataset.ty; renderGallery(); } });
-  $('glScan').onclick = () => scan(true);
-  $('glGrid').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return; const g = G();
-    const f = allFiles().find(x => x.id === (b.dataset.open || b.dataset.show)); if (!f || !g) return;
-    if (b.dataset.open) { if (f.path && g.fsOk()) g.viewFile(f.path); else if (f.text) g.viewNote(f.name, f.text); else $('glMsg').textContent = 'Questo file è nella cartella del computer: aprilo dall\'app installata.'; }
-    if (b.dataset.show && f.path && g.desk()) g.desk().shell.showItemInFolder(f.path).catch(() => { $('glMsg').textContent = 'File non trovato: forse è stato spostato.'; });
-  });
-}
-let wired = false, scannedOnce = false;
 // lingua dell'interfaccia: si sceglie qui e nella configurazione iniziale
 function lingua() {
   const box = $('pfLang'); if (!box || !window.I18N || box.firstChild) return;
@@ -211,9 +155,7 @@ function lingua() {
 }
 L.show_profilo = () => {
   lingua();
-  if (!wired) { wired = true; wire(); }
-  try { renderTop(); renderWeeks(); renderExams(); renderSessions(); renderGallery(); } catch (e) { console.warn(e); }
-  if (!scannedOnce && G() && G().fsOk()) { scannedOnce = true; scan(false); }
+  try { renderTop(); renderWeeks(); renderExams(); renderSessions(); } catch (e) { console.warn(e); }
 };
 // «Esami da fare» è una pagina del Profilo: stessi dati, disegnati con la panoramica
 L.show_dafare = () => L.show_profilo();

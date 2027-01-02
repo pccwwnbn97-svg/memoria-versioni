@@ -25,8 +25,11 @@
   const FUOCO = '<svg viewBox="-30 -40 60 50" width="120" height="100" aria-hidden="true" class="rf-fuoco"><path d="M-22 6 L22 -2 M-22 -2 L22 6" class="rf-legna"/><path d="M0 0 Q-14 -14 -2 -34 Q2 -20 8 -24 Q16 -10 0 0 Z" class="rf-fiamma"/><path d="M0 0 Q-6 -8 0 -18 Q6 -8 0 0 Z" class="rf-fiamma2"/></svg>';
   const BAITA = '<svg viewBox="-20 -22 40 30" width="46" height="34" aria-hidden="true"><path d="M-16 6 V-6 L0 -18 L16 -6 V6 Z" class="rf-muro"/><path d="M-19 -5 L0 -20 L19 -5" class="rf-tetto"/><rect x="-5" y="-4" width="10" height="10" class="rf-porta"/></svg>';
 
+  // nel deserto è una tenda sempre aperta (web/gioco/mondi.js, «rifugio»): stesse regole, stesso testo sulla porta
+  const icona = () => { const M = window.GIOCO_MONDI, r = window.GIOCO && window.GIOCO.acceso() && M ? M.parte('rifugio') : null; return (r && r.icona) || BAITA; };
+
   function apri(dove) {
-    if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'rf'; document.body.append(dlg); dlg.addEventListener('close', pulisci); }
+    if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'rf aspfisso'; document.body.append(dlg); dlg.addEventListener('close', pulisci); }
     dlg.setAttribute('aria-label', T('Rifugio'));
     if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
     vai(dove || '');
@@ -34,7 +37,7 @@
   // niente resta: il foglio da bruciare e il messaggio si svuotano sempre
   function pulisci() { if (!dlg) return; for (const t of dlg.querySelectorAll('textarea')) t.value = ''; }
   function testa() {
-    return `<div class="rf-testa">${BAITA}<h2>${H(T('Rifugio'))}</h2><span class="sp"></span><button type="button" class="btn sm" data-rf="chiudi">${H(T('Chiudi'))}</button></div>
+    return `<div class="rf-testa">${icona()}<h2>${H(T('Rifugio'))}</h2><span class="sp"></span><button type="button" class="btn sm" data-rf="chiudi">${H(T('Chiudi'))}</button></div>
       <p class="rf-porta-t">${H(T(PORTA))}</p>`;
   }
   const piede = () => `<p class="rf-aiuto-l"><button type="button" class="lnk" data-rf="aiuto">${H(T('È più di una giornata storta'))}</button></p>`;

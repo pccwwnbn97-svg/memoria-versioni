@@ -24,7 +24,7 @@
   function metti() {
     const vecchio = document.getElementById('aggBtn'); if (vecchio) vecchio.remove();
     if (!st) return;
-    const dove = piccolo() ? document.getElementById('railTop') : document.querySelector('#rail .rsec');
+    const dove = piccolo() ? document.getElementById('railTop') : document.querySelector('#rail .rgiu');
     if (!dove) return;
     const b = document.createElement('button');
     b.type = 'button'; b.id = 'aggBtn'; b.className = 'rv ragg' + (stato ? ' ' + stato : '');

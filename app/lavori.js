@@ -12,12 +12,12 @@
   const PREF = { progetto: 'pj', percorso: 'pc', tesi: 'ts', concorso: 'cn' };
   const TIPI = ['esame', 'progetto', 'percorso', 'tesi', 'concorso'];
   const SCHEDE = {
-    esame: [['panoramica', 'Panoramica'], ['argomenti', 'Argomenti'], ['materiale', 'Materiale'], ['errori', 'Errori e dubbi'], ['tentativi', 'Tentativi'], ['prove', 'Prove'], ['dati', 'Dati']],
-    progetto: [['panoramica', 'Panoramica'], ['domande', 'Domande e prove'], ['articoli', 'Articoli e dati'], ['dubbi', 'Dubbi e risultati negativi'], ['pubblicazioni', 'Pubblicazioni'], ['persone', 'Persone e scadenze'], ['diario', 'Diario'], ['foglietti', 'Foglietti']],
-    percorso: [['panoramica', 'Panoramica'], ['tappe', 'Tappe'], ['risorse', 'Libri video e link'], ['riprendere', 'Da riprendere'], ['dati', 'Dati']],
-    tesi: [['panoramica', 'Panoramica'], ['capitoli', 'Capitoli'], ['fonti', 'Fonti'], ['guida', 'Come si scrive'], ['regolamento', 'Regolamento'], ['controllo', 'Controllo del file'], ['ia', 'IA e registro'], ['relatore', 'Relatore'], ['consegna', 'Consegna e discussione'], ['foglietti', 'Foglietti']],
+    esame: [['panoramica', 'Panoramica'], ['argomenti', 'Argomenti'], ['materiale', 'Materiale'], ['miei', 'I miei lavori'], ['conversazioni', 'Conversazioni'], ['progetti', 'Progetti'], ['errori', 'Errori e dubbi'], ['tentativi', 'Tentativi'], ['prove', 'Prove'], ['dati', 'Dati']],
+    progetto: [['panoramica', 'Panoramica'], ['domande', 'Domande e prove'], ['articoli', 'Articoli e dati'], ['dubbi', 'Dubbi e risultati negativi'], ['pubblicazioni', 'Pubblicazioni'], ['persone', 'Persone e scadenze'], ['diario', 'Diario'], ['foglietti', 'Foglietti'], ['miei', 'I miei lavori'], ['conversazioni', 'Conversazioni']],
+    percorso: [['panoramica', 'Panoramica'], ['tappe', 'Tappe'], ['risorse', 'Libri video e link'], ['riprendere', 'Da riprendere'], ['miei', 'I miei lavori'], ['conversazioni', 'Conversazioni'], ['dati', 'Dati']],
+    tesi: [['panoramica', 'Panoramica'], ['capitoli', 'Capitoli'], ['fonti', 'Fonti'], ['guida', 'Come si scrive'], ['regolamento', 'Regolamento'], ['controllo', 'Controllo del file'], ['ia', 'IA e registro'], ['relatore', 'Relatore'], ['consegna', 'Consegna e discussione'], ['foglietti', 'Foglietti'], ['miei', 'I miei lavori'], ['conversazioni', 'Conversazioni']],
     // concorsi (PLAN-10): Argomenti ed Errori sono le schede dell'esame (web/esame.js), le altre le registra web/concorsi/ui.js
-    concorso: [['panoramica', 'Panoramica'], ['bando', 'Bando'], ['argomenti', 'Argomenti'], ['quiz', 'Quiz e simulazioni'], ['scritti', 'Scritti e orale'], ['norme', 'Norme'], ['errori', 'Errori e dubbi'], ['domanda', 'Domanda e titoli'], ['esiti', 'Esiti']]
+    concorso: [['panoramica', 'Panoramica'], ['bando', 'Bando'], ['argomenti', 'Argomenti'], ['quiz', 'Quiz e simulazioni'], ['scritti', 'Scritti e orale'], ['norme', 'Norme'], ['errori', 'Errori e dubbi'], ['domanda', 'Domanda e titoli'], ['esiti', 'Esiti'], ['miei', 'I miei lavori'], ['conversazioni', 'Conversazioni']]
   };
   // indirizzo della pagina comune: #esame/<codice>, #progetto/<codice>, #percorso/<codice>, #tesi/<codice>
   const RADICI = { esame: 'esame', progetto: 'progetto', percorso: 'percorso', tesi: 'tesi', concorso: 'concorso' };

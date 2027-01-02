@@ -15,50 +15,60 @@
 <meta name="claude:search" content="App di studio per qualsiasi corso universitario, con menu a sezioni. Home con novità da PubMed e bioRxiv, curiosità e flashcard a caso. Planner con calendario degli esami, timer della sessione, flashcard con ripasso distanziato, orale simulato con Claude e punti deboli. Esami già superati con voti, media e ripasso. Ricerca nei materiali dei corsi con risposte di Claude e fonti. Atlante anatomico del sistema nervoso con quiz. Meccanismi molecolari a cascata. Ricerca di articoli e scheda da journal club. Molecole, farmaci, bersagli e trial clinici da ChEMBL e ClinicalTrials.gov. Bioinformatica: libreria degli script e delle pipeline del computer da eseguire con output in diretta, editor di codice Python, R e Bash con esercizi corretti automaticamente, vocabolario, cheatsheet e quiz dei linguaggi, terminale. Simile a Anki, RStudio, un atlante di neuroanatomia e uno study planner.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications","full-access"]}</script>
 <script src="i18n.js"></script>
+<script src="aspetto.js"></script>
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#1d1533;--mut:#5f5675;--he:#33246e;--eo:#d4336c;--on-eo:#fff;--line:#e4def0;--soft:#f6f2fb;--card:#fff}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#13101a;--ink:#eee8f6;--mut:#aaa1be;--he:#251c4d;--eo:#ff6f9c;--on-eo:#1b1026;--line:#30293f;--soft:#1a1623;--card:#201a2c}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#13101a;--ink:#eee8f6;--mut:#aaa1be;--he:#251c4d;--eo:#ff6f9c;--on-eo:#1b1026;--line:#30293f;--soft:#1a1623;--card:#201a2c}
-#err{display:none;background:#d4336c;color:#fff;padding:12px 16px;font-size:15px}
+/* i colori, i caratteri e le misure dell'app: un tema (web/aspetto.js) cambia questi valori e niente altro.
+   .aspfisso: Rifugio, simulazioni, numeri di aiuto e «Torna all'originale» tengono sempre quelli di partenza */
+:root,.aspfisso{color-scheme:light;--bg:#fff;--ink:#1d1533;--mut:#5f5675;--he:#33246e;--eo:#d4336c;--on-eo:#fff;--line:#e4def0;--soft:#f6f2fb;--card:#fff;--link:#c42f64;--ok:#1b7a43;--ko:#b3261e;--warn:#955200;--ok-bg:#d3f9d8;--ko-bg:#ffe3e3;--warn-bg:#fff3bf;--on-st:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]),:root:not([data-theme=light]) .aspfisso{color-scheme:dark;--bg:#13101a;--ink:#eee8f6;--mut:#aaa1be;--he:#251c4d;--eo:#ff6f9c;--on-eo:#1b1026;--line:#30293f;--soft:#1a1623;--card:#201a2c;--link:#ff6f9c;--ok:#5fcf8f;--ko:#ff8f86;--warn:#f0b35e;--ok-bg:#1b4d24;--ko-bg:#5c1f1f;--warn-bg:#4d3a08;--on-st:#13101a}}
+:root[data-theme=dark],:root[data-theme=dark] .aspfisso{color-scheme:dark;--bg:#13101a;--ink:#eee8f6;--mut:#aaa1be;--he:#251c4d;--eo:#ff6f9c;--on-eo:#1b1026;--line:#30293f;--soft:#1a1623;--card:#201a2c;--link:#ff6f9c;--ok:#5fcf8f;--ko:#ff8f86;--warn:#f0b35e;--ok-bg:#1b4d24;--ko-bg:#5c1f1f;--warn-bg:#4d3a08;--on-st:#13101a}
+:root,.aspfisso{--on-he:#fff;--acc:var(--eo);--hl:#ffe08a;--on-hl:#1d1533;--menu:var(--card);--menu-ink:var(--ink);--menu-mut:var(--mut);--menu-line:var(--line);--menu-soft:var(--soft);--menu-att:var(--link);--fc:Inter,system-ui,sans-serif;--ft:Sora,Inter,system-ui,sans-serif}
+:root{--ang:1;--omb:1;--bor:1px;--sp:1;--gc:1;--gt:1;--ico:1;--tr:100%}
+.aspfisso{background:var(--bg);color:var(--ink);font-family:var(--fc)}
+#err{display:none;background:#d4336c;color:#fff;padding:12px 16px;font-size:calc(15px*var(--gc))}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:24px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Sora,Inter,system-ui,sans-serif;line-height:1.05;margin:0}
-h1{font-size:clamp(34px,5vw,52px);font-weight:700}
-h2{font-size:clamp(24px,3vw,32px);font-weight:600}
-h3{font-size:18px;font-weight:600;line-height:1.25}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(16px*var(--gc))/1.55 var(--fc);overflow-x:clip}
+h1,h2,h3{font-family:var(--ft);line-height:1.05;margin:0}
+h1{font-size:calc(clamp(34px,5vw,52px)*var(--gt));font-weight:700}
+h2{font-size:calc(clamp(24px,3vw,32px)*var(--gt));font-weight:600}
+h3{font-size:calc(18px*var(--gt));font-weight:600;line-height:1.25}
 p{margin:0}
-.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+:where(a){color:var(--link)}
+:where(.top) :where(a){color:var(--on-he)}
+.band{padding-block:calc(clamp(28px,4vw,56px)*var(--sp));padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .soft{background:var(--soft)}
 .wrap{max-width:1240px;margin:0 auto}
 .mut{color:var(--mut)}
-.small{font-size:14px}
+.small{font-size:calc(14px*var(--gc))}
 button,input,select,textarea{font:inherit;color:inherit}
-.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer}
-.btn.pri{background:var(--eo);border-color:var(--eo);color:var(--on-eo,#fff)}
+.btn{min-height:44px;padding:0 16px;border-radius:calc(10px*var(--ang));border:var(--bor) solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:calc(15px*var(--gc));cursor:pointer}
+.btn.pri{background:var(--eo);border-color:var(--eo);color:var(--on-eo)}
 :focus-visible{outline:3px solid var(--eo);outline-offset:2px}
-input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px}
+input,select,textarea{font-size:calc(16px*var(--gc));min-height:44px;border:var(--bor) solid var(--line);border-radius:calc(10px*var(--ang));background:var(--card);padding:0 12px}
+input:where([type=checkbox],[type=radio]){width:18px;height:18px;min-height:0;padding:0;margin:0 4px 0 0;flex:none;vertical-align:-3px;accent-color:var(--eo)}@media (pointer:coarse){label:where(:has(> input[type=checkbox],> input[type=radio])){display:inline-block;padding-block:11px}label:where(.blk){display:block}}
 textarea{width:100%;min-height:96px;padding:10px 12px;resize:vertical}
 ul{margin:0;padding-left:20px}
 
-.top{background:var(--he);color:#fff}
+.top{background:var(--he);color:var(--on-he)}
 .hd{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.15fr) minmax(0,.8fr);gap:20px}
 .intro{display:flex;flex-direction:column;gap:14px}
-.sub{font-size:17px;opacity:.88}
-.top .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
-.top .btn.pri{background:var(--eo);border-color:var(--eo)}
+.sub{font-size:calc(17px*var(--gc));opacity:.88}
+.sub.mut{opacity:1}
+.top .btn{background:transparent;color:var(--on-he);border-color:color-mix(in srgb,var(--on-he) 40%,transparent)}
+.top .btn.pri{background:var(--eo);border-color:var(--eo);color:var(--on-eo)}
 .prog{display:flex;gap:4px}
-.prog i{flex:1;height:10px;border-radius:5px;background:rgba(255,255,255,.18)}
+.prog i{flex:1;height:10px;border-radius:calc(5px*var(--ang));background:color-mix(in srgb,var(--on-he) 18%,transparent)}
 .prog i.ok{background:var(--c)}
-.box{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px}
-.box .lbl{font-size:14px;opacity:.8}
-.big{font:600 clamp(20px,2.4vw,26px)/1.18 Sora,Inter,sans-serif}
-.huge{font:700 clamp(44px,6vw,64px)/1 Sora,Inter,sans-serif}
-.chip{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+.box{background:color-mix(in srgb,var(--on-he) 8%,transparent);border:1px solid color-mix(in srgb,var(--on-he) 16%,transparent);border-radius:calc(16px*var(--ang));padding:20px;display:flex;flex-direction:column;gap:10px}
+.box .lbl{font-size:calc(14px*var(--gc));opacity:.8}
+.big{font:600 calc(clamp(20px,2.4vw,26px)*var(--gt))/1.18 var(--ft)}
+.huge{font:700 calc(clamp(44px,6vw,64px)*var(--gt))/1 var(--ft)}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:calc(14px*var(--gc))}
 .chip::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
-.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.16)}
-.src{font-size:14px;opacity:.85}
+.tag{display:inline-block;font-size:calc(13px*var(--gc));padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--on-he) 16%,transparent)}
+.src{font-size:calc(14px*var(--gc));opacity:.85}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 
 .calw{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
@@ -66,167 +76,155 @@ ul{margin:0;padding-left:20px}
 .nav h2{flex:1;text-transform:capitalize}
 .nav .btn{min-width:44px;padding:0 12px}
 .wk,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.wk span{font-size:13px;color:var(--mut);padding:0 6px 4px}
-.cell{min-height:84px;border-radius:9px;border:1px solid var(--line);background:var(--bg);text-align:left;padding:6px 7px;display:flex;flex-direction:column;gap:2px;cursor:pointer;position:relative;overflow:hidden}
+.wk span{font-size:calc(13px*var(--gc));color:var(--mut);padding:0 6px 4px}
+.cell{min-height:84px;border-radius:calc(9px*var(--ang));border:var(--bor) solid var(--line);background:var(--bg);text-align:left;padding:6px 7px;display:flex;flex-direction:column;gap:2px;cursor:pointer;position:relative;overflow:hidden}
 .cell.s{background:var(--soft);border-color:var(--line)}
 .cell.s{background:color-mix(in srgb,var(--c) 15%,var(--bg));border-color:color-mix(in srgb,var(--c) 45%,var(--bg))}
-.cell .num{font-weight:600;font-size:14px}
-.cell .lab{font-size:13px;font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cell .ph{font-size:13px;line-height:1.2;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.cell.ex{background:var(--eo);border-color:var(--eo);color:var(--on-eo,#fff)}
-.cell.ex .ph{color:#fff;opacity:.9}
+.cell .num{font-weight:600;font-size:calc(14px*var(--gc))}
+.cell .lab{font-size:calc(13px*var(--gc));font-weight:600;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cell .ph{font-size:calc(13px*var(--gc));line-height:1.2;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cell.ex{background:var(--eo);border-color:var(--eo);color:var(--on-eo)}
+.cell.ex .ph{color:var(--on-eo);opacity:.9}
 .cell.out{opacity:.3}
 .cell.off .num{color:var(--mut)}
 .cell.miss .num{text-decoration:line-through;color:var(--mut)}
 .cell.tdy{outline:3px solid var(--ink);outline-offset:-2px}
 .cell.sel{box-shadow:0 0 0 3px var(--eo)}
-.cell .mk{position:absolute;top:5px;right:7px;font-weight:700;font-size:15px}
-.cell .fr{position:absolute;top:6px;left:auto;right:28px;font-size:11px;font-weight:700;color:var(--he)}
-.frclock{font:700 clamp(44px,8vw,84px)/1 Sora,Inter,sans-serif;font-variant-numeric:tabular-nums}
+.cell .mk{position:absolute;top:5px;right:7px;font-weight:700;font-size:calc(15px*var(--gc))}
+.cell .fr{position:absolute;top:6px;left:auto;right:28px;font-size:calc(11px*var(--gc));font-weight:700;color:var(--he)}
+.frclock{font:700 calc(clamp(44px,8vw,84px)*var(--gt))/1 var(--ft);font-variant-numeric:tabular-nums}
 .frtot{display:flex;gap:24px;flex-wrap:wrap;margin:14px 0}
-.frtot b{display:block;font-size:24px}
-.day{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
-.day .tp{font:600 19px/1.3 Sora,Inter,sans-serif}
-.day details{border-top:1px solid var(--line);padding-top:10px}
+.frtot b{display:block;font-size:calc(24px*var(--gc))}
+.day{background:var(--card);border:var(--bor) solid var(--line);border-radius:calc(16px*var(--ang));padding:20px;display:flex;flex-direction:column;gap:12px;position:sticky;top:16px}
+.day .tp{font:600 calc(19px*var(--gt))/1.3 var(--ft)}
+.day details{border-top:var(--bor) solid var(--line);padding-top:10px}
 .day summary{cursor:pointer;font-weight:600;min-height:32px}
-.day h4{margin:10px 0 4px;font-size:14px}
+.day h4{margin:10px 0 4px;font-size:calc(14px*var(--gt))}
 .st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .st .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 /* più sessioni al giorno; sessioni e materie insieme */
 .cell.multi{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 15%,var(--bg)) 55%,var(--soft) 55%)}
 .sesl2{display:grid;gap:8px;margin:10px 0}
-.sesr{border-left:4px solid var(--c);padding:6px 10px;border-radius:6px;background:var(--soft)}
+.sesr{border-left:4px solid var(--c);padding:6px 10px;border-radius:calc(6px*var(--ang));background:var(--soft)}
 .sesr.ok{opacity:.8}.sesr .sesh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.sesr .sesb .btn{min-height:32px;padding:4px 10px;font-size:13px}
+.sesr .sesb .btn{min-height:32px;padding:4px 10px;font-size:calc(13px*var(--gc))}
 .sesr .sesb .btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sesp{margin:0 0 4px}
 .tmsc{gap:12px;margin:6px 0}.tmsc select{max-width:100%}
-.stobar{gap:10px;align-items:center;flex-wrap:wrap}.stotab{width:100%;border-collapse:collapse;margin-top:10px;font-size:.9rem}.stotab th,.stotab td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line,#ddd)}
+.stobar{gap:10px;align-items:center;flex-wrap:wrap}.stotab{width:100%;border-collapse:collapse;margin-top:10px;font-size:calc(.9rem*var(--gc))}.stotab th,.stotab td{text-align:left;padding:6px 8px;border-bottom:var(--bor) solid var(--line)}
 .esiti{flex-wrap:wrap;gap:6px}
-.cell .evm{display:block;font-size:.68rem;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#evCfg{margin-top:14px}.evl{list-style:none;padding:0;margin:8px 0}.evl li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#e5e5e5)}.evl li[draggable]{cursor:grab}.evsett{display:grid;gap:6px;margin-top:8px}
-.schede{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px}.scheda fieldset{border:0;padding:0;margin:8px 0}.scheda legend{font-weight:600}.schedag{margin-top:8px;padding:8px;border-left:3px solid var(--acc,#3d6fe0)}.schedag ul{margin:4px 0 4px 18px}
-.arglist{list-style:decimal;padding-left:22px;margin:10px 0}.arglist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line,#e5e5e5)}.arglist .argt{flex:1 1 220px}.arglist .argops{display:flex;flex-wrap:wrap;gap:4px}.arglist .ant{flex-basis:100%}.argbar{gap:12px;align-items:center}
-@media print{body.stampa-storico *{visibility:hidden}body.stampa-storico #pf-storico,body.stampa-storico #pf-storico *{visibility:visible}body.stampa-storico #pf-storico{position:absolute;left:0;top:0;width:100%}body.stampa-storico .stobar{display:none}}
+.cell .evm{display:block;font-size:calc(.68rem*var(--gc));opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#evCfg{margin-top:14px}.evl{list-style:none;padding:0;margin:8px 0}.evl li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-bottom:var(--bor) solid var(--line)}.evl li[draggable]{cursor:grab}.evsett{display:grid;gap:6px;margin-top:8px}
+.schede{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px}.scheda fieldset{border:0;padding:0;margin:8px 0}.scheda legend{font-weight:600}.schedag{margin-top:8px;padding:8px;border-left:3px solid var(--acc)}.schedag ul{margin:4px 0 4px 18px}
+.arglist{list-style:decimal;padding-left:22px;margin:10px 0}.arglist li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-bottom:var(--bor) solid var(--line)}.arglist .argt{flex:1 1 220px}.arglist .argops{display:flex;flex-wrap:wrap;gap:4px}.arglist .ant{flex-basis:100%}.argbar{gap:12px;align-items:center}
 .orgg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:12px}
-.orgg .card label.blk,.day label.blk{display:block;margin:6px 0}
+label:where(.blk),.orgg .card label.blk,.day label.blk{display:block;margin:6px 0}
 .orgg .pers{display:grid;gap:6px}
 .orgg input[type=number]{width:5em}
 .orgg input[type=range]{width:min(220px,60%);vertical-align:middle}
 .anteprima li.cambia{font-weight:500}
-.ant,.sug{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:10px 0;background:var(--bg)}
+.ant,.sug{border:var(--bor) solid var(--line);border-radius:calc(8px*var(--ang));padding:10px 12px;margin:10px 0;background:var(--bg)}
 #insSug .sug{margin:0 0 10px}
-.warn{color:var(--warn,#a4441c)}
+.warn{color:var(--warn)}
 .stats{display:flex;gap:24px;flex-wrap:wrap;margin-top:18px}
-.stats b{display:block;font:700 28px/1.1 Sora,Inter,sans-serif}
+.stats b{display:block;font:700 calc(28px*var(--gt))/1.1 var(--ft)}
 
 .ses-bar{display:flex;gap:4px;margin:22px 0 18px;height:44px}
-.ses-bar div{border-radius:8px;display:flex;align-items:center;padding:0 12px;font-weight:600;font-size:14px;color:#fff;white-space:nowrap;overflow:hidden}
+.ses-bar div{border-radius:calc(8px*var(--ang));display:flex;align-items:center;padding:0 12px;font-weight:600;font-size:calc(14px*var(--gc));color:#fff;white-space:nowrap;overflow:hidden}
 .sesg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.sesg > div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.sesg > div{background:var(--card);border:var(--bor) solid var(--line);border-radius:calc(16px*var(--ang));padding:20px}
 .sesg h3{margin-bottom:10px}
 .sesg li{margin-bottom:8px}
 .why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
 
 .tlh{display:flex;flex-direction:column;gap:8px;margin-bottom:22px}
 .tl{display:grid;grid-template-columns:230px minmax(0,1fr);gap:6px 16px;align-items:center}
-.tl .nm{font-size:15px;font-weight:500}
-.trk{position:relative;height:30px;border-radius:6px;background:var(--bg)}
+.tl .nm{font-size:calc(15px*var(--gc));font-weight:500}
+.trk{position:relative;height:30px;border-radius:calc(6px*var(--ang));background:var(--bg)}
 .trk.ax{height:22px;background:none}
 .trk .ses{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--eo) 12%,transparent)}
-.trk .bar{position:absolute;top:5px;bottom:5px;border-radius:5px;background:var(--c)}
+.trk .bar{position:absolute;top:5px;bottom:5px;border-radius:calc(5px*var(--ang));background:var(--c)}
 .trk .ex{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--eo);border:2px solid var(--bg)}
 .trk .now{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
 .trk .dl{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed var(--mut)}
-.trk.ax span{position:absolute;font-size:13px;color:var(--mut);white-space:nowrap;transform:translateX(2px)}
-.sesl{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-top:14px}
+.trk.ax span{position:absolute;font-size:calc(13px*var(--gc));color:var(--mut);white-space:nowrap;transform:translateX(2px)}
+.sesl{display:flex;gap:18px;flex-wrap:wrap;font-size:calc(14px*var(--gc));color:var(--mut);margin-top:14px}
 
 .exl{display:flex;flex-direction:column;gap:10px;margin-top:20px}
 .exr .modDx .row{display:flex;gap:12px;align-items:end}
 .exr .modDx{grid-column:2/-1;display:flex;flex-direction:column;gap:8px;align-self:start}
 /* ogni esame col suo colore a sinistra; un esame diviso in moduli è una scheda sola con dentro i moduli numerati */
 .exl>.exr{border-left:6px solid var(--c, var(--line))}
-.exgrp{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:14px;background:var(--card);padding:0 0 12px}
+.exgrp{border:var(--bor) solid var(--line);border-left:6px solid var(--c);border-radius:calc(14px*var(--ang));background:var(--card);padding:0 0 12px}
 .exgrp .exr.grph{border:0;background:none}
 .exgrp .grpm{display:flex;flex-direction:column;gap:10px;padding:0 16px}
 .exgrp .grpm .exr{border:1px solid color-mix(in srgb,var(--c) 40%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--card))}
-.exr .modtag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 22%,transparent)}
-.exr .modn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--c);color:#fff;font-size:13px;font-weight:700}
+.exr .modtag{font-size:calc(12px*var(--gc));font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 22%,transparent)}
+.exr .modn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:color-mix(in srgb,var(--c) 76%,#000);color:#fff;font-size:calc(13px*var(--gc));font-weight:700}
 .chip:has(.modn)::before{display:none}
-.exr{display:grid;grid-template-columns:minmax(0,1fr) 170px 160px 90px;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.exr{display:grid;grid-template-columns:minmax(0,1fr) 170px 160px 90px;gap:12px;align-items:center;background:var(--card);border:var(--bor) solid var(--line);border-radius:calc(14px*var(--ang));padding:14px 16px}
 .exr.pass{opacity:.7}
-.exr .supp{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:10px;display:grid;gap:8px}
+.exr .supp{grid-column:1/-1;border-top:var(--bor) dashed var(--line);padding-top:10px;display:grid;gap:8px}
 .exr .supp .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.exsup{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:10px}
+.exsup{margin-top:22px;background:var(--card);border:var(--bor) solid var(--line);border-radius:calc(14px*var(--ang));padding:14px 16px;display:grid;gap:10px}
 .exsup h3{margin:0}
 .supl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.supl li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:6px}
+.supl li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:baseline;border-bottom:var(--bor) solid var(--line);padding-bottom:6px}
 .supl .vt{font-weight:700}
 .exsup .row{display:flex;flex-wrap:wrap;gap:10px}
-.nsapp{grid-column:1/-1;padding:14px 16px;border:1px dashed var(--line);border-radius:14px;color:var(--mut,inherit);margin:0}
+.nsapp{grid-column:1/-1;padding:14px 16px;border:var(--bor) dashed var(--line);border-radius:calc(14px*var(--ang));color:var(--mut,inherit);margin:0}
 .exr.nsapp-r{border-style:dashed}
 .appl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 4px}
-.appc{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border:1px solid var(--line);border-radius:999px;font-size:13px}
-.appc.on{border-color:var(--ink,currentColor);font-weight:600}.appc.old{opacity:.55}
+.appc{display:inline-flex;align-items:center;gap:4px;padding:2px 4px 2px 10px;border:var(--bor) solid var(--line);border-radius:999px;font-size:calc(13px*var(--gc))}
+.appc.on{border-color:var(--ink);font-weight:600}.appc.old{opacity:.55}
 .appc button{border:0;background:none;cursor:pointer;padding:2px 6px;border-radius:999px;color:inherit}
-.appl input[type=date]{font-size:13px;padding:2px 6px}
-.exr .w{color:var(--eo);font-size:14px;font-weight:500}
-.exr label{font-size:13px;color:var(--mut);display:block}
+.appl input[type=date]{font-size:calc(13px*var(--gc));padding:2px 6px}
+.exr .w{color:var(--link);font-size:calc(14px*var(--gc));font-weight:500}
+.exr label{font-size:calc(13px*var(--gc));color:var(--mut);display:block}
 .exr input,.exr select{width:100%}
-.exr details{font-size:14px;margin-top:6px}
+.exr details{font-size:calc(14px*var(--gc));margin-top:6px}
 .exr summary{cursor:pointer;color:var(--mut)}
 .exr ol{margin:6px 0 0;padding-left:22px}
 
 .rem{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
-.rc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:12px}
-.rc label{font-size:14px;color:var(--mut)}
-.msg{font-size:14px;font-weight:500;color:var(--eo);min-height:1.4em}
-footer{font-size:14px}
-nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--he);border-top:1px solid rgba(255,255,255,.14)}
-nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-radius:999px;background:rgba(255,255,255,.1);white-space:nowrap;font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+.rc{background:var(--card);border:var(--bor) solid var(--line);border-radius:calc(16px*var(--ang));padding:22px;display:flex;flex-direction:column;gap:12px}
+.rc label{font-size:calc(14px*var(--gc));color:var(--mut)}
+.msg{font-size:calc(14px*var(--gc));font-weight:500;color:var(--link);min-height:1.4em}
+footer{font-size:calc(14px*var(--gc))}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--he);border-top:1px solid color-mix(in srgb,var(--on-he) 14%,transparent)}
+nav.scroll a{flex:none;color:var(--on-he);text-decoration:none;padding:0 14px;border-radius:999px;background:color-mix(in srgb,var(--on-he) 10%,transparent);white-space:nowrap;font-size:calc(15px*var(--gc));min-height:40px;display:inline-flex;align-items:center}
 .timer{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
-.clock{font:700 clamp(64px,12vw,136px)/1 Sora,Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.clock{font:700 calc(clamp(64px,12vw,136px)*var(--gt))/1 var(--ft);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .phases{display:flex;gap:4px;height:14px;margin:18px 0}
 .phases i{border-radius:4px;background:var(--line)}
 .phases i.done{background:var(--he)}
 .phases i.on{background:var(--eo)}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:20px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:12px}
-.card select,.card input,.card textarea{width:100%}
-.card label{font-size:14px;color:var(--mut)}
-.fc{min-height:170px;border-radius:14px;padding:22px;background:var(--soft);border:1px solid var(--line);font-size:19px;line-height:1.45;white-space:pre-wrap}
-.fc .a{border-top:1px dashed var(--mut);margin-top:14px;padding-top:14px;font-size:17px}
-.fc .tg{display:block;font-size:13px;color:var(--mut);margin-bottom:8px}
+.card{background:var(--card);border:var(--bor) solid var(--line);border-radius:calc(16px*var(--ang));padding:20px;display:flex;flex-direction:column;gap:12px}
+.card select,.card input:where(:not([type=checkbox],[type=radio])),.card textarea{width:100%}
+.card label{font-size:calc(14px*var(--gc));color:var(--mut)}
+.fc{min-height:170px;border-radius:calc(14px*var(--ang));padding:22px;background:var(--soft);border:var(--bor) solid var(--line);font-size:calc(19px*var(--gc));line-height:1.45;white-space:pre-wrap}
+.fc .a{border-top:1px dashed var(--mut);margin-top:14px;padding-top:14px;font-size:calc(17px*var(--gc))}
+.fc .tg{display:block;font-size:calc(13px*var(--gc));color:var(--mut);margin-bottom:8px}
 .sel2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .list{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
-.list li{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.list li{display:flex;gap:10px;align-items:center;padding:8px 10px;border:var(--bor) solid var(--line);border-radius:calc(10px*var(--ang));background:var(--card)}
 .list li span{flex:1}
 .list li.done span{text-decoration:line-through;color:var(--mut)}
 .list li input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none}
-.x{min-height:36px;min-width:36px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer;color:var(--mut)}
+.x{min-height:36px;min-width:36px;border:var(--bor) solid var(--line);border-radius:calc(8px*var(--ang));background:none;cursor:pointer;color:var(--mut)}
 .ubar{display:flex;gap:2px;margin-top:8px}
 .ubar i{flex:1;height:10px;border-radius:2px;background:var(--line)}
 .ubar i.ok{background:var(--c)}
 .ubar i.half{background:var(--c);opacity:.45}
 .ubar i.miss{background:var(--eo)}
-.fb h4{margin:12px 0 4px;font-size:15px}
-.vote{font:700 44px/1 Sora,Inter,sans-serif;color:var(--eo)}
+.fb h4{margin:12px 0 4px;font-size:calc(15px*var(--gt))}
+.vote{font:700 calc(44px*var(--gt))/1 var(--ft);color:var(--link)}
 @media(max-width:700px){.timer,.two,.sel2{grid-template-columns:minmax(0,1fr)}}
 
 @media(max-width:980px){.hd{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.intro{grid-column:1/-1}.calw{grid-template-columns:minmax(0,1fr)}.day{position:static}.sesg{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:700px){.hd,.rem,.why{grid-template-columns:minmax(0,1fr)}.tl{grid-template-columns:minmax(0,1fr)}.tl .nm{margin-top:8px}.tl .sp{display:none}.exr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.exr .inf{grid-column:1/-1}.ses-bar div{font-size:13px;padding:0 6px}}
-@media(max-width:600px){.cell{min-height:54px;padding:4px 5px}.cell .lab,.cell .ph{display:none}.cell.s::after{content:"";position:absolute;left:5px;right:5px;bottom:5px;height:5px;border-radius:3px;background:var(--c)}.cell.ex::after{background:#fff}.cell .mk{font-size:13px;top:3px;right:5px}.cell .fr{right:22px;top:4px;font-size:10px}}
+@media(max-width:700px){.hd,.rem,.why{grid-template-columns:minmax(0,1fr)}.tl{grid-template-columns:minmax(0,1fr)}.tl .nm{margin-top:8px}.tl .sp{display:none}.exr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.exr .inf{grid-column:1/-1}.ses-bar div{font-size:calc(13px*var(--gc));padding:0 6px}}
+@media(max-width:600px){.cell{min-height:54px;padding:4px 5px}.cell .lab,.cell .ph{display:none}.cell.s::after{content:"";position:absolute;left:5px;right:5px;bottom:5px;height:5px;border-radius:3px;background:var(--c)}.cell.ex::after{background:var(--on-eo)}.cell .mk{font-size:calc(13px*var(--gc));top:3px;right:5px}.cell .fr{right:22px;top:4px;font-size:calc(10px*var(--gc))}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
-/* modifica degli esami dal Profilo (web/esamiedit.js) */
-.esm{border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--card,transparent)}
-.esm summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.esm summary i{width:10px;height:10px;border-radius:50%;display:inline-block}
-.esm-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin:10px 0}
-.esm-f{display:flex;flex-direction:column;gap:3px}
-.esm-ap{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.esm-mods{margin:10px 0;display:flex;flex-direction:column;gap:8px}
-.esm-mod{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;padding:8px;border:1px dashed var(--line,#ccc);border-radius:8px}
-.esm-uni{margin-top:18px}
-.esm-ks{display:flex;flex-direction:column;gap:4px;margin:8px 0}
 </style>
 <link rel="stylesheet" href="lab.css">
 </head>
@@ -243,7 +241,10 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         <p class="eyebrow" id="hDate"></p>
         <h1 id="hHello">Ciao</h1>
         <p class="sub" id="hToday">Apri il planner per vedere il programma di oggi.</p>
-        <div class="row hbtn"><a class="btn pri" href="#sessione" id="hInizia">Inizia</a></div>
+        <div class="row hbtn"><a class="btn pri" href="#sessione" id="hInizia" aria-describedby="hPerche">Inizia</a>
+          <details class="hsc" id="hScelgo"><summary class="btn">Scelgo io</summary><nav id="hScelte" aria-label="Scelgo io"></nav></details></div>
+        <p class="small" id="hPerche" hidden></p>
+        <a class="btn" href="#aula" id="hAula" data-au="nuova" hidden></a>
       </div>
       <div class="box" id="hNext"><span class="lbl">Prossimo esame</span><span class="big">—</span></div>
     </div>
@@ -253,7 +254,6 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   <section class="band hsett" id="hSett">
     <div class="wrap">
       <div class="hrow"><h2>Oggi e questa settimana</h2><a class="btn" href="#cal">Apri il calendario</a></div>
-      <div class="hoggi" id="hOggi" aria-label="Oggi"></div>
       <div class="wk hwk"><span>lun</span><span>mar</span><span>mer</span><span>gio</span><span>ven</span><span>sab</span><span>dom</span></div>
       <div class="grid hweek" id="hWeek"></div>
     </div>
@@ -286,13 +286,13 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 
 <!-- ============ DOTTORATO (modalità PhD) e SCOPRI (modalità curioso): disegnate da web/modi/ ============ -->
 <div class="view" id="v-esplora" hidden>
-  <header class="band"><div class="wrap"><h1>Esplora</h1><p class="sub mut">Atlante, meccanismi, articoli, molecole e le altre pagine per curiosare oltre il programma.</p></div></header>
+  <header class="band top"><div class="wrap"><h1>Esplora</h1><p class="sub">Atlante, meccanismi, articoli, molecole e le altre pagine per curiosare oltre il programma.</p></div></header>
   <section class="band"><div class="wrap"><div id="esploraG" class="esgrid"></div></div></section>
 </div>
 <div class="view" id="v-cerca" hidden>
-  <header class="band"><div class="wrap"><h1>Cerca</h1><p class="sub mut">Esami, argomenti, flashcard, errori, note dei file e pagine dell'app.</p>
-    <input id="cercaQ" type="search" placeholder="Scrivi almeno due lettere" aria-label="Cerca nell'app" autocomplete="off" style="margin-top:12px;width:100%;max-width:640px"></div></header>
-  <section class="band"><div class="wrap"><p id="cercaN" class="small mut" aria-live="polite"></p><ul id="cercaR" class="list"></ul></div></section>
+  <header class="band top"><div class="wrap"><h1>Cerca</h1><p class="sub">Comandi, pagine, esami, argomenti, flashcard, errori e note dei file. Da ogni pagina: <kbd id="cercaT">Ctrl+K</kbd></p>
+    <input id="cercaQ" type="search" placeholder="Scrivi un comando, una pagina o una parola da cercare" aria-label="Cerca nell'app" autocomplete="off" style="margin-top:12px;width:100%;max-width:640px"></div></header>
+  <section class="band"><div class="wrap"><p id="cercaN" class="small mut" aria-live="polite"></p><ul id="cercaR" class="cmdl"></ul></div></section>
 </div>
 <div class="view" id="v-dottorato" hidden></div>
 <div class="view" id="v-scopri" hidden></div>
@@ -324,21 +324,52 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 <div class="view" id="v-tirocinio" hidden>
   <header class="band top">
     <div class="wrap">
-      <p class="small"><a href="#dafare">← Esami da fare</a></p>
+      <nav class="briciole" data-dove hidden></nav>
       <h1 id="tpT">Tirocinio</h1>
       <p class="sub" id="tpSub"></p>
     </div>
   </header>
   <section class="band"><div class="wrap" id="tpPan"></div></section>
 </div>
+<!-- ============ SCHEMI (web/schemiui.js) ============ -->
+<div class="view" id="v-schemi" hidden>
+  <header class="band top"><div class="wrap"><nav class="briciole" data-dove hidden></nav><h1>Schemi</h1><p class="sub">Disegna quello che hai capito: resta in «I miei lavori» e serve a ripassare.</p></div></header>
+  <section class="band"><div class="wrap" id="skBox"></div></section>
+</div>
+<!-- ============ TABELLE (web/tabelleui.js) ============ -->
+<div class="view" id="v-tabelle" hidden>
+  <header class="band top"><div class="wrap"><nav class="briciole" data-dove hidden></nav><h1>Tabelle</h1><p class="sub">Confronti, dati e conti: si scrivono, si calcolano e si ripassano.</p></div></header>
+  <section class="band"><div class="wrap" id="tbBox"></div></section>
+</div>
+<!-- ============ APPUNTI A MANO (web/mano.js) ============ -->
+<div class="view" id="v-mano" hidden>
+  <header class="band top"><div class="wrap"><nav class="briciole" data-dove hidden></nav><h1>Appunti a mano</h1><p class="sub">Fogli bianchi, a righe o a quadretti, da riempire con la penna.</p></div></header>
+  <section class="band"><div class="wrap" id="mnBox"></div></section>
+</div>
+<!-- ============ GUIDA (web/guida-video/ui.js) ============ -->
+<div class="view" id="v-guida" hidden>
+  <header class="band top"><div class="wrap"><h1>Guida</h1><p class="sub">Un video breve per ogni cosa che si può fare. Il «?» in alto apre quello della pagina in cui sei.</p></div></header>
+  <section class="band"><div class="wrap" id="gdBox"></div></section>
+</div>
+<!-- ============ SONO A LEZIONE (web/aulaui.js) ============ -->
+<div class="view" id="v-aula" hidden>
+  <header class="band top"><div class="wrap"><nav class="briciole" data-dove hidden></nav><h1>Sono a lezione</h1><p class="sub">Registra e intanto scrivi. Dopo tocchi una riga e risenti quel momento.</p></div></header>
+  <section class="band"><div class="wrap" id="aulaBox"></div></section>
+</div>
+<!-- ============ CONVERSAZIONI (web/chatui.js) ============ -->
+<div class="view" id="v-conversazioni" hidden>
+  <header class="band top"><div class="wrap"><nav class="briciole" data-dove hidden></nav><h1>Conversazioni</h1><p class="sub">Quello che hai chiesto all'IA, in ordine. Ognuna può stare dentro il suo esame o progetto.</p></div></header>
+  <section class="band"><div class="wrap" id="cvBox"></div></section>
+</div>
 <!-- ============ PAGINA DELL'ESAME (web/esame.js) ============ -->
 <div class="view" id="v-esame" hidden>
   <header class="band top">
     <div class="wrap">
-      <p class="small"><a href="#dafare" id="exBack">← Esami da fare</a></p>
+      <nav class="briciole" data-dove hidden></nav>
       <h1 id="exT" class="ext">Esame</h1>
       <p class="sub" id="exSub"></p>
-      <div class="row"><label class="small"><span id="exSelL">Esame</span> <select id="exSel"></select></label></div>
+      <div class="row" id="exAz" hidden></div>
+      <div class="row exscelta"><label class="small"><span id="exSelL">Esame</span> <select id="exSel"></select></label></div>
       <div class="extabs" role="tablist" aria-label="Sezioni dell'esame" id="exTabs"></div>
     </div>
   </header>
@@ -349,14 +380,12 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
     <div class="wrap">
       <h1>Esami fatti</h1>
       <p class="sub">Voti, media e strumenti per ripassare gli esami già superati.</p>
-      <div class="row"><button class="btn" type="button" data-modesami="1">Modifica esami</button></div>
       <div class="kpis" id="fKpi"></div>
     </div>
   </header>
   <section class="band">
     <div class="wrap">
       <div class="fgrid" id="fList"></div>
-      <div id="esModF"></div>
     </div>
   </section>
   <section class="band soft" id="fAttB">
@@ -447,8 +476,8 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   </header>
   <section class="band">
     <div class="wrap atl">
-      <div class="card aplate">
-        <div class="hrow"><h3 id="aTitle"></h3><div class="row"><button class="btn" id="aQuiz" type="button">Quiz: trova la struttura</button><button class="btn" id="aLbl" type="button" aria-pressed="false">Mostra nomi</button></div></div>
+      <div class="card aplate" data-zroot="1">
+        <div class="hrow"><h3 id="aTitle"></h3><div class="row"><button class="btn" id="aQuiz" type="button">Quiz: trova la struttura</button><button class="btn" id="aLbl" type="button" aria-pressed="false">Mostra nomi</button><span id="aZoom"></span></div></div>
         <p class="small mut" id="aSub"></p>
         <div id="aSvg" class="asvg"></div>
         <div id="a3" class="a3" hidden></div>
@@ -547,6 +576,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
       </div>
       <div id="rSiti" hidden></div>
       <div id="rLib" hidden>
+        <div id="lBib" class="row"></div>
         <input id="lQ" placeholder="Cerca nella libreria" aria-label="Cerca nella libreria" style="width:100%;margin-bottom:14px">
         <div id="lList" class="arts"></div>
       </div>
@@ -655,7 +685,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 
 <section class="band soft" id="esami">
   <div class="wrap">
-    <div class="hrow"><h2>Esami, date e argomenti</h2><button class="btn" type="button" data-modesami="1">Modifica esami</button></div>
+    <div class="hrow"><h2>Esami, date e argomenti</h2><a class="btn" href="#dafare">Modifica gli esami</a></div>
     <p class="mut" style="margin-top:8px;max-width:70ch">Nessun esame prima di febbraio. Le date sono indicative finché non inserisci quelle vere. Quando cambi una data, i blocchi di studio si ricalcolano. Se un esame non lascia abbastanza giorni, la pagina ti dice quanti argomenti restano fuori.</p>
     <div class="exl" id="exams"></div>
   </div>
@@ -677,25 +707,21 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 <div class="view" id="v-profilo" hidden>
 <header class="band top">
   <div class="wrap">
+    <nav class="briciole" data-dove hidden></nav>
     <h1 id="pfH">Il tuo studio</h1>
     <p class="sub" id="pfSub"></p>
     <div class="kpis" id="pfKpi"></div>
     
   </div>
 </header>
-<nav class="scroll" aria-label="Parti del profilo">
-  <a href="#galleria">Galleria</a><a href="#pf-attivita">Attività</a><a href="#pf-sessioni">Sessioni guidate</a><a href="#pf-storico">Storico</a><a href="#padronanza">Padronanza</a><a href="#fatti">Esami superati</a>
-</nav>
 <main>
 <section class="band" id="pf-mappa">
   <div class="wrap"><h2>Il tuo percorso</h2><div id="pfMappa"></div></div>
 </section>
 <section class="band" id="galleria">
   <div class="wrap">
-    <div class="gh"><div><h2>Galleria</h2><p class="mut" style="margin-top:6px">Tutto quello che hai prodotto studiando: risposte e chat salvate, appunti delle sessioni. Clic per aprirlo nel lettore.</p></div><button type="button" class="btn sm" id="glScan">Aggiorna dalle cartelle</button></div>
-    <div class="glbar"><input id="glQ" placeholder="Cerca nei titoli" aria-label="Cerca nella galleria"><div class="glf" id="glEx" role="group" aria-label="Filtra per esame"></div><div class="glf" id="glTy" role="group" aria-label="Filtra per tipo"></div></div>
-    <div class="glgrid" id="glGrid"></div>
-    <p class="msg" id="glMsg" aria-live="polite"></p>
+    <h2>Tutti i miei lavori</h2>
+    <div id="mlTutti"></div>
   </div>
 </section>
 <section class="band" id="pf-riflessioni">
@@ -708,6 +734,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 <section class="band soft" id="pf-attivita">
   <div class="wrap">
     <h2>Attività delle ultime 8 settimane</h2>
+    <div class="row"><button type="button" class="btn sm" data-condividi="sa">Condividi le statistiche</button><button type="button" class="btn sm" data-condividi="su">Condividi gli esami superati</button></div>
     <p class="mut" style="margin-top:6px">Giorni di piano completati e minuti di studio libero, settimana per settimana.</p>
     <div class="pfweeks" id="pfWeeks"></div>
     <div class="pfheat" id="pfHeat" aria-label="Calendario delle ultime 8 settimane"></div>
@@ -735,18 +762,19 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   <div class="wrap">
     <h1>Impostazioni</h1>
     <p class="sub">Quello che decidi tu. Ogni impostazione sta in un posto solo; quello che hai fatto è nel Profilo.</p>
-    <p><input type="search" id="impQ" placeholder="Cerca un'impostazione" aria-label="Cerca un'impostazione" autocomplete="off"> <span class="small mut" id="impQn" aria-live="polite"></span></p>
+    <p><input type="search" id="impQ" placeholder="Cerca un'impostazione" aria-label="Cerca un'impostazione" autocomplete="off"> <span class="small mut" id="impQn" aria-live="polite"></span> <a class="btn sm" href="#guida">Guida</a></p>
+    <div class="extabs" role="tablist" aria-label="Parti delle impostazioni" id="impTabs">
+      <a role="tab" href="#impostazioni/studio" data-impt="studio">Studio</a><a role="tab" href="#impostazioni/notifiche" data-impt="notifiche">Notifiche</a><a role="tab" href="#impostazioni/ia" data-impt="ia" data-desk="1">IA</a><a role="tab" href="#impostazioni/cartelle" data-impt="cartelle" data-desk="1">Cartelle</a><a role="tab" href="#impostazioni/telefono" data-impt="telefono">Telefono</a><a role="tab" href="#impostazioni/aspetto" data-impt="aspetto">Aspetto e lingua</a><a role="tab" href="#impostazioni/dati" data-impt="dati">Dati</a><a role="tab" href="#impostazioni/perche" data-impt="perche">Perché esiste Memoria</a>
+    </div>
   </div>
 </header>
-<nav class="scroll" aria-label="Parti delle impostazioni" id="impNav">
-  <a href="#impostazioni/studio">Studio</a><a href="#impostazioni/notifiche">Notifiche</a><a href="#impostazioni/ia" data-desk="1">IA</a><a href="#impostazioni/cartelle" data-desk="1">Cartelle</a><a href="#impostazioni/telefono">Telefono</a><a href="#impostazioni/aspetto">Aspetto e lingua</a><a href="#impostazioni/dati">Dati</a><a href="#impostazioni/perche">Perché esiste Memoria</a>
-</nav>
 <main>
 <section class="band impsez" id="imp-studio" data-sez="studio">
   <div class="wrap">
     <h2>Studio</h2>
     <div class="impg orgg">
       <div class="card impc" id="impCorso" data-desk="1"></div>
+      <div class="card impc" id="impFormule" hidden></div>
       <div class="card" id="modoCfg"></div>
       <div class="card" id="sesCfg"></div>
       <div class="card impc" id="ripCfg"><h3>Ripasso delle flashcard</h3>
@@ -784,8 +812,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         <p class="small">Scarica il piano come calendario (.ics) e aprilo sull'iPhone o sul Mac. Ogni sessione diventa un evento con l'argomento e le fonti, con avviso 10 minuti prima; ogni esame ha avvisi 7 giorni e 1 giorno prima. Importalo in un calendario nuovo, così quando cambi le date puoi cancellarlo e reimportarlo.</p>
         <label for="studyAt">Ora di inizio dello studio</label>
         <input type="time" id="studyAt" value="15:00" style="max-width:160px">
-        <div class="row"><button class="btn pri" id="ics" type="button">Scarica calendario .ics</button></div>
-        <p class="msg" id="icsMsg"></p>
+        <div class="row"><button class="btn pri" id="ics" type="button" data-condividi="pl">Condividi il piano</button></div>
       </div>
     </div>
   </div>
@@ -811,8 +838,9 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 </section>
 <section class="band soft impsez" id="imp-aspetto" data-sez="aspetto">
   <div class="wrap"><h2>Aspetto e lingua</h2>
-    <div class="impg"><div class="card impc"><h3>Lingua</h3><p><label>🌐 Lingua dell'app <span id="pfLang" class="implang"></span></label> <span class="mut">Flashcard e materiali restano nella loro lingua.</span></p><p class="small mut">Flashcard e materiali restano nella loro lingua.</p></div>
-    <div class="card impc"><h3>Aspetto</h3><label>Colori <select id="impTema"><option value="">Come il sistema</option><option value="light">Chiari</option><option value="dark">Scuri</option></select></label><p><label>Mappa del percorso <select id="impMappa"><option value="montagna">Montagna</option><option value="linea">Linea</option></select></label></p><p><label><input type="checkbox" id="impGioco"> La montagna (il gioco)</label> <span class="small mut">Sulla mappa e nel ripasso. Spento, l'app è come prima; quello che hai trovato resta.</span></p><p><label><input type="checkbox" id="impSuoni"> Suoni del gioco</label></p><p><label><input type="checkbox" id="impFermo"> Ferma le animazioni</label> <span class="small mut">Niente movimenti: nuvole, personaggio, coriandoli.</span></p></div>
+    <div class="impg"><div class="card impc"><h3>Lingua</h3><p><label>🌐 Lingua dell'app <span id="pfLang" class="implang"></span></label></p><p class="small mut">Flashcard e materiali restano nella loro lingua.</p></div>
+    <div class="card impc asp" id="impAspetto"><h3>Aspetto</h3><div id="aspBox"></div></div>
+    <div class="card impc"><h3>Menu, gioco e movimenti</h3><p><label><input type="checkbox" id="impBreve"> Menu breve</label> <span class="small mut">Solo le voci di ogni giorno. Il resto si trova con Cerca, e quello che apri due volte si aggiunge da solo.</span></p><p><label><input type="checkbox" data-menu="voti"> Mostra i voti nel menu</label></p><p><label><input type="checkbox" data-menu="conFissati"> Mostra i fissati in cima al menu</label></p><p><label><input type="checkbox" data-menu="conRecenti"> Mostra le ultime cose su cui hai lavorato</label></p><p><label><input type="checkbox" id="impGioco"> La montagna (il gioco)</label> <span class="small mut">Sulla mappa e nel ripasso. Spento, l'app è come prima; quello che hai trovato resta.</span></p><p><label><input type="checkbox" id="impSuoni"> Suoni del gioco</label></p><p><label><input type="checkbox" id="impFermo"> Ferma le animazioni</label> <span class="small mut">Niente movimenti: nuvole, personaggio, coriandoli.</span></p></div>
     <div class="card impc" id="impCodice"><h3>Codice per i testi privati</h3></div>
     <div class="card impc"><div id="impLettere"><h3>Lettere</h3></div></div>
     <div class="card impc"><div id="impCompagni"><h3>Compagni di spedizione</h3></div></div>
@@ -827,8 +855,9 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         <div class="row"><button class="btn" type="button" data-porta="scarica">Scarica una copia</button><label class="btn">Ripristina da una copia <input type="file" accept=".json,application/json" data-porta-file="1" hidden></label></div>
         <div data-porta-ant="1"></div><p class="msg small" data-porta-msg="1" aria-live="polite"></p>
       </div>
+      <div class="card impc" id="impVersioni"></div>
+      <div class="card impc" id="impPenna"></div>
       <div class="card impc"><h3>Esporta</h3><p class="small">Il calendario delle sessioni (.ics), da aprire sul telefono o in un altro calendario, si scarica in <a href="#impostazioni/notifiche">Notifiche</a>.</p></div>
-      <div class="card impc" data-desk="1"><h3>Configurazione completa</h3><p class="small">Tutti i passi di prima in fila: corso, esami, cartelle, materiale e IA.</p><div class="row"><button class="btn" type="button" id="impTutta">Apri la configurazione completa</button></div></div>
     </div>
   </div>
 </section>
@@ -836,13 +865,12 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 <section class="band soft impsez" id="imp-perche" data-sez="perche" aria-labelledby="pcT">
   <div class="wrap perche"><h2 id="pcT">Perché esiste Memoria</h2>
     <p class="big">Chi parte più indietro deve trovare di più, non di meno. E quello che impari serve anche a qualcun altro.</p>
-    <h3>Sei promesse</h3>
+    <h3>Cinque promesse</h3>
     <ol>
       <li><b>Le mie parole.</b> Una parola che non conosci la puoi segnare e spiegare con parole tue, con la frase in cui l'hai trovata.</li>
       <li><b>Spiegalo a qualcuno.</b> Quello che hai capito lo puoi spiegare a chi parte da zero e mandarglielo come vuoi; chi lo riceve può dirti dove non ha capito.</li>
       <li><b>I foglietti.</b> Per scrivere bastano foglietti: un'idea alla volta, poi i mucchi, poi l'ordine. Anche insieme ad altre persone.</li>
       <li><b>Parti diverse.</b> Chi parte da zero trova più strada: basi, passaggi, sessioni corte. Mai argomenti in meno o un traguardo più basso.</li>
-      <li><b>A chi serve.</b> Puoi scrivere a chi serve quello che studi. Resta tuo e non va da nessuna parte.</li>
       <li><b>Fuori dai libri.</b> Quello che studi si può collegare a quello che succede intorno a te; le domande le fai tu, le risposte le scrivi tu.</li>
     </ol>
     <h3>Che cosa Memoria non farà mai</h3>
@@ -864,9 +892,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
     <p class="sub" id="stSub">Timer guidato, flashcard, orale simulato, punti deboli, studio libero e video-lezioni.</p>
   </div>
 </header>
-<nav class="scroll" aria-label="Parti della sessione">
-  <a href="#sessione">Sessione guidata</a><a href="#flash">Flashcard</a><a href="#misto">Ripasso misto</a><a href="#orale">Orale simulato</a><a href="#deboli">Punti deboli</a><a href="#libero">Studio libero</a><a href="#argomenti">Argomenti</a><a href="#prepara">Prepara le sessioni</a><a href="#metodo">Come è fatta una sessione</a><a href="#reel">Video-lezioni</a><a href="#corso">Materiale del corso</a><a href="#piano">← Planner</a>
-</nav>
+<nav class="stgr" id="stGruppi" aria-label="Parti di Studia"></nav>
 <main>
 <section class="band soft" id="sessione">
   <div class="wrap timer">
@@ -898,6 +924,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   <div class="wrap">
     <h2>Flashcard con ripasso distanziato</h2>
     <p class="mut" style="margin-top:8px;max-width:70ch">Una carta nuova compare il giorno dopo che hai studiato il suo argomento, e segue il piano se sposti un esame. Dopo il primo ripasso torna dopo 1, 3, 7, 14, 30 e 60 giorni se la sai, domani se non la sai. Si salvano nel tuo account.</p>
+    <div class="row"><button type="button" class="btn sm" data-foglio="">Apri un foglio accanto</button></div>
     <div class="two">
       <div class="card">
         <p id="fcSolo" class="small" aria-live="polite"></p>
@@ -915,7 +942,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
         <div class="sel2"><select id="fcEx" aria-label="Esame"></select><select id="fcU" aria-label="Argomento"></select></div>
         <label for="fcQ">Domanda</label><textarea id="fcQ" style="min-height:64px"></textarea>
         <label for="fcA">Risposta</label><textarea id="fcA" style="min-height:80px"></textarea>
-        <div class="row"><button class="btn pri" id="fcAdd" type="button">Aggiungi</button><button class="btn" id="fcGen" type="button" hidden>Crea 6 carte con l'IA</button></div>
+        <div class="row"><button class="btn pri" id="fcAdd" type="button">Aggiungi</button><button class="btn" type="button" data-salvain="mz:?">Salva in…</button><button class="btn" id="fcGen" type="button" hidden>Crea 6 carte con l'IA</button></div>
         <p class="msg" id="fcMsg" aria-live="polite"></p>
         <details><summary>Tutte le flashcard (<span id="fcN">0</span>)</summary>
           <input id="fcSearch" placeholder="Cerca nelle carte" style="margin:10px 0" aria-label="Cerca nelle carte">
@@ -934,8 +961,9 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   </div>
 </section>
 
-<section class="band soft" id="orale">
+<section class="band soft aspfisso" id="orale">
   <div class="wrap">
+    <div id="ovBox"></div>
     <h2>Orale simulato con l'IA</h2>
     <p class="mut" style="margin-top:8px;max-width:70ch">L'IA non vede le tue slide: lavora sull'argomento scelto e sugli appunti che incolli qui. Ogni richiesta usa l'IA che hai collegato in Impostazioni › IA.</p>
     <div class="two">
@@ -970,6 +998,7 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
   <div class="wrap">
     <h2>Punti deboli</h2>
     <p class="mut" style="margin-top:8px;max-width:70ch">Segna i concetti che non ti tornano. Li ritrovi nel pannello del giorno il sabato e nei giorni di ripasso prima dell'esame. Quando li sai, spuntali.</p>
+    <div class="row"><button type="button" class="btn sm" data-foglio="">Apri un foglio accanto</button></div>
     <div class="row" style="margin-top:16px">
       <select id="wkEx" aria-label="Esame" style="max-width:280px"></select>
       <input id="wkT" placeholder="Es. un concetto che confondi con un altro" data-esempio="Es. rivedere #" style="flex:1;min-width:200px" aria-label="Nuovo punto debole">
@@ -1079,8 +1108,8 @@ nav.scroll a{flex:none;color:#fff;text-decoration:none;padding:0 14px;border-rad
 </main>
 </div>
 
-<script src="modalita.js"></script><script src="lavori.js"></script><script src="concorsi/concorso.js"></script><script src="concorsi/bando.js"></script><script src="concorsi/quiz.js"></script><script src="concorsi/punti.js"></script><script src="concorsi/comuni.js"></script><script src="concorsi/tempo.js"></script><script src="concorsi/esiti.js"></script><script src="concorsi/titoli.js"></script><script src="concorsi/privati.js"></script>
-<script src="concorsi/scritti.js"></script><script src="concorsi/norme.js"></script><script src="phd.js"></script><script src="curioso.js"></script><script src="tesi.js"></script><script src="dati/domande.js"></script><script src="dati/fonti.js"></script><script src="leggianche.js"></script><script src="cfu.js"></script><script src="tirocinio.js"></script><script src="statomoduli.js"></script><script src="lettura.js"></script><script src="parole.js"></script><script src="lezione.js"></script><script src="basi.js"></script><script src="foglietti.js"></script><script src="achiserve.js"></script><script src="fuori.js"></script><script src="zaino.js"></script><script src="errori.js"></script><script src="occlusione.js"></script><script src="misto.js"></script><script src="anki.js"></script><script src="apkg.js"></script><script src="prove.js"></script><script src="fsrs.js"></script><script src="ripasso.js"></script><script src="padronanza.js"></script><script src="novita.js"></script><script src="festivita.js"></script><script src="moduli.js"></script><script src="argomenti.js"></script><script src="sessioni.js"></script><script src="promemoria.js"></script><script src="eventi.js"></script><script src="porta.js"></script><script src="motori.js"></script><script src="dati/atenei.js"></script><script src="dati/esempi.js"></script><script src="dati/chiusure.js"></script>
+<script src="naviga.js"></script><script src="modalita.js"></script><script src="lavori.js"></script><script src="progetti.js"></script><script src="menustato.js"></script><script src="matematica.js"></script><script src="matematicafuori.js"></script><script src="concorsi/concorso.js"></script><script src="concorsi/bando.js"></script><script src="concorsi/quiz.js"></script><script src="concorsi/punti.js"></script><script src="concorsi/comuni.js"></script><script src="concorsi/tempo.js"></script><script src="concorsi/esiti.js"></script><script src="concorsi/titoli.js"></script><script src="concorsi/privati.js"></script>
+<script src="concorsi/scritti.js"></script><script src="concorsi/norme.js"></script><script src="phd.js"></script><script src="istruzioni.js"></script><script src="curioso.js"></script><script src="biblio.js"></script><script src="tesi.js"></script><script src="dati/domande.js"></script><script src="dati/fonti.js"></script><script src="leggianche.js"></script><script src="cfu.js"></script><script src="turni.js"></script><script src="tirocinio.js"></script><script src="statomoduli.js"></script><script src="lettura.js"></script><script src="parole.js"></script><script src="lezione.js"></script><script src="schemi.js"></script><script src="chat.js"></script><script src="guardia.js"></script><script src="foglio.js"></script><script src="schemitipi.js"></script><script src="schemifile.js"></script><script src="schemiprova.js"></script><script src="formule.js"></script><script src="tabelle.js"></script><script src="grafici.js"></script><script src="miei.js"></script><script src="basi.js"></script><script src="foglietti.js"></script><script src="achiserve.js"></script><script src="fuori.js"></script><script src="zaino.js"></script><script src="errori.js"></script><script src="occlusione.js"></script><script src="misto.js"></script><script src="anki.js"></script><script src="apkg.js"></script><script src="condividi.js"></script><script src="prove.js"></script><script src="fsrs.js"></script><script src="ripasso.js"></script><script src="padronanza.js"></script><script src="novita.js"></script><script src="festivita.js"></script><script src="moduli.js"></script><script src="argomenti.js"></script><script src="sessioni.js"></script><script src="promemoria.js"></script><script src="eventi.js"></script><script src="porta.js"></script><script src="motori.js"></script><script src="dati/atenei.js"></script><script src="dati/esempi.js"></script><script src="dati/chiusure.js"></script>
 <script>
 /* Contesto del corso per i prompt dell'IA: corso di laurea e disciplina del profilo, mai una materia fissa. */
 window.NS_DISC_NOMI = { neuro: 'Neuroscienze', psicologia: 'Psicologia', sanitarie: 'Professioni sanitarie', fisica: 'Fisica', giurisprudenza: 'Giurisprudenza', 'servizio-sociale': 'Servizio sociale', architettura: 'Architettura', economia: 'Economia', formazione: 'Scienze della formazione', informatica: 'Informatica', ingegneria: 'Ingegneria', lettere: 'Lettere e storia', lingue: 'Lingue', 'scienze-politiche': 'Scienze politiche' };
@@ -1103,13 +1132,17 @@ const E = {};
 const ARG = window.ARGOMENTI;
 // CFU letti col punto o con la virgola, a mezzi punti (web/cfu.js)
 const nc = v => window.CFU.leggi(v) || 0;
+const ORDER = [], PORDER = [];
+const MODS = window.MODULI;
+// esami e moduli dal profilo: all'avvio, e di nuovo quando il profilo cambia (PIANO.nuovoProfilo), sempre negli stessi oggetti
+function costruisci() {
+for (const k of Object.keys(E)) if (!E[k].lavoro) delete E[k];
+ORDER.length = PORDER.length = 0;
 for (const [k, x] of Object.entries(NSP.esami || {})) E[k] = Object.assign({ n: k, k: k, c: '#3d6fe0', fmt: '', rip: '', exam: '', u: [] }, x, { u: ARG.assicura(k, Array.isArray(x.u) && x.u.length ? x.u : [['Argomenti da definire: aggiungili nelle Impostazioni, oppure fai leggere all\'IA la cartella dell\'esame', x.cartella || '']]) });
-for (const x of Object.values(E)) { const a = (Array.isArray(x.appelli) ? x.appelli : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)); if (!a.length && /^\d{4}-\d{2}-\d{2}$/.test(x.exam || '')) a.push(x.exam); x.appelli = [...new Set(a)].sort(); }
-const ORDER = (NSP.ordine || Object.keys(E)).filter(k => E[k]);
+for (const x of Object.values(E)) { if (x.lavoro) continue; const a = (Array.isArray(x.appelli) ? x.appelli : []).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)); if (!a.length && /^\d{4}-\d{2}-\d{2}$/.test(x.exam || '')) a.push(x.exam); x.appelli = [...new Set(a)].sort(); }
+ORDER.push(...(NSP.ordine || Object.keys(NSP.esami || {})).filter(k => E[k]));
 // Esami divisi in moduli (web/moduli.js): ogni modulo con date o voto propri si prepara a sé, col suo appello.
 // Nel planner l'esame lascia il posto ai moduli ancora senza voto (id «esame-numero»); negli elenchi degli esami resta uno.
-const MODS = window.MODULI;
-const PORDER = [];
 for (const k of ORDER) {
   const x = E[k];
   if (!MODS || !MODS.separati(x)) { PORDER.push(k); continue; }
@@ -1133,6 +1166,8 @@ for (const k of ORDER) {
     if (!MODS.fatto(m) && !m.no) PORDER.push(id);   // i moduli già superati, o «non ancora», non entrano nel planner
   });
 }
+}
+costruisci();
 const SES = {
   u: [['Inizio · 15\'', ['Pagina bianca sulla sessione precedente, poi controlla', 'Flashcard in scadenza (1, 3, 7 giorni fa)', 'Scorri i titoli di oggi e scrivi 3 domande']],
       ['Metà · 50\' + pausa + 50\'', ['Slide insieme a sbobina o trascrizione: segna dove il prof insiste', 'A fine sezione chiudi tutto e spiega a voce', 'Secondo blocco: schema con perché e come, collegato al resto']],
@@ -1153,7 +1188,8 @@ const END_MIN = (() => { const d = new Date(DEADLINE + 'T12:00'); d.setDate(d.ge
 const HOL = (() => {
   const s = new Set(NSP.festivi || []);
   try {
-    const F = window.FESTIVITA, y0 = Math.min(+START.slice(0, 4), new Date().getFullYear()) - 1, y1 = Math.min(+DEADLINE.slice(0, 4), y0 + 8);
+    const F = window.FESTIVITA, y0 = Math.min(+START.slice(0, 4), new Date().getFullYear()) - 1, anni = Object.values(NSP.esami || {}).flatMap(e => (e && e.appelli) || []).map(a => +String(a).slice(0, 4) || 0),
+      y1 = Math.min(Math.max(+DEADLINE.slice(0, 4), new Date().getFullYear() + 2, ...anni), y0 + 8);   // anche per gli esami dopo la scadenza
     if (F) F.pause(NSP, y0 + '-01-01', y1 + '-12-31', { atenei: window.ATENEI, calendari: (window.CHIUSURE || {}).calendari }).forEach(g => { if (g.attivo) s.add(g.data); });
   } catch (e) { console.error(e); }
   return s;
@@ -1233,10 +1269,13 @@ const clean = o => {
   { const r = s.riprendi && typeof s.riprendi === 'object' ? s.riprendi : {}, o = {}; for (const [k, v] of Object.entries(r).slice(-500)) if (k.length <= 60 && v && typeof v.t === 'string' && v.t.trim()) o[k] = { t: v.t.slice(0, 200), d: /^\d{4}-\d{2}-\d{2}$/.test(v.d || '') ? v.d : '', ts: +v.ts || 0 }; s.riprendi = o; }
   // «Fuori dai libri» (web/fuori.js, PLAN-11): collegamenti alla realtà e la scelta (una volta sola) della lettura a settimana
   if (window.FUORI) { s.fuori = window.FUORI.pulisci(s.fuori); s.fuoriSett = window.FUORI.pulisciSett(s.fuoriSett); }
-  // «A chi serve» (web/achiserve.js, PLAN-11): una riga privata per esame, progetto o percorso
+  // l'aspetto scelto (web/aspetto.js): va nella copia e sul telefono
+  if (s.aspetto && window.ASPETTO) s.aspetto = window.ASPETTO.pulisci(s.aspetto); else delete s.aspetto;
+  // righe di una funzione tolta (web/achiserve.js): restano nei dati
   s.aChi = window.ACHISERVE ? window.ACHISERVE.pulisci(s.aChi) : {};
   // «I foglietti» (web/foglietti.js, PLAN-11): tavoli, mucchi e foglietti, quelli tolti restano segnati per l'unione
   s.fogli = window.FOGLIETTI ? window.FOGLIETTI.pulisci(s.fogli) : (s.fogli && typeof s.fogli === 'object' ? s.fogli : {});
+  if (window.MIEI) s.miei = window.MIEI.pulisci(s.miei);   // «I miei lavori»: cartelle, posti, appunti (web/miei.js)
   if (window.LEZIONE) { s.lezioniMie = window.LEZIONE.pulisciMie(s.lezioniMie); s.lezioni = window.LEZIONE.pulisciRicevute(s.lezioni); }
   // archivio degli errori (web/errori.js): i punti deboli di prima diventano errori, con gli stessi codici
   if (window.ERRORI) s.weak = window.ERRORI.pulisci(s.weak, ds(new Date()));
@@ -1244,6 +1283,8 @@ const clean = o => {
   // ripasso adattato (web/ripasso.js): scelte e registro dei ripassi
   // immagini delle flashcard coperte (web/occlusione.js): { id: immagine }, con la versione leggera per il telefono
   { const o = {}; if (window.OCC) for (const v of Object.values(s.occImg && typeof s.occImg === 'object' ? s.occImg : {})) { const x = window.OCC.pulisci(v); if (x) o[x.id] = x; } s.occImg = o; }
+  // istruzioni per l'IA (web/istruzioni.js): { esame o «*»: { t, ts } }
+  if (window.ISTRUZIONI) s.istrEsame = window.ISTRUZIONI.pulisci(s.istrEsame);
   // prove d'esame (web/prove.js): { esame: { prove, sim } }, con il piano: copia, ripristino e telefono
   { const o = {}; for (const [k, v] of Object.entries(s.proveEsame && typeof s.proveEsame === 'object' ? s.proveEsame : {})) { if (!v || typeof v !== 'object') continue; const pr = window.PROVE ? (Array.isArray(v.prove) ? v.prove : []).map(p => window.PROVE.pulisci(p, k)).filter(Boolean).slice(0, 100) : []; const sim = (Array.isArray(v.sim) ? v.sim : []).filter(x => x && typeof x === 'object').slice(-50); if (pr.length || sim.length) o[String(k).slice(0, 80)] = { prove: pr, sim }; } s.proveEsame = o; }
   if (window.RIPASSO) { s.ripasso = window.RIPASSO.pulisciOpz(s.ripasso); s.ripLog = window.RIPASSO.pulisciLog(s.ripLog); }
@@ -1267,6 +1308,8 @@ const clean = o => {
     if (+c.migrato) o.migrato = +c.migrato; if (c.ricordi === false) o.ricordi = false; s.curioso = o; }
   // scadenze tolte (codice → data): servono all'unione con il telefono, perché una scadenza tolta non torni
   { const t = s.tolti && typeof s.tolti === 'object' ? s.tolti : {}, o = {}; for (const [k, v] of Object.entries(t).slice(-2000)) if (typeof k === 'string' && k.length <= 80 && +v > 0) o[k] = +v; s.tolti = o; }
+  if (window.MATEMATICA) window.MATEMATICA.diPrima(s);   // formule scritte prima della 1.0.15: restano testo finché non si confermano
+  if (window.MENUSTATO) s.menu = window.MENUSTATO.pulisci(s.menu);   // fissati, recenti e che cosa mostra il menu
   // funzioni accese o spente a mano nelle Impostazioni (web/modalita.js: «accendibili»): solo vero/falso
   { const f = {}; for (const [k, v] of Object.entries(s.funzioni && typeof s.funzioni === 'object' ? s.funzioni : {})) if (window.MODALITA && window.MODALITA.TUTTE.includes(k) && typeof v === 'boolean') f[k] = v; s.funzioni = f; }
   // altre modalità accese oltre alla principale (PLAN-6, punto 5, web/duemodi.js): solo chiavi conosciute
@@ -1841,13 +1884,13 @@ function raggruppaModuli() {
   }
   for (const g of Object.values(G)) [...g.lastChild.children].sort((a, b) => E[a.dataset.row].modulo - E[b.dataset.row].modulo).forEach(r => g.lastChild.appendChild(r));
 }
-const modCelle = id => `<div><span class="small mut">Voto del modulo</span><p>—</p></div><div><button type="button" class="btn" data-modvoto="${E[id].padre}">Segna il voto</button></div>`;
+const modCelle = id => `<div><span class="small mut">Voto del modulo</span><p>—</p></div><div><a class="btn" href="#esame/${encodeURIComponent(E[id].padre)}/dati">Segna il voto</a></div>`;
 // esami superati: un solo elenco, quello del profilo (anche quelli segnati «Superato» qui nel planner)
 const SUP = () => (NSP.superati || []).filter(f => !f.idoneita);
 const ESEMPIO = () => !!(window.NS_INFO && window.NS_INFO.isExample) || !(window.NS && window.NS.api);
 let supApre = null;
-// dopo aver spostato un esame tra i superati la pagina si ricarica e torna dov'era
-function ricarica() { try { sessionStorage.setItem('nsY', String(window.scrollY)); } catch (e) {} (window.nsRicarica || (() => location.reload()))(); }
+// dopo aver spostato un esame tra i superati la pagina si ricarica e torna dov'era (web/naviga.js)
+function ricarica() { (window.nsRicarica || (() => location.reload()))(); }
 const supPanel = id => { const dx = dateOf(id), d0 = dx && dx <= today() ? dx : today();
   return `<div class="supp" data-supp="${id}"><p class="small">Passa tra gli esami superati: entra nella media e nei CFU, lo trovi qui sotto e in Esami fatti.</p>
     <div class="row"><label>Voto <select data-supvoto="${id}">${MODS ? MODS.opzioniVoto('') : ''}</select></label><label>Data <input type="date" data-supd="${id}" value="${d0}" max="${today()}"></label>
@@ -1858,7 +1901,7 @@ function renderSup() {
   let s = 0, c = 0; for (const f of L) { const v = vn(f.voto); if (v != null && f.cfu) { s += v * f.cfu; c += f.cfu; } }
   $('exSup').innerHTML = `<h3>Esami superati (${L.length})</h3>` + (L.length ? `<p class="small mut">${c ? 'Media ponderata ' + (s / c).toFixed(2).replace('.', ',') + ' · ' : ''}${window.CFU.mostra(L.reduce((a, f) => a + (nc(f.cfu) || 0), 0))} CFU</p>
     <ul class="supl">${L.map(f => `<li><b>${H(f.n)}</b><span class="vt">${H(f.voto === '30L' ? '30 e lode' : f.voto || '—')}</span><span class="small mut">${f.cfu ? window.CFU.mostra(f.cfu) + ' CFU' : ''}${f.d ? ' · ' + shortD(f.d) : ''}</span></li>`).join('')}</ul>` : '<p class="small mut">Nessun esame superato per ora. Quando ne passi uno, scegli «Superato» nel suo esito qui sopra.</p>') +
-    `<div class="row"><a class="btn" href="#fatti">Apri Esami fatti</a><button type="button" class="btn" data-modesami="1">Modifica esami</button></div>`;
+    `<div class="row"><a class="btn" href="#fatti">Apri Esami fatti</a><a class="btn" href="#dafare">Esami da fare</a></div>`;
 }
 // voti segnati nel planner prima che i superati fossero un solo elenco: si spostano nel profilo, una volta
 async function migraSuperati() {
@@ -2032,7 +2075,7 @@ $('exams').addEventListener('click', async e => {
     return;
   }
 });
-$('exams').addEventListener('click', e => { const b = e.target.closest('[data-appdel]'); if (b) delAppello(b.dataset.appdel, b.dataset.d); if (e.target.closest('[data-modvoto]') && window.NS && window.NS.setup) window.NS.setup('esami'); });
+$('exams').addEventListener('click', e => { const b = e.target.closest('[data-appdel]'); if (b) delAppello(b.dataset.appdel, b.dataset.d); });
 $('exams').addEventListener('change', e => {
   if (e.target.dataset.appadd) { addAppello(e.target.dataset.appadd, e.target.value); return; }
   const el = e.target, id = el.dataset.id, f = el.dataset.f; if (!id) return;
@@ -2061,13 +2104,14 @@ addEventListener('claude:export', e => {
 const esc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 const fold = l => { let o = '', s = l; while (s.length > 70) { o += s.slice(0, 70) + '\r\n '; s = s.slice(70); } return o + s; };
 const icsDate = d => d.replace(/-/g, '');
-function buildIcs() {
+function buildIcs(o) {
+  o = o || { s: 1, a: 1 };   // s = sessioni, a = appelli
   const [hh, mm] = (st.studyAt || '15:00').split(':');
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Piano esami//IT', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Piano esami'];
   const t = today();
   // un evento per sessione: la sua ora e la sua durata; la descrizione elenca le fasi di quella sessione
-  for (const d of Object.keys(P.sess).sort()) {
+  for (const d of o.s ? Object.keys(P.sess).sort() : []) {
     if (d < t) continue;
     for (const x of P.sess[d]) {
       if (P.blocks.some(b => b.id === x.id && b.prov)) continue;   // bozza provvisoria: non va nel calendario esterno
@@ -2079,7 +2123,7 @@ function buildIcs() {
         'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + esc(sum), 'TRIGGER:-PT10M', 'END:VALARM', 'END:VEVENT');
     }
   }
-  for (const b of P.blocks) {
+  for (const b of o.a ? P.blocks : []) {
     if (b.prov || b.ex < t || exStatus(b.id) === 'passed') continue;
     const sum = 'Esame: ' + E[b.id].n + (b.set ? '' : ' (data indicativa)');
     L.push('BEGIN:VEVENT', 'UID:exam-' + b.id + '@piano-esami', 'DTSTAMP:' + stamp, 'DTSTART;VALUE=DATE:' + icsDate(b.ex), 'DTEND;VALUE=DATE:' + icsDate(add(b.ex, 1)), 'SUMMARY:' + esc(sum),
@@ -2089,13 +2133,6 @@ function buildIcs() {
   L.push('END:VCALENDAR');
   return L.map(fold).join('\r\n') + '\r\n';
 }
-let dl = null;
-$('ics').onclick = async () => {
-  if (!dl) { $('icsMsg').textContent = 'Il download non è disponibile in questa vista.'; return; }
-  try { await dl.save({ filename: 'piano-esami.ics', data: buildIcs() }); $('icsMsg').textContent = 'Calendario scaricato: aprilo per importarlo.'; }
-  catch (e) { $('icsMsg').textContent = e && e.code === 'declined' ? 'Download annullato.' : 'Download non riuscito (' + ((e && e.code) || 'errore') + ').'; }
-};
-
 /* ---------- desktop notifications ---------- */
 let desk = null;
 // testo della notifica: tutto in web/promemoria.js (niente sensi di colpa, niente giorni di fila; in Autonomo solo esami, esiti e scadenze)
@@ -2329,7 +2366,7 @@ function renderCards() {
   } else if (cur) {
     const c = CA[cur];
     const tg = document.createElement('span'); tg.className = 'tg'; tg.textContent = E[c.ex] ? E[c.ex].k + (cU(c) != null && E[c.ex].u[cU(c)] ? ' · ' + E[c.ex].u[cU(c)][0].split(':')[0] : '') : xName(c.ex); box.append(tg);
-    if (c.occ && window.OCCUI) window.OCCUI.disegna(box, c, shown, cur); else if (c.fig && window.OCCUI) window.OCCUI.figura(box, c, shown); else box.append(document.createTextNode(c.q));
+    if ((c.sk || c.tb) && window.SCHEMIRICO) window.SCHEMIRICO.flashcard(box, c, shown); else if (c.occ && window.OCCUI) window.OCCUI.disegna(box, c, shown, cur); else if (c.fig && window.OCCUI) window.OCCUI.figura(box, c, shown); else box.append(document.createTextNode(c.q));
     if (shown) { const a = document.createElement('div'); a.className = 'a'; a.textContent = c.a; box.append(a);
       // carta nata leggendo un file: dal retro si torna a quella pagina
       if (c.src && c.src.path && window.GUIDA && window.GUIDA.desk && window.GUIDA.desk()) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.dataset.fcsrc = JSON.stringify(c.src); b.textContent = 'Torna alla pagina' + (c.src.pag ? ' ' + c.src.pag : ''); box.append(b); } }
@@ -2684,9 +2721,6 @@ use('tts').then(t => { if (t) { tts = t; wireTts(); } });
 use('dictation').then(d => { if (d) { dict = d; wireDict(); } });
 
 /* ---------- boot ---------- */
-document.addEventListener('click', e => { if (e.target.closest('[data-modesami]') && window.NS && window.NS.setup) window.NS.setup('esami'); });
-// dopo il ricaricamento (esame spostato tra i superati) la pagina torna dov'era
-addEventListener('load', () => { let y = null; try { y = sessionStorage.getItem('nsY'); sessionStorage.removeItem('nsY'); } catch (e) {} if (y != null) setTimeout(() => window.scrollTo(0, +y || 0), 300); });
 let migrato = false;
 const migraUnaVolta = () => { if (!migrato) { migrato = true; setTimeout(() => migraSuperati().catch(e => console.warn(e)), 800); } };
 function start(data) {
@@ -2705,7 +2739,6 @@ use('desktop').then(d => {
   desk = d; deskUI();
   if (d && d.app) { d.app.dock.setIcon(icon()).catch(() => {}); badge(); tick(); setInterval(tick, 30000); }
 });
-use('downloads').then(d => { dl = d; });
 use('db').then(db => {
   if (!db) { $('sync').textContent = 'Salvataggio: solo in questo browser.'; return; }
   doc = db.doc('piano/stato');
@@ -2732,7 +2765,49 @@ use('db').then(db => {
     if (P) { renderCards(); renderExams(); window.dispatchEvent(new Event('piano-update')); }
   }, e => console.warn(e));
 });
+// codici cambiati (moduli riordinati, tolti o uniti, esami uniti): tutto quello che è legato a un codice lo segue.
+// mappa: { «neu-1»: «neu-0», «neu-2»: «neu» }. Si cambiano solo i campi che contengono codici, mai i testi.
+const CAMPI_COD = new Set(['ex', 'id', 'esame']), CHIAVI_COD = new Set(['exams', 'esami', 'proveEsame', 'istrEsame', 'basi', 'daDove', 'fuori', 'quote', 'perEsame']);
+function rinominaCodici(mappa) {
+  const M = new Map(Object.entries(mappa || {}).filter(([a, b]) => a !== b)), fatti = [];
+  if (!M.size) return { n: 0, annulla: () => {} };
+  const cp = x => JSON.parse(JSON.stringify(x));
+  const giro = (x, chiave, via) => {
+    if (Array.isArray(x)) { x.forEach((v, i) => { if (typeof v === 'string') { if (chiave === 'ids' && M.has(v)) { x[i] = M.get(v); fatti.push([via, i, v, x[i]]); } } else if (v && typeof v === 'object') giro(v, chiave, via.concat(i)); }); return; }
+    if (CHIAVI_COD.has(chiave) && Object.keys(x).some(k => M.has(k))) {   // le chiavi sono codici: si riscrivono insieme, così due scambi non si pestano
+      const prima = {}, o = {};
+      for (const k of new Set([...M.keys(), ...M.values()])) if (k in x) prima[k] = cp(x[k]);
+      for (const [k, v] of Object.entries(x)) { const k2 = M.has(k) ? M.get(k) : k; o[k2] = o[k2] && typeof o[k2] === 'object' && v && typeof v === 'object' && !Array.isArray(v) ? Object.assign({}, v, o[k2]) : v; }
+      for (const k of Object.keys(x)) delete x[k]; Object.assign(x, o); fatti.push([via, null, prima]);
+    }
+    for (const [k, v] of Object.entries(x)) {
+      if (typeof v === 'string') { if (CAMPI_COD.has(k) && M.has(v)) { x[k] = M.get(v); fatti.push([via, k, v, x[k]]); } }
+      else if (v && typeof v === 'object') giro(v, k, via.concat(k));
+    }
+  };
+  giro(st, '', []);
+  const dove = via => via.reduce((x, k) => (x && typeof x === 'object' ? x[k] : undefined), st);
+  // al contrario, dall'ultimo: si toccano solo i punti cambiati, il resto (studiato nel frattempo) resta
+  const annulla = () => { for (const [via, k, prima, dopo] of fatti.reverse()) { const x = dove(via); if (!x) continue; if (k != null) { if (x[k] === dopo) x[k] = prima; } else { for (const c of new Set([...M.keys(), ...M.values()])) delete x[c]; Object.assign(x, prima); } } };
+  return { n: fatti.length, annulla };
+}
+// il profilo è cambiato (Dati di un esame, esito, voce nuova…): pagina e piano si aggiornano senza ricaricare
+function nuovoProfilo(p, codici) {
+  if (!p || typeof p !== 'object') return;
+  for (const k of Object.keys(NSP)) delete NSP[k];
+  Object.assign(NSP, p); if (!window.NS_PROFILE) window.NS_PROFILE = NSP;
+  if (typeof codici === 'function') codici(); else if (codici) codici = rinominaCodici(codici);
+  const vuoto = !ORDER.length;
+  costruisci();
+  if (codici) save();
+  window.dispatchEvent(new Event('profilo'));
+  // dal primo esame, o tolto l'ultimo, la sessione guidata si prepara da capo: in quel caso (o se qualcosa non torna) la pagina si ricarica
+  let male = false; try { renderAll({ force: true }); } catch (e) { console.warn(e); male = true; }
+  if (male || vuoto !== !ORDER.length) setTimeout(ricarica, 60);
+  return codici && codici.annulla ? codici.annulla : null;
+}
 window.PIANO = {
+  nuovoProfilo, rinominaCodici,
   // salva subito (senza aspettare il mezzo secondo): serve prima di ricaricare la pagina, per esempio cambiando modalità
   salvaOra: () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} if (doc && ready) { clearTimeout(timer); flush(); } return chain; },
   E, ORDER, PORDER, migraSuperati, dateOf, appelliOf, appelliEd, addAppello, delAppello, get P() { return P; }, get st() { return st; }, exStatus, freeTot, today, long, diff, topic, nextExam, due, cardsAll,
@@ -2740,15 +2815,19 @@ window.PIANO = {
   cella: d => cella(d, true, today()),
   settimana: () => { const o = pd(today()), lun = new Date(o.getFullYear(), o.getMonth(), o.getDate() - (o.getDay() + 6) % 7); return Array.from({ length: 7 }, (_, k) => ds(new Date(lun.getFullYear(), lun.getMonth(), lun.getDate() + k))); },
   vaiGiorno: d => { if (!validDate(d)) return; sel = d; month = d.slice(0, 7); dayOpen = true; renderCal(); renderDay(); giornoAperto(true); snap(); },
+  // il giorno e il mese aperti nel Piano, per tornare alla pagina com'era (web/naviga.js)
+  giorno: () => ({ sel, month, dayOpen }),
+  mettiGiorno: o => { if (!o || !validDate(o.sel) || (o.sel === sel && o.month === month && !!o.dayOpen === dayOpen)) return; sel = o.sel; month = /^\d{4}-\d{2}$/.test(o.month) ? o.month : sel.slice(0, 7); dayOpen = !!o.dayOpen; renderCal(); renderDay(); giornoAperto(dayOpen); snap(); },
   erroriOggi: () => errDue().length,
   // sessioni di oggi per la riga in alto della Home: materia breve e minuti
-  sessioniOggi: () => (P && P.days && P.days[today()] ? sessDi(today()) : []).filter(x => E[x.id]).map(x => ({ k: E[x.id].k, min: x.dur, prov: P.blocks.some(b => b.id === x.id && b.prov) })),
-  periodoDi, dataPiano, meseTxt, periodoPassato, ics: () => buildIcs(),
+  sessioniOggi: () => (P && P.days && P.days[today()] ? sessDi(today()) : []).filter(x => E[x.id]).map(x => ({ sid: x.sid, id: x.id, esito: (sedDi(today())[x.sid] || {}).esito || '', k: E[x.id].k, min: x.dur, prov: P.blocks.some(b => b.id === x.id && b.prov) })),
+  periodoDi, dataPiano, meseTxt, periodoPassato, ics: o => buildIcs(o),
   // funzioni accese o spente a mano (Impostazioni): restano nel piano, il menu e le pagine si aggiornano
   funzione: (f, on) => { st.funzioni = Object.assign({}, st.funzioni, { [f]: !!on }); save(); renderAll({ force: true }); },
   // progetti, percorsi e tesi (web/lavori.js): stessi dati del piano, quindi copia, ripristino e telefono
   lavori: {
-    tutti: tipo => window.LAVORI.vivi(st.lavori, tipo),
+    // la pagina di una tesi o di un progetto che adesso è un'altra cosa («Questo è un…») resta da parte finché non torna
+    tutti: tipo => { const via = new Set(); for (const x of [...Object.values(NSP.esami || {}), ...(NSP.superati || []), ...(NSP.attivita || [])]) { const a = x.resto && x.resto.att; if (a && a.lavoro) via.add(a.lavoro); if (x.lavoro && x.tipo && x.tipo !== window.LAVORI.tipoDi(x.lavoro)) via.add(x.lavoro); } return window.LAVORI.vivi(st.lavori, tipo).filter(v => !via.has(v.id)); },
     di: id => { const v = st.lavori[id]; return v && !v.del ? Object.assign({ id }, v) : null; },
     crea: (tipo, campi) => { const id = window.LAVORI.crea(st.lavori, tipo, campi || {}); save(); renderAll({ force: true }); return id; },
     cambia: (id, campi) => { const ok = window.LAVORI.cambia(st.lavori, id, campi || {}); if (ok) { save(); renderAll({ force: true }); } return ok; },
@@ -2812,15 +2891,17 @@ window.PIANO = {
 </script>
 <script src="tavole.js"></script><script src="mecdiag.js"></script>
 <!--pacchetto:prima-->
-<script src="organizza.js"></script><script src="consigli.js"></script><script src="impegni.js"></script><script src="scelte.js"></script><script src="storico.js"></script><script src="esamiedit.js"></script><script src="elenco.js"></script><script src="prepara.js"></script><script src="duemodi.js"></script><script src="lab.js"></script><script src="miei-siti.js"></script><script src="mieisitiui.js"></script><script src="tutor.js"></script><script src="guida.js"></script><script src="tutorui.js"></script><script src="leggi.js"></script><script src="paroleui.js"></script><script src="lezioneui.js"></script><script src="basiui.js"></script><script src="facile.js"></script><script src="archivio.js"></script><script src="padronanzaui.js"></script><script src="profilo.js"></script><script src="dati/momenti.js"></script><script src="momenti.js"></script><script src="notifiche.js"></script><script src="modi/reel.js"></script><script src="modi/mente.js"></script><script src="struttura.js"></script><script src="esame.js"></script><script src="lavoriui.js"></script><script src="concorsi/ui.js"></script><script src="concorsi/bandoui.js"></script><script src="concorsi/quizui.js"></script><script src="concorsi/simui.js"></script><script src="concorsi/comuniui.js"></script><script src="concorsi/tempoui.js"></script><script src="concorsi/esitiui.js"></script><script src="concorsi/domandaui.js"></script>
-<script src="concorsi/scrittiui.js"></script><script src="concorsi/normeui.js"></script><script src="modi/dottorato.js"></script><script src="progettodati.js"></script><script src="incontri.js"></script><script src="progettoui.js"></script><script src="difesa.js"></script><script src="modi/scopri.js"></script><script src="tesiui.js"></script><script src="fogliettiui.js"></script><script src="fuoriui.js"></script><script src="zainoui.js"></script><script src="dati/tesiguida.js"></script><script src="regole.js"></script><script src="regolamento.js"></script><script src="tesiguida.js"></script><script src="controllotesi.js"></script><script src="tesicontrollo.js"></script><script src="tesiia.js"></script><script src="tesiconsegna.js"></script><script src="tiropag.js"></script><script src="occlusioneui.js"></script><script src="mistoui.js"></script><script src="proveui.js"></script><script src="completa.js"></script><script src="impostazioni.js"></script><script src="corsofile.js"></script><script src="versione.js"></script><script src="aggiorna-telefono.js"></script><script src="aggiorna.js"></script><script src="mappa.js"></script><script src="mappa/simboli.js"></script><script src="mappa/personaggio.js"></script><script src="mappa/paesaggio.js"></script><script src="mappaui.js"></script><script src="privato.js"></script>
+<script src="organizza.js"></script><script src="consigli.js"></script><script src="impegni.js"></script><script src="scelte.js"></script><script src="storico.js"></script><script src="chiedi.js"></script><script src="sceglicartella.js"></script><script src="modulo.js"></script><script src="dati.js"></script><script src="elenco.js"></script><script src="prepara.js"></script><script src="duemodi.js"></script><script src="lab.js"></script><script src="chatdati.js"></script><script src="miei-siti.js"></script><script src="mieisitiui.js"></script><script src="tutor.js"></script><script src="zoom.js"></script><script src="guida.js"></script><script src="tutorui.js"></script><script src="penna.js"></script><script src="pennadati.js"></script><script src="pennaui.js"></script><script src="leggi.js"></script><script src="paroleui.js"></script><script src="lezioneui.js"></script><script src="basiui.js"></script><script src="facile.js"></script><script src="archivio.js"></script><script src="padronanzaui.js"></script><script src="profilo.js"></script><script src="dati/momenti.js"></script><script src="momenti.js"></script><script src="notifiche.js"></script><script src="modi/reel.js"></script><script src="modi/mente.js"></script><script src="struttura.js"></script><script src="esame.js"></script><script src="lavoriui.js"></script><script src="concorsi/ui.js"></script><script src="concorsi/bandoui.js"></script><script src="concorsi/quizui.js"></script><script src="concorsi/simui.js"></script><script src="concorsi/comuniui.js"></script><script src="concorsi/tempoui.js"></script><script src="concorsi/esitiui.js"></script><script src="concorsi/domandaui.js"></script>
+<script src="concorsi/scrittiui.js"></script><script src="concorsi/normeui.js"></script><script src="modi/dottorato.js"></script><script src="progettodati.js"></script><script src="incontri.js"></script><script src="progettoui.js"></script><script src="progettopub.js"></script><script src="arrivo.js"></script><script src="schemiui.js"></script><script src="schemiesce.js"></script><script src="schemiprovaui.js"></script><script src="schemilega.js"></script><script src="schemielenco.js"></script><script src="schemiia.js"></script><script src="tabellefile.js"></script><script src="tabelleui.js"></script><script src="chatui.js"></script><script src="chatlegge.js"></script><script src="foglioui.js"></script><script src="mano.js"></script><script src="pennaesce.js"></script><script src="registra.js"></script><script src="aula.js"></script><script src="auladati.js"></script><script src="aulaascolta.js"></script><script src="aulaui.js"></script><script src="aulaesce.js"></script><script src="voceapp.js"></script><script src="orale.js"></script><script src="oraleui.js"></script><script src="progettiui.js"></script><script src="difesa.js"></script><script src="modi/scopri.js"></script><script src="tesiui.js"></script><script src="fogliettiui.js"></script><script src="fuoriui.js"></script><script src="zainoui.js"></script><script src="dati/tesiguida.js"></script><script src="regole.js"></script><script src="regolamento.js"></script><script src="tesiguida.js"></script><script src="controllotesi.js"></script><script src="tesicontrollo.js"></script><script src="tesiia.js"></script><script src="tesiconsegna.js"></script><script src="tiropag.js"></script><script src="occlusioneui.js"></script><script src="mistoui.js"></script><script src="proveui.js"></script><script src="completa.js"></script><script src="inizia.js"></script><script src="impostazioni.js"></script><script src="corsofile.js"></script><script src="versione.js"></script><script src="aggiorna-telefono.js"></script><script src="aggiorna.js"></script><script src="mappa.js"></script><script src="mappa/simboli.js"></script><script src="mappa/personaggio.js"></script><script src="mappa/paesaggio.js"></script><script src="mappaui.js"></script><script src="cartelle.js"></script><script src="versioni.js"></script><script src="versioniui.js"></script><script src="mieiui.js"></script><script src="condividiui.js"></script><script src="tabelleesce.js"></script><script src="tabellestudio.js"></script><script src="tabellegrafici.js"></script><script src="tabellemodelli.js"></script><script src="tabelleia.js"></script><script src="turniui.js"></script><script src="albero.js"></script><script src="matematicaui.js"></script><script src="biblioui.js"></script><script src="comandi.js"></script><script src="aspettoui.js"></script><script src="privato.js"></script>
 <script src="dati/aiuto.js"></script>
 <script src="rifugio.js"></script><script src="gioco/stato.js"></script><script src="gioco/avvio.js"></script><script src="gioco/lettere.js"></script>
 <script src="gioco/compagni.js"></script>
 <script src="codice-cifra.js"></script>
 <script src="codice.js"></script><script src="installa.js"></script>
 <script src="modi/segnali.js"></script>
+<script src="orme.js"></script><script src="googleid.js"></script><script src="sincro.js"></script><script src="drive.js"></script><script src="sincrodati.js"></script><script src="sincroui.js"></script><script src="guida-video/video.js"></script><script src="guida-video/pezzi.js"></script><script src="guida-video/motore.js"></script><script src="guida-video/ui.js"></script>
 <!--pacchetto:dopo-->
-<script src="onboarding.js"></script>
+<script src="pianoletto.js"></script><script src="primofile.js"></script><script src="onboarding.js"></script>
 </body>
 </html>
+

@@ -136,7 +136,7 @@ const MEC = store('lab/meccanismi', def0('lab/meccanismi'));
 const FAT = store('lab/fatti', def0('lab/fatti'));
 const TIR = store('lab/tirocinio', def0('lab/tirocinio'));
 const SESS = store('lab/sessioni', def0('lab/sessioni'));
-lab.sesStore = SESS;
+lab.sesStore = SESS; lab.mecStore = MEC;
 const CHS = store('lab/chat', def0('lab/chat')); lab.chatStore = CHS;
 const BIOS = store('lab/bio', def0('lab/bio')); lab.bioStore = BIOS;
 Object.defineProperty(lab, 'sample', { get: () => sample });
@@ -218,10 +218,10 @@ const passages = lab.passages = hs => hs.map((h, i) => `[${i + 1}] ${coName(h.k)
 /* =================================================================
    MENU E NAVIGAZIONE
    ================================================================= */
-const VIEWS = { lavori: MOD.di(MODE).terza.t, tirocinio: 'Tirocinio', home: 'Home', impostazioni: 'Impostazioni', dottorato: 'Dottorato', scopri: 'Scopri', reel: 'Video', piano: 'Planner', studio: 'Sessione di studio', profilo: 'Profilo', dafare: 'Esami da fare', fatti: 'Esami fatti', corso: 'Materiale del corso', atlante: 'Atlante', meccanismi: 'Meccanismi', articoli: 'Articoli', molecole: 'Molecole e farmaci', bio: 'Bioinformatica', esplora: 'Esplora', cerca: 'Cerca', esame: 'Esame' };
+const VIEWS = { lavori: MOD.di(MODE).terza.t, tirocinio: 'Tirocinio', home: 'Home', impostazioni: 'Impostazioni', dottorato: 'Dottorato', scopri: 'Scopri', reel: 'Video', piano: 'Planner', studio: 'Sessione di studio', profilo: 'Profilo', dafare: 'Esami da fare', fatti: 'Esami fatti', corso: 'Materiale del corso', atlante: 'Atlante', meccanismi: 'Meccanismi', articoli: 'Articoli', molecole: 'Molecole e farmaci', bio: 'Bioinformatica', esplora: 'Esplora', cerca: 'Cerca', esame: 'Esame', schemi: 'Schemi', tabelle: 'Tabelle', mano: 'Appunti a mano', aula: 'Sono a lezione', conversazioni: 'Conversazioni', guida: 'Guida' };
 // menu nuovo (web/struttura.js): quali pagine questa modalità e questa disciplina mostrano
 lab.viewOff = v => viewOff(v); lab.VIEWS = VIEWS;
-const PLAN = new Set(['cal', 'esami', 'organizza']), STUDIO = new Set(['padronanza', 'sessione', 'flash', 'orale', 'deboli', 'libero', 'argomenti', 'prepara', 'metodo', 'parole', 'spiega', 'foglietti']);
+const PLAN = new Set(['cal', 'esami', 'organizza']), STUDIO = new Set(['padronanza', 'sessione', 'flash', 'misto', 'cartelle', 'orale', 'deboli', 'libero', 'argomenti', 'prepara', 'metodo', 'parole', 'spiega', 'foglietti']);
 const inits = {}, done = {};
 let curView = '';
 /* Elenco delle pagine: un dato (prima era il menu ☰ in alto a destra, tolto). Lo usano il menu a sinistra
@@ -259,30 +259,28 @@ const IMPA = { promemoria: 'notifiche', portaBox: 'telefono' };
 /* Profilo a quattro schede (la colonna a sinistra di prima è tolta): Riepilogo, Attività (con Riflessioni e Sessioni guidate),
    Storico, Galleria. Indirizzi: #profilo, #profilo/attivita, #profilo/storico, #profilo/galleria.
    Gli indirizzi di prima (#galleria, #pf-attivita, #pf-sessioni, #pf-riflessioni, #pf-storico) portano alla scheda giusta. */
-const PFT = [['riepilogo', 'Riepilogo'], ['attivita', 'Attività'], ['storico', 'Storico'], ['galleria', 'Galleria']];
+const PFT = [['riepilogo', 'Riepilogo'], ['attivita', 'Attività'], ['storico', 'Storico'], ['galleria', 'Tutti i miei lavori']];
 const PFSEZ = { galleria: 'galleria', 'pf-riflessioni': 'attivita', 'pf-attivita': 'attivita', 'pf-sessioni': 'storico', 'pf-storico': 'storico' };
 const PROFA = new Set(Object.keys(PFSEZ));
 let pfTab = 'riepilogo';
+// le frecce in una riga di schede (Profilo e Impostazioni): si passa alla prossima, e si apre
+document.addEventListener('keydown', e => {
+  const tl = e.target.closest && e.target.closest('#pfTabs,#impTabs'); if (!tl || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(e.key)) return;
+  const L = [...tl.querySelectorAll('[role=tab]')].filter(x => !x.hidden), i = L.indexOf(e.target); if (i < 0) return;
+  const n = L[e.key === 'Home' ? 0 : e.key === 'End' ? L.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + L.length) % L.length]; e.preventDefault(); n.focus(); n.click();
+});
 {
   const hw = document.querySelector('#v-profilo > header .wrap');
   if (hw) {
     const tl = document.createElement('div'); tl.className = 'extabs'; tl.id = 'pfTabs'; tl.setAttribute('role', 'tablist'); tl.setAttribute('aria-label', 'Sezioni del profilo');
     tl.innerHTML = PFT.map(([k, t]) => `<a role="tab" href="#profilo${k === 'riepilogo' ? '' : '/' + k}" data-pft="${k}" aria-selected="false">${t}</a>`).join('');
     hw.appendChild(tl);
-    tl.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-      const L = [...tl.querySelectorAll('[role=tab]')], i = L.indexOf(document.activeElement); if (i < 0) return;
-      const n = L[(i + (e.key === 'ArrowRight' ? 1 : -1) + L.length) % L.length]; n.focus(); n.click(); e.preventDefault();
-    });
   }
 }
 function pfSchede() {
   const v = $('v-profilo'); if (!v) return;
-  for (const sez of v.querySelectorAll(':scope > section')) { const t = PFSEZ[sez.id] || 'riepilogo'; sez.hidden = t !== pfTab; }
+  for (const sez of v.querySelectorAll(':scope > section, :scope > main > section')) { const t = PFSEZ[sez.id] || 'riepilogo'; sez.hidden = t !== pfTab; }
   for (const a of v.querySelectorAll('#pfTabs [data-pft]')) { const on = a.dataset.pft === pfTab; a.setAttribute('aria-selected', String(on)); a.tabIndex = on ? 0 : -1; }
-  // la barra delle scorciatoie mostra solo le parti della scheda aperta (le schede non si ripetono), più i link ad altre pagine nel Riepilogo; con meno di due voci sparisce
-  const nav = v.querySelector(':scope > nav.scroll');
-  if (nav) { let n = 0; for (const a of nav.querySelectorAll('a[href^="#"]')) { const id = a.getAttribute('href').slice(1), s = $(id); const vis = s ? !s.hidden && !PFSEZ[id] && pfTab === 'riepilogo' : !!$('v-' + id) && !viewOff(id) && pfTab === 'riepilogo'; a.hidden = !vis; if (vis) n++; } nav.hidden = n < 2; }
 }
 // icona del profilo: si sceglie nella Panoramica, resta su questo dispositivo
 const AVATAR = [['🧠', 'Cervello'], ['🦉', 'Gufo'], ['🐙', 'Polpo'], ['🦊', 'Volpe'], ['🐼', 'Panda'], ['🐸', 'Rana'], ['🦄', 'Unicorno'], ['🐢', 'Tartaruga'],
@@ -328,6 +326,8 @@ function adattaModalita(root) {
 lab.adattaModalita = adattaModalita;
 window.addEventListener('piano-update', () => setTimeout(() => adattaModalita(), 0));
 // vecchi indirizzi delle pagine uniche di prima (PLAN-6): portano alla terza voce della loro modalità
+// parti della Home che il menu apre direttamente (#home/<parte>)
+const HOMESEZ = lab.HOMESEZ = { mappa: 'hMappa', oggi: 'hSett', memoria: 'hCards', novita: 'hTabF' };
 const VECCHI = { dottorato: 'progetti', scopri: 'miei-percorsi' };
 function route() {
   let h = decodeURIComponent(location.hash.slice(1));
@@ -336,10 +336,16 @@ function route() {
   if (/^esame(\/|$)/.test(h)) v = 'esame';   // #esame/<esame>/<scheda>: web/esame.js
   else if (/^(progetto|percorso|tesi|concorso)(\/|$)/.test(h)) { v = 'esame'; lavoroPag = true; }
   else if (h === 'progetti' || h === 'miei-percorsi' || h === 'concorsi') { v = 'lavori'; lab.lavoriTipo = h === 'progetti' ? 'progetto' : h === 'concorsi' ? 'concorso' : 'percorso'; }   // elenco (web/lavoriui.js); #percorsi è del pacchetto di giurisprudenza   // stessa pagina a schede (web/lavori.js), anche dove gli esami non ci sono
+  else if (h === 'pf-modifica' || h === 'pf-esami') { v = 'dafare'; anchor = h; }   // indirizzi di prima: gli esami si modificano nella loro parte Dati
   else if (h === 'articoli/siti') v = 'articoli';   // «I miei siti» (web/mieisitiui.js)
+  else if (/^aula(\/|$)/.test(h)) v = 'aula';   // #aula/<codice>: web/aulaui.js
+  else if (/^mano(\/|$)/.test(h)) v = 'mano';   // #mano/<codice>: web/mano.js
+  else if (/^tabelle(\/|$)/.test(h)) v = 'tabelle';   // #tabelle/<codice>: web/tabelleui.js
+  else if (/^schemi(\/|$)/.test(h)) v = 'schemi';   // #schemi/<codice>: web/schemiui.js
   else if (/^tirocinio(\/|$)/.test(h)) v = 'tirocinio';   // #tirocinio/<codice>: web/tiropag.js
   // #impostazioni/<parte> (web/impostazioni.js); gli indirizzi di prima portano alla parte giusta
-  else if (/^impostazioni(\/|$)/.test(h) || IMPA[h]) { v = 'impostazioni'; const p = IMPA[h] || h.split('/')[1]; anchor = p ? 'imp-' + p : null; }
+  else if (/^impostazioni(\/|$)/.test(h) || IMPA[h]) { v = 'impostazioni'; lab.impParte = IMPA[h] || h.split('/')[1] || ''; }
+  else if (/^home\//.test(h)) { v = 'home'; anchor = HOMESEZ[h.split('/')[1]] || null; }
   else if (PLAN.has(h)) { v = 'piano'; anchor = h; }
   else if (/^profilo\//.test(h)) { v = 'profilo'; pfTab = PFT.some(x => x[0] === h.split('/')[1]) ? h.split('/')[1] : 'riepilogo'; }
   else if (PROFA.has(h)) { v = 'profilo'; pfTab = PFSEZ[h]; anchor = h === 'pf-sessioni' ? h : null; try { history.replaceState(null, '', '#profilo/' + pfTab); } catch (e) { /* indirizzo non aggiornato: la scheda è giusta lo stesso */ } }
@@ -354,9 +360,14 @@ function route() {
     if (lab['show_' + v]) lab['show_' + v]();
   } else if (v === 'esame' && lab.show_esame) lab.show_esame();
   else if (v === 'lavori' && lab.show_lavori) lab.show_lavori();   // da Progetti a Percorsi
+  else if (v === 'schemi' && lab.show_schemi) lab.show_schemi();
+  else if (v === 'tabelle' && lab.show_tabelle) lab.show_tabelle();
+  else if (v === 'mano' && lab.show_mano) lab.show_mano();
+  else if (v === 'aula' && lab.show_aula) lab.show_aula();
+  else if (v === 'impostazioni' && lab.show_impostazioni) { lab.show_impostazioni(1); window.scrollTo(0, 0); }   // da una scheda all'altra
   else if (v === 'tirocinio' && lab.show_tirocinio) lab.show_tirocinio();   // da un esame all'altro, da una scheda all'altra
   treeAgg(v);
-  if (anchor) { const el = $(anchor); if (el) requestAnimationFrame(() => el.scrollIntoView()); }
+  if (anchor) { const el = $(anchor); if (el) requestAnimationFrame(() => (v === 'home' ? el.closest('.hcol, .band') || el : el).scrollIntoView()); }
   else if (cambia) window.scrollTo(0, 0); // in cima solo cambiando pagina, non restando nella stessa
 }
 lab.go = (v, after) => { if (location.hash === '#' + v) { route(); } else location.hash = v; if (after) setTimeout(after, 0); };
@@ -381,8 +392,8 @@ function renderHome() {
   const P = PI.P, x = P && P.days && P.days[t];
   if (x && PI.E[x.id]) { const tp = PI.topic(x); $('hToday').textContent = `Oggi: ${PI.E[x.id].n} · ${tp.t}`; }
   else if (NSP.inizio && t < NSP.inizio) $('hToday').textContent = 'Il piano di studio parte il ' + NSP.inizio.split('-').reverse().join('/') + '. Intanto puoi ripassare le flashcard e gli esami già fatti.';
-  else $('hToday').textContent = 'Oggi non c\'è un argomento in programma: ripassa le flashcard o recupera un punto debole.';
-  // una riga in alto: sessioni di oggi, prossimo esame, «Inizia» (niente doppioni con la riga Oggi)
+  else $('hToday').textContent = 'Oggi non c\'è un argomento in programma.';
+  // una riga in alto: sessioni di oggi e prossimo esame
   const S = PI.sessioniOggi ? PI.sessioniOggi() : [];
   if (S.length) $('hToday').textContent = `Oggi: ${S.length === 1 ? 'una sessione' : S.length + ' sessioni'} · ${S.map(s => s.k + ' ' + s.min + ' min' + (s.prov ? ' (provvisoria)' : '')).join(', ')}`;
   const b = PI.nextExam && PI.nextExam();
@@ -391,22 +402,15 @@ function renderHome() {
     const n = PI.diff(t, b.ex);
     nx.innerHTML = `<span class="lbl">Prossimo esame</span> <span class="big">${H(PI.E[b.id].n)}</span> <span>${H(PI.long(b.ex))} · ${n === 0 ? 'oggi' : n === 1 ? 'domani' : 'tra ' + n + ' giorni'}</span>`;
   } else nx.innerHTML = '<span class="lbl">Prossimo esame</span> <span class="big">Nessuno in programma</span>';
-  const d = PI.due().length;
-  homeSettimana(d);
+  homeSettimana();
+  if (window.AULAUI) window.AULAUI.home();
+  if (window.INIZIA && window.INIZIA.disegna) window.INIZIA.disegna();   // un solo «Inizia» (web/inizia.js)
 }
-// Home leggera: la riga «Oggi» e la settimana, con le stesse caselle del calendario del Piano
-function homeSettimana(nCarte) {
+// Home leggera: la settimana, con le stesse caselle del calendario del Piano
+function homeSettimana() {
   const box = $('hSett'); if (!box) return;
   const senzaPiano = viewOff('piano') || !PI.cella || !PI.P;
   box.hidden = senzaPiano; if (senzaPiano) return;
-  const nErr = PI.erroriOggi ? PI.erroriOggi() : 0, libero = PI.studioOggi ? PI.studioOggi() : '';
-  // i contatori a zero non si vedono; senza flashcard: «Crea le prime flashcard»
-  const voce = (href, n, t) => `<a class="hchip" href="${href}"><b>${n}</b><span>${t}</span></a>`;
-  const carte = Object.keys(PI.cardsAll ? PI.cardsAll() : {}).length;
-  $('hOggi').innerHTML = (!carte ? `<a class="hchip" href="#flash"><b>＋</b><span>Crea le prime flashcard</span></a>` : nCarte ? voce('#flash', nCarte, 'flashcard da ripassare') : '')
-    + (nErr ? voce('#deboli', nErr, nErr === 1 ? 'errore da ripassare' : 'errori da ripassare') : '')
-    + (libero && libero !== '0' ? voce('#libero', libero, 'di studio libero oggi') : '');
-  $('hOggi').hidden = !$('hOggi').children.length;
   $('hWeek').innerHTML = PI.settimana().map(PI.cella).join('');
 }
 $('hWeek').addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c) return; PI.vaiGiorno(c.dataset.d); location.hash = 'cal'; });
@@ -457,8 +461,14 @@ async function facts(fresh) {
       d.append(tg, b, p, s); box.append(d);
     }
     $('hFactMsg').textContent = '';
-    $('hFacts').hidden = false;
+    $('hFacts').textContent = 'Altre curiosità'; $('hFacts').hidden = false;
   } catch (e) { console.warn(e); $('hFactMsg').textContent = sErr(e); $('hFacts').hidden = false; }
+}
+// l'IA non parte da sola: prima si legge che cosa esce e a chi, poi si preme
+function proponi() {
+  const i = window.NS_INFO || {}, T = window.I18N && window.I18N.t ? window.I18N.t : t => t;
+  $('hFactBox').innerHTML = `<p class="mut">${H(T('Se premi, partono i nomi dei tuoi esami e l\'argomento di oggi, a'))} ${H(i.label || i.provider || T('il servizio di IA collegato'))}.</p>`;
+  $('hFacts').textContent = 'Scrivi tre curiosità'; $('hFacts').hidden = false;
 }
 $('hFacts').onclick = () => busy($('hFacts'), null, () => facts(true));
 function newsItem(title, href, meta, src) {
@@ -522,7 +532,10 @@ window.addEventListener('piano-update', () => { if (curView === 'home') renderHo
 /* =================================================================
    ESAMI FATTI
    ================================================================= */
-const FATTI = (NSP.superati || []).map(f => Object.assign({ cfu: 0, voto: '', d: '', keys: [f.k] }, f));
+const FATTI = [];
+const leggiFatti = () => { FATTI.length = 0; FATTI.push(...(NSP.superati || []).map(f => Object.assign({ cfu: 0, voto: '', d: '', keys: [f.k] }, f))); };
+leggiFatti();
+window.addEventListener('profilo', () => { leggiFatti(); for (const k of Object.keys(CO)) if (CO[k][1] !== 'extra') delete CO[k]; Object.assign(CO, NSP.corsi || {}); });
 lab.fattiStats = () => { let sum = 0, cfu = 0, lodi = 0, n = 0; for (const f of FATTI) { const v = vnum(votoOf(f)); if (v == null) continue; sum += v * f.cfu; cfu += f.cfu; n++; if (/L/i.test(votoOf(f))) lodi++; } return { media: cfu ? sum / cfu : 0, cfu, lodi, n }; };
 // voto in trentesimi in qualsiasi forma («28/30», «30 e lode», «30 cum laude») → «28», «30L»
 const votoNorm = v => { const t = String(v == null ? '' : v).trim().toLowerCase().replace(/\s*\/\s*30\b/, '').replace(/\s+/g, ' '); return /^30\s*(l|e\s*l(ode)?|con\s*lode|cum\s*laude|\+)$/.test(t) ? '30L' : t.toUpperCase(); };
@@ -544,13 +557,12 @@ function renderFatti() {
   const CA = Object.values(PI.cardsAll());
   $('fList').innerHTML = FATTI.map(f => {
     const v = votoOf(f), nc = CA.filter(c => f.keys.includes(c.ex) || c.ex === f.k).length;
-    return `<div class="fx"><h3>${H(f.n)}</h3>` +
+    return `<div class="fx"><h3><a href="#esame/${encodeURIComponent(f.k)}">${H(f.n)}</a></h3>` +
       (f.pend ? `<div><span class="pend">${t < f.d ? 'Superato · da verbalizzare il ' + H(dIt(f.d)) : 'Superato · verbalizzazione del ' + H(dIt(f.d))}</span></div>` : `<div class="vt">${H(v === '30L' ? '30 e lode' : v || (f.idoneita ? 'Idoneità' : '—'))}</div>`) +
-      (f.idoneita ? '' : `<div class="row"><label class="small mut" for="fv-${f.k}">${f.pend || !v ? 'Voto' : 'Correggi il voto'}</label><select id="fv-${f.k}" data-voto="${f.k}" aria-label="Voto di ${H(f.n)}">${window.MODULI ? window.MODULI.opzioniVoto(v) : ''}</select></div>`) +
       `<div class="meta">${window.CFU.mostra(f.cfu)} CFU${f.pend ? '' : ' · ' + H(dIt(f.d))}${nc ? ' · ' + nc + ' flashcard' : ''}</div>` +
       (f.moduli && f.moduli.length ? `<div class="small mut">Moduli: ${f.moduli.map(m => H(m.n) + (m.cfu ? ' (' + window.CFU.mostra(m.cfu) + ' CFU' + (m.voto ? ', ' + H(m.voto) : '') + ')' : m.voto ? ' (' + H(m.voto) + ')' : '')).join(' · ')}</div>` : '') +
       (f.media ? `<div class="small mut">Media dei moduli: ${String(f.media.toFixed(2)).replace('.', ',')}</div>` : '') +
-      `<div class="row"><button class="btn pri" type="button" data-rip="${f.k}">Ripassa</button><button class="btn" type="button" data-cerca="${f.k}">Cerca nei materiali</button></div></div>`;
+      `<div class="row"><button class="btn pri" type="button" data-rip="${f.k}">Ripassa</button><button class="btn" type="button" data-cerca="${f.k}">Cerca nei materiali</button><a class="btn" href="#esame/${encodeURIComponent(f.k)}/dati">Modifica</a></div></div>`;
   }).join('');
 }
 /* ---------- tirocini e attività: ore segnate man mano, separate per anno */
@@ -612,10 +624,10 @@ $('fAtt').addEventListener('click', e => {
   if (e.target.closest('[data-tadd]')) {
     const h = +c.querySelector('[data-th]').value, dt = c.querySelector('[data-td]').value || PI.today();
     if (!(h > 0 && h <= 24)) { const i = c.querySelector('[data-th]'); i.setCustomValidity('Scrivi le ore svolte (da 0,5 a 24)'); i.reportValidity(); setTimeout(() => i.setCustomValidity(''), 2500); return; }
-    d.ore.push({ d: dt, h, nota: c.querySelector('[data-tn]').value.trim().slice(0, 200) }); TIR.save(); renderAtt(); return;
+    window.TURNI.metti(d, { d: dt, h, nota: c.querySelector('[data-tn]').value.trim().slice(0, 200), st: 'f' }); TIR.save(); renderAtt(); return;
   }
   const del = e.target.closest('[data-tdel]');
-  if (del) { d.ore.splice(+del.dataset.tdel, 1); TIR.save(); renderAtt(); return; }
+  if (del) { window.TURNI.sistema(d); window.TURNI.togli(d, d.ore[+del.dataset.tdel].id); TIR.save(); renderAtt(); return; }
   if (e.target.closest('[data-trm]')) { if (d.ore.length && !confirm('Togliere questa attività e le ore segnate?')) return; TIR.data.extra = TIRO.conId(TIR.data.extra || []).filter(x => x.id !== c.dataset.att); delete TIR.data.a[c.dataset.att]; TIR.save(); renderAtt(); }
 });
 $('fAtt').addEventListener('change', e => {
@@ -629,25 +641,17 @@ $('tiAdd').onclick = () => {
   // CFU a mezzi punti (1,5 resta 1,5), dal menu di sempre (web/cfu.js)
   const a = { id: TIRO.nuovoId(), n: n.slice(0, 120), anno: Math.max(0, Math.min(6, Math.round(+$('tiA').value || 0))), cfu: window.CFU.pulisci(window.CFU.leggi($('tiC').value), 60) };
   if (ATT().some(x => x.n.toLowerCase() === a.n.toLowerCase() && (+x.anno || 0) === a.anno)) { $('tiN').setCustomValidity('C\'è già'); $('tiN').reportValidity(); setTimeout(() => $('tiN').setCustomValidity(''), 2000); return; }
-  TIR.data.extra = (TIR.data.extra || []).concat([a]); TIR.save(); $('tiN').value = $('tiA').value = ''; $('tiC').innerHTML = window.CFU.opzioni(null, 60); renderAtt();
+  // sul computer entra nel profilo, come le altre voci; altrove (telefono, profilo d'esempio) resta nel registro
+  if (window.DATI && !window.DATI.fermo()) { window.DATI.nuovo({ id: a.id, n: a.n, cfu: a.cfu, anno: a.anno, tipo: 'tirocinio' }).then(renderAtt).catch(e => { $('tiN').setCustomValidity(e.message || String(e)); $('tiN').reportValidity(); setTimeout(() => $('tiN').setCustomValidity(''), 3000); }); }
+  else { TIR.data.extra = (TIR.data.extra || []).concat([a]); TIR.save(); }
+  $('tiN').value = $('tiA').value = ''; $('tiC').innerHTML = window.CFU.opzioni(null, 60); renderAtt();
 };
-$('fList').addEventListener('change', e => {
-  const i = e.target.closest('[data-voto]'); if (!i) return;
-  const v = i.value.trim().toUpperCase().replace(/\s*E\s*LODE$/, 'L');
-  if (v && vnum(v) == null) { i.value = FAT.data.voti[i.dataset.voto] || ''; i.setCustomValidity('Voto tra 18 e 30, o 30L'); i.reportValidity(); setTimeout(() => i.setCustomValidity(''), 2500); return; }
-  // un solo elenco di superati: il voto va nel profilo (nel profilo d'esempio resta in questo browser)
-  if (window.NS && window.NS.api && !(window.NS_INFO && window.NS_INFO.isExample)) {
-    const f = FATTI.find(x => x.k === i.dataset.voto);
-    window.NS.api('setup/esito', { k: i.dataset.voto, stato: 'sup', voto: v }).then(() => { if (f) f.voto = v; delete FAT.data.voti[i.dataset.voto]; FAT.save(); renderFatti(); })
-      .catch(er => { i.setCustomValidity(er.message || String(er)); i.reportValidity(); setTimeout(() => i.setCustomValidity(''), 3000); });
-    return; }
-  FAT.data.voti[i.dataset.voto] = v; FAT.save(); renderFatti();
-});
 $('fList').addEventListener('click', e => {
   const r = e.target.closest('[data-rip]'), c = e.target.closest('[data-cerca]');
   if (r) openFatto(r.dataset.rip);
   if (c) { const f = FATTI.find(x => x.k === c.dataset.cerca); lab.go('corso', () => { $('cEx').value = f.keys[0]; $('cQ').focus(); }); }
 });
+lab.ripassaFatto = k => { if (FATTI.some(f => f.k === k)) lab.go('fatti', () => openFatto(k)); };
 function openFatto(k) {
   fCur = FATTI.find(f => f.k === k); fQcur = null;
   $('fWork').hidden = false; $('fWT').textContent = 'Ripasso: ' + fCur.n;
@@ -935,7 +939,7 @@ lab.openMecPreset = id => { const p = window.MECP && window.MECP.P[id]; if (!p) 
 $('mQ').addEventListener('keydown', e => { if (e.key === 'Enter') $('mGo').click(); });
 function renderMSaved() {
   const ul = $('mSaved'), it = Object.entries(MEC.data.items).sort((a, b) => String(b[1].at).localeCompare(String(a[1].at)));
-  ul.innerHTML = it.length ? it.map(([k, x]) => `<li><span><button class="pill" type="button" data-open="${H(k)}">${H((x.r && x.r.titolo) || x.q)}</button><br><small class="mut">${H(dIt(x.at))}</small></span><button class="x" type="button" data-delm="${H(k)}" aria-label="Elimina">✕</button></li>`).join('') : '<li class="mut">Nessuno per ora.</li>';
+  ul.innerHTML = it.length ? it.map(([k, x]) => `<li><span><button class="pill" type="button" data-open="${H(k)}">${H((x.r && x.r.titolo) || x.q)}</button><br><small class="mut">${H(dIt(x.at))}</small></span><button class="btn sm" type="button" data-salvain="me:${H(k)}">Salva in…</button><button class="x" type="button" data-delm="${H(k)}" aria-label="Elimina">✕</button></li>`).join('') : '<li class="mut">Nessuno per ora.</li>';
 }
 $('mSaved').onclick = e => {
   const o = e.target.closest('[data-open]'), d = e.target.closest('[data-delm]');
@@ -983,7 +987,7 @@ function artEl(a) {
     `<div class="meta">${a.doi ? `DOI <a href="${H('https://doi.org/' + encodeURI(a.doi))}" target="_blank" rel="noopener">${H(a.doi)}</a> · ` : ''}Da ${H(a.src)}</div>` +
     (a.ab ? `<details><summary>Abstract</summary><p class="ab">${H(a.ab)}</p></details>` : '') +
     (jc ? jcHtml(jc) : '') +
-    `<div class="row"><button class="btn${saved ? '' : ' pri'}" type="button" data-save>${saved ? 'Togli dalla libreria' : 'Salva in libreria'}</button>` +
+    `<div class="row"><button class="btn${saved ? '' : ' pri'}" type="button" data-save>${saved ? 'Togli dalla libreria' : 'Salva in libreria'}</button>` + (saved && window.BIBLIOUI ? window.BIBLIOUI.pulsanti('lib', a.id) : '') +
     (a.ab ? `<button class="btn" type="button" data-jc>${jc ? 'Rifai la scheda' : 'Scheda journal club'}</button>` : '') + `</div><p class="msg" data-m></p></article>`;
 }
 function jcHtml(j) {
@@ -996,9 +1000,9 @@ async function artAction(e) {
   const a = ARTS[art.dataset.id] || LIB.data.items[art.dataset.id]; if (!a) return;
   const m = art.querySelector('[data-m]');
   if (e.target.closest('[data-save]')) {
-    if (LIB.data.items[a.id]) delete LIB.data.items[a.id];
+    if (LIB.data.items[a.id]) lab.libreria.togli(a.id);
     else {
-      LIB.data.items[a.id] = Object.assign({}, a, { ab: a.ab.slice(0, 1800), at: PI.today() });
+      LIB.data.items[a.id] = Object.assign({}, a, { ab: a.ab.slice(0, 1800), at: PI.today(), ts: Date.now() });
       if (LIB.size() > MAXDOC) { delete LIB.data.items[a.id]; m.textContent = 'Libreria piena: togli qualche articolo.'; return; }
     }
     LIB.save(); libN(); art.outerHTML = artEl(LIB.data.items[a.id] || a);
@@ -1080,9 +1084,13 @@ function renderLib() {
   const T = terms($('lQ').value);
   const it = Object.values(LIB.data.items).filter(a => !T.length || T.every(w => norm(a.t + ' ' + a.ab + ' ' + a.au + ' ' + a.j).includes(w))).sort((a, b) => String(b.at).localeCompare(String(a.at)));
   $('lList').innerHTML = it.length ? it.map(artEl).join('') : '<p class="mut">Nessun articolo salvato. Salvali dalle ricerche su PubMed o bioRxiv.</p>';
-  libN();
+  libN(); const lb = $('lBib'), BU = window.BIBLIOUI; if (lb && BU) lb.innerHTML = BU.barra('lib');
 }
 $('lQ').addEventListener('input', renderLib);
+// per la bibliografia (web/biblioui.js): gli articoli salvati sono uno dei posti delle fonti
+lab.libreria = { get data() { return LIB.data; }, size: () => LIB.size(), max: MAXDOC, save: () => LIB.save(), togli: id => { delete LIB.data.items[id]; (LIB.data.via = LIB.data.via || {})[id] = Date.now(); },
+  sinc: { leggi: async () => { const o = { items: Object.assign({}, LIB.data.items) }; for (const [k, t] of Object.entries(LIB.data.via || {})) if (!o.items[k]) o.items[k] = { via: +t || 1 }; return o; }, metti: async D => { for (const [[q, id], v] of D) { if (q !== 'items') continue; if (v === undefined || v.via) { delete LIB.data.items[id]; (LIB.data.via = LIB.data.via || {})[id] = (v && +v.via) || Date.now(); } else { LIB.data.items[id] = v; if (LIB.data.via) delete LIB.data.via[id]; } } LIB.save(); lab.libreria.ridisegna(); } },
+  porta: () => ({ items: LIB.data.items, via: LIB.data.via || {} }), unisci: b => { const r = window.BIBLIO.unisciLibreria(LIB.data, b), prima = LIB.data; LIB.data = Object.assign({}, prima, r.L); if (LIB.size() > MAXDOC) { LIB.data = prima; return -1; } LIB.save(); lab.libreria.ridisegna(); return r.nuovi; }, ridisegna: () => { libN(); if (rTab === 'lib') renderLib(); } };
 LIB.on(() => { libN(); if (rTab === 'lib' && curView === 'articoli') renderLib(); });
 lab.openArticles = q => { lab.go('articoli', () => { setTab('pub'); $('rQ').value = q; pubSearch(); }); };
 inits.articoli = () => { libN(); setTab(/^#articoli\/siti/.test(String(location.hash || '')) ? 'siti' : rTab); };
@@ -1205,11 +1213,12 @@ lab.openMol = (q, mode) => { lab.go('molecole', () => { $('xMode').value = mode 
    AVVIO
    ================================================================= */
 renderHome();
-use('sample').then(s => { sample = s; if (s) facts(false); else $('hFactBox').innerHTML = `<p class="mut">${H(NOS)}</p>`; });
+// nel profilo d'esempio l'IA non parte da sola: chi apre Memoria la prima volta non l'ha ancora scelta
+use('sample').then(s => { sample = s; if (s) { if (!(window.NS_INFO && window.NS_INFO.isExample)) proponi(); } else $('hFactBox').innerHTML = `<p class="mut">${H(NOS)}</p>`; });
 use('mcp').then(m => { mcp = m; news(); });
 use('downloads').then(d => { dl = d; lab.dl = d; });
 use('db').then(d => { db = d; if (d) { LIB.attach(d); MEC.attach(d); FAT.attach(d); TIR.attach(d); SESS.attach(d); CHS.attach(d); BIOS.attach(d); EXTRA.forEach(o => o.attach(d)); } });
-lab.sample = () => sample;
+lab.haIA = () => !!sample && !(window.NS_INFO && window.NS_INFO.provider === 'nessuna');   // chiede se c'è, senza mandarle niente (lab.sample è la chiamata vera)
 lab.askJson = askJson; lab.busy = busy;
 // lab.store (sopra) crea anche gli archivi dei moduli delle modalità
 route();

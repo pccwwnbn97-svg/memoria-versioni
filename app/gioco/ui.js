@@ -13,17 +13,19 @@
   const $ = id => document.getElementById(id);
   const P = () => window.GIOCO_PERSONAGGI, O = () => window.GIOCO_OGGETTI;
   const studente = () => !window.LAB || !window.LAB.mode || window.LAB.mode === 'studente';
+  // un mondo con fatti suoi (web/gioco/mondi.js, «fatti»: il deserto) fa arrivare gli oggetti come in montagna
+  const daMondo = () => { const w = window.GIOCO_MONDI && window.GIOCO_MONDI.attivo(); return !studente() && w && w.modo === window.LAB.mode && w.fatti || null; };
   const KV = 'memoria.zainoVisto';
   const LS = (() => { try { return window.localStorage; } catch (e) { return null; } })();
   let inSessione = false;
 
   // consegna: dopo una sessione, al massimo uno al giorno (solo Studente: gli oggetti vengono dagli esami e dallo studio)
   function consegna() {
-    if (!G.acceso() || !studente() || !window.GIOCO_FATTI) return null;
+    if (!G.acceso() || !(studente() || daMondo()) || !window.GIOCO_FATTI) return null;
     // prima la scena di oggi: il giorno della 14 o della 16 non arriva niente altro
     const SC = window.GIOCO_SCENE; let quieto = false;
     if (!inSessione && SC) { try { SC.oggi(); quieto = SC.quieto(); } catch (e) { quieto = false; } }
-    let r; try { r = GS.aggiorna(G.stato(), window.GIOCO_FATTI.fatti(G.oggi()), G.oggi(), { inSessione, quieto }); } catch (e) { return null; }
+    let r; try { r = GS.aggiorna(G.stato(), Object.assign(window.GIOCO_FATTI.fatti(G.oggi()), !studente() && daMondo() ? daMondo()() : {}), G.oggi(), { inSessione, quieto }); } catch (e) { return null; }
     if (JSON.stringify(r.stato) !== JSON.stringify(G.stato())) G.cambia(() => r.stato);
     if (window.GIOCO_INIZIO && !G.stato().scena) window.GIOCO_INIZIO.risveglio();
     return r;
@@ -32,7 +34,7 @@
 
   // gli oggetti già visti nello zaino (su questo dispositivo): il segno c'è finché non si apre
   const visti = () => { const v = LS ? LS.getItem(KV) : null; return v == null ? null : v.split(',').filter(Boolean); };
-  const nuovo = () => { const v = visti(); const GL = window.GIOCO_LETTERE; return (!!v && Object.keys(G.stato().oggetti).some(k => !v.includes(k))) || !!(GL && GL.novita && studente() && GL.novita()); };
+  const nuovo = () => { const v = visti(); const GL = window.GIOCO_LETTERE; return (!!v && Object.keys(G.stato().oggetti).some(k => !v.includes(k))) || !!(GL && GL.novita && (studente() || daMondo()) && GL.novita()); };
   const visto = () => { if (LS) LS.setItem(KV, Object.keys(G.stato().oggetti).join(',')); };
   function figura(stato) { const p = P(); return p && p.svg ? p.svg(G.stato().pers, stato) : ''; }
 
@@ -71,7 +73,7 @@
     return null;
   }
   function oggettiHtml() {
-    if (!studente()) return '';
+    if (!studente() && !daMondo()) return '';
     const s = G.stato(), O1 = O(); if (!O1) return '';
     const L = GS.OGGETTI.filter(k => s.oggetti[k]);
     if (!L.length) return '';
@@ -96,8 +98,9 @@
     const s = G.stato();
     return `<div class="gz-testa"><svg viewBox="-30 -32 60 58" width="84" height="80" aria-hidden="true">${figura('contento')}</svg><h2>${H(P() ? P().nome(s.pers) : '')}</h2><span class="sp"></span><button type="button" class="btn sm" data-gz-chiudi>${H(T('Chiudi'))}</button></div>`
       + (window.GIOCO_VETTA && window.GIOCO_VETTA.zaino ? window.GIOCO_VETTA.zaino() : '')
-      + `<p class="gz-rifugio"><button type="button" class="btn sm" data-rf-apri="">${H(T('Rifugio'))}</button></p>`
+      + `<p class="gz-rifugio"><button type="button" class="btn sm" data-rf-apri="">${H(T('Rifugio'))}</button>${window.GIOCO_CAMPO_UI ? ` <button type="button" class="btn sm" data-gcampo="">${H(T('Il campo'))}</button>` : ''}${window.GIOCO_LIBRO && window.GIOCO_LIBRO.apri ? ` <button type="button" class="btn sm" data-lbapri="">${H(T('Il libro'))}</button>` : ''}</p>`
       + oggettiHtml()
+      + (window.GIOCO_MISSIONI_UI ? window.GIOCO_MISSIONI_UI.zaino() : '')
       + (window.GIOCO_LETTERE && window.GIOCO_LETTERE.zainoHtml ? window.GIOCO_LETTERE.zainoHtml() : '')
       + (window.GIOCO_SCENE && window.GIOCO_SCENE.pagine ? window.GIOCO_SCENE.pagine() : '')
       + (window.COMPAGNI && window.COMPAGNI.zaino ? window.COMPAGNI.zaino() : '')
@@ -127,6 +130,7 @@
   function avvia() {
     if (window.GIOCO_PONTE) window.GIOCO_PONTE.avvia();
     if (window.GIOCO_MAPPA) window.GIOCO_MAPPA.avvia();
+    if (window.GIOCO_MAPPA_MONDO) window.GIOCO_MAPPA_MONDO.avvia();
     window.addEventListener('memoria-mappa', () => mappa());
     window.addEventListener('memoria-gioco', () => { tutto(); if (!G.acceso()) chiudi(); });
     window.addEventListener('hashchange', () => setTimeout(tutto, 0));

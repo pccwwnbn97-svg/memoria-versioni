@@ -38,9 +38,8 @@ function clic(e) {
   if (!scelte.length) { pop.querySelector('[data-znmsg]').textContent = T('Scegli almeno una lezione.'); return; }
   const da = pop.querySelector('[data-znda]').value.trim(); try { localStorage.setItem(SOPR, da); } catch (x) {}
   const voci = scelte.map(id => Object.assign({ id }, M[id])).map(v => ({ argomento: argDi(v), lezione: window.LEZIONEUI.lezioneDi(Object.assign({}, v, { soprannome: da || v.soprannome, parole: v.parole || [], carte: v.carte || [], domande: v.domande || [] })) }));
-  const o = Z.crea(voci, da), bl = new Blob([JSON.stringify(o, null, 1)], { type: 'application/json' }), u = URL.createObjectURL(bl), a = document.createElement('a');
-  a.href = u; a.download = 'lo-zaino-per-chi-arriva.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => { try { URL.revokeObjectURL(u); } catch (x) {} }, 2000);
-  pop.querySelector('[data-znmsg]').textContent = T('File pronto: mandalo tu, come vuoi.');
+  const o = Z.crea(voci, da); chiudi();
+  window.CONDIVIDI.apri(window.CONDIVIDI.dono(T('Lo zaino per chi arriva'), voci.map(v => v.lezione.titolo), o));
 }
 // aprire uno zaino: dal pulsante «Apri» di Spiegalo a qualcuno (web/lezioneui.js chiede prima qui)
 function prova(testo) {

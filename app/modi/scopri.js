@@ -122,7 +122,6 @@ function home() {
   const nx = prossimaTappa();
   const ht = $('hToday'); if (ht && !((PI.sessioniOggi && PI.sessioniOggi()) || []).length) ht.textContent = oggiQ() && oggiQ().r != null ? T('Domanda di oggi fatta. Ne arriva un\'altra domani.') : T('Oggi c\'è una domanda che ti aspetta: prova a indovinare.');
   const hn = $('hNext'); if (hn) hn.innerHTML = `<span class="lbl">${H(T('Prossima tappa'))}</span><b>${nx ? H(nx.t.t) : '—'}</b>${nx ? `<span class="small">${H(nx.p.n)}</span><a class="exlink small" href="${H(LV.href(nx.p.id, 'tappe'))}">${H(T('Apri il percorso'))}</a>` : `<a class="exlink small" href="#miei-percorsi">${H(T('Inizia un percorso'))}</a>`}`;
-  const a = $('hInizia'); if (a && !((PI.sessioniOggi && PI.sessioniOggi()) || []).length) { a.href = '#miei-percorsi'; a.textContent = T('I tuoi percorsi'); }
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-cq],[data-cqopt]'); if (!b) return;

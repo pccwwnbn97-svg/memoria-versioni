@@ -53,7 +53,7 @@ function render() {
     <p class="msg small" id="evMsg" aria-live="polite">${annulla ? `<span>${H(annulla.testo)}</span> <button type="button" class="lnk" data-ev="annulla">Annulla</button>` : ''}</p>
     <details${modifica ? ' open' : ''}><summary class="small">${modifica ? 'Modifica l\'impegno' : 'Aggiungi un impegno'}</summary>${form(modifica)}</details>
     <div id="evAnt"></div>
-    <div class="row"><button type="button" class="btn" data-ev="esporta">Esporta (.ics)</button><label class="btn">Importa (.ics) <input type="file" accept=".ics,text/calendar" data-ev-imp="1" hidden></label></div>`;
+    <div class="row"><button type="button" class="btn" data-condividi="im">Condividi</button><label class="btn">Importa (.ics) <input type="file" accept=".ics,text/calendar" data-ev-imp="1" hidden></label></div>`;
 }
 // cambia gli impegni: se cambia il piano, prima l'anteprima
 // «extra»: un cambio in più nello stesso passo (per le scadenze tolte: la data, perché il telefono non le rimetta)
@@ -85,10 +85,6 @@ document.addEventListener('click', e => {
   else if (k === 'tog' && ev) cambia(L => L.filter(x => x.uid !== uid), 'Impegno tolto: ' + ev.titolo, () => prima, ev.tipo === 'scadenza' ? st => { st.tolti = Object.assign({}, st.tolti, { [uid]: Date.now() }); } : null);
   // annullare rimette le scadenze con una data più nuova di quella in cui erano state tolte
   else if (k === 'annulla' && annulla) { const und = annulla.f(), ora = Date.now(); annulla = null; PI.applica(st => { st.eventi = EV.pulisci(und.map(x => x.tipo === 'scadenza' && st.tolti && st.tolti[x.uid] ? Object.assign({}, x, { mod: ora }) : x)); }); render(); }
-  else if (k === 'esporta') {
-    const blob = new Blob([EV.ics(PI.st.eventi)], { type: 'text/calendar' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'impegni.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
 });
 // sposta un impegno (o la serie, se si ripete) di tanti giorni quanti tra la vecchia e la nuova data
 function sposta(uid, da, a) {

@@ -169,26 +169,26 @@ function goView(to, dur) {
 
 /* ---------------- input: trascina, zoom, sposta, tocca ---------------- */
 let drag = null, pinch = null;
+function sposta(dx, dy) { const k = sph.dist / (R.domElement.clientHeight || 500) * 0.8; sph.tx -= Math.cos(sph.yaw) * dx * k; sph.tz += Math.sin(sph.yaw) * dx * k; sph.ty += dy * k; }
+const avvicina = f => { sph.dist = clampD(sph.dist * f); anim = null; V.need = true; kick(); };
 function wireInput() {
   const c = R.domElement;
   c.style.touchAction = 'none';
   const pts = new Map();
   c.addEventListener('pointerdown', e => {
     c.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: sph.dist }; drag = null; return; }
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), dist: sph.dist, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; drag = null; return; }
     drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, pan: e.button === 2 || e.shiftKey, moved: false, t: performance.now() };
     anim = null; V.spin = false; sph.vyaw = sph.vpitch = 0;
   });
   c.addEventListener('pointermove', e => {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); sph.dist = clampD(pinch.dist * pinch.d / Math.max(10, d)); V.need = true; kick(); return; }
+    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); sph.dist = clampD(pinch.dist * pinch.d / Math.max(10, d)); const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; sposta(mx - pinch.x, my - pinch.y); pinch.x = mx; pinch.y = my; V.need = true; kick(); return; }
     if (!drag) { hoverAt(e); return; }
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
     if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 4) drag.moved = true;
     if (drag.pan) {
-      const k = sph.dist / (R.domElement.clientHeight || 500) * 0.8;
-      const right = V3(Math.cos(sph.yaw), 0, -Math.sin(sph.yaw)), up = V3(0, 1, 0);
-      sph.tx -= (right.x * dx) * k; sph.tz -= (right.z * dx) * k; sph.ty += up.y * dy * k;
+      sposta(dx, dy);
     } else {
       sph.vyaw = -dx * 0.0062; sph.vpitch = dy * 0.0052;
       sph.yaw += sph.vyaw; sph.pitch = Math.max(-1.45, Math.min(1.45, sph.pitch + sph.vpitch));
@@ -205,7 +205,14 @@ function wireInput() {
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   c.addEventListener('pointerleave', () => { if (!drag) { setHover(null); tip.hidden = true; } });
   c.addEventListener('contextmenu', e => e.preventDefault());
-  c.addEventListener('wheel', e => { e.preventDefault(); sph.dist = clampD(sph.dist * Math.exp(e.deltaY * 0.0012)); anim = null; V.need = true; kick(); }, { passive: false });
+  // pizzico (arriva con Ctrl) e rotella avvicinano; due dita che scorrono sul trackpad spostano
+  c.addEventListener('wheel', e => {
+    e.preventDefault(); e.stopPropagation(); if (e.ctrlKey || e.metaKey) return avvicina(Math.exp(Math.max(-40, Math.min(40, e.deltaY)) * 0.01));
+    if (!e.deltaMode && e.wheelDeltaY === -3 * e.deltaY && (e.deltaX || e.deltaY)) { sposta(-e.deltaX, -e.deltaY); anim = null; V.need = true; return kick(); }
+    avvicina(Math.exp(e.deltaY * 0.0012));
+  }, { passive: false });
+  // Cmd + − 0 quando il puntatore o il fuoco sono sul modello; la parte scelta resta scelta
+  if (window.ZOOM) window.ZOOM.su(c, { scala: () => {}, sposta: () => {}, doppio: false, fermo: () => true, tasto: n => { if (n) avvicina(n > 0 ? 0.88 : 1.13); else if (V.cur) goView(Object.assign({}, V.cur.home)); } });
   c.addEventListener('dblclick', e => { const h = hit(e); if (h) focus(h.object.userData.s); });
   c.tabIndex = 0;
   c.addEventListener('keydown', e => {

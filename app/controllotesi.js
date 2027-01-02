@@ -143,17 +143,21 @@
     } else if (stile === 'autore-anno' && bib.length) {
       const chiave = (a, y) => a.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ' + y;
       const voci = bib.map(b => { const a = /^\s*(?:\p{Lu}\.\s*)*([\p{L}'’-]+)/u.exec(b.testo), y = /\b(1[5-9]\d\d|20\d\d)[a-z]?\b/.exec(b.testo); return { b, k: a && y ? chiave(a[1], y[1]) : '' }; });
-      const inBib = new Set(voci.map(v => v.k).filter(Boolean)), citate = new Set();
+      // «van der Berg, J. (2020)» si cita «(Berg, 2020)»: se la voce comincia con una particella vale anche la prima parola maiuscola
+      for (const v of voci) { const a = /^\s*\p{Ll}[\p{L}'’-]*(?:\s+\p{Ll}[\p{L}'’-]*)*\s+(\p{Lu}[\p{L}'’-]+)/u.exec(v.b.testo), y = /\b(1[5-9]\d\d|20\d\d)[a-z]?\b/.exec(v.b.testo); if (a && y) v.k2 = chiave(a[1], y[1]); }
+      const inBib = new Set(voci.flatMap(v => [v.k, v.k2]).filter(Boolean)), citate = new Set();
       const cita = (a, y, dove0) => { const k = chiave(a, y); citate.add(k); if (!inBib.has(k)) avv('citazione', dove0, M('«{a}, {b}» è citato nel testo ma non c\'è in bibliografia.', { a, b: y }), a + ' ' + y, 'ay ' + k); };
       const dove0 = t => corpo.find(p => p.testo.includes(t)) || P0;
       for (const m of ay) for (const pz of m[1].split(';')) { const a = /(\p{Lu}[\p{L}'’-]+)/u.exec(pz.replace(/^\s*(?:cfr\.|vedi|see|vgl\.|e\.g\.,?)\s*/i, '')), y = /\b(1[5-9]\d\d|20\d\d)/.exec(pz); if (a && y) cita(a[1], y[1], dove0(m[0])); }
       for (const m of ayNarr) cita(m[1], m[2], dove0(m[0]));
-      for (const v of voci) if (v.k && !citate.has(v.k)) avv('citazione', v.b, M('Questa voce della bibliografia non è citata nel testo.'), v.b.testo);
+      for (const v of voci) if (v.k && !citate.has(v.k) && !(v.k2 && citate.has(v.k2))) avv('citazione', v.b, M('Questa voce della bibliografia non è citata nel testo.'), v.b.testo);
     }
+    // le citazioni autore e anno trovate nel testo: servono per il confronto con le Fonti della tesi (confrontaFonti)
+    const citazioni = []; if (stile === 'autore-anno') { const gia = new Set(), m1 = (a, b) => { if (!gia.has(a + b) && citazioni.length < 2000) { gia.add(a + b); citazioni.push([a, b]); } }; for (const m of ay) for (const pz of m[1].split(';')) { const a = /(\p{Lu}[\p{L}'’-]+)/u.exec(pz.replace(/^\s*(?:cfr\.|vedi|see|vgl\.|e\.g\.,?)\s*/i, '')), y = /\b(1[5-9]\d\d|20\d\d)/.exec(pz); if (a && y) m1(a[1], y[1]); } for (const m of ayNarr) m1(m[1], m[2]); }
     // gli avvisi uguali (stesso codice) una volta sola, in ordine di posto
     const visti = new Set();
     const finali = avvisi.filter(a => !visti.has(a.id) && visti.add(a.id)).sort((a, b) => a.n - b.n);
-    return { avvisi: finali, stile, stileRiconosciuto: !!stile || !bib.length, capitoli, parole: tot, bibliografia: bib.length };
+    return { avvisi: finali, citazioni, stile, stileRiconosciuto: !!stile || !bib.length, capitoli, parole: tot, bibliografia: bib.length };
   }
   const M = (m, v) => ({ m, v: v || {} });
   const riempi = (m, v) => String(m).replace(/\{(\w)\}/g, (x, k) => v && v[k] != null ? v[k] : x);
@@ -171,8 +175,13 @@
     if (s < t.length) out.push({ t: t.slice(s).trim() });
     return out.filter(f => f.t);
   }
+  // citazioni del file e Fonti della tesi: impronte(f) dice come può comparire una fonte (web/tesi.js, impronteCita). Con i numeri non si può dire
+  function confrontaFonti(R, fonti, impronte) {
+    const F = Object.values(fonti || {}), C = (R && R.citazioni) || []; if (!F.length || !C.length) return null; const n = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, ''), M = new Map(), usate = new Set(); F.forEach((f, i) => impronte(f).forEach(k => M.set(k, (M.get(k) || []).concat(i))));
+    const mancano = C.filter(([a, y]) => { const L = M.get(n(a) + ' ' + y); if (L) L.forEach(i => usate.add(i)); return !L; }); return { mancano, mai: F.filter((f, i) => !usate.has(i)) };
+  }
   // avvisi ancora da guardare: senza quelli ignorati
   const daGuardare = (R, ignorati) => (R && R.avvisi || []).filter(a => !(ignorati || []).includes(a.id));
   const TIPI = { frase: 'Frase lunga', sigla: 'Sigla non spiegata', rimando: 'Figura o tabella non citata', citazione: 'Citazioni e bibliografia', bibliografia: 'Citazioni e bibliografia', vuoto: 'Capitolo vuoto', ripetuta: 'Parola ripetuta', livello: 'Titolo che salta un livello' };
-  return { paragrafi, controlla, daGuardare, frasi, TIPI, hash, riempi };
+  return { paragrafi, controlla, confrontaFonti, daGuardare, frasi, TIPI, hash, riempi };
 });

@@ -25,6 +25,8 @@ function controllo(pan, id) {
     h += `<h3>${H(T('Da guardare'))} (${L.length})</h3>`;
     h += L.length ? `<ol class="tcl">${L.map(a => `<li><span class="chip">${H(T(C.TIPI[a.tipo] || a.tipo))}</span> <b>${H((a.cap ? a.cap + ' · ' : '') + T('paragrafo') + ' ' + a.n)}</b><br>${H(C.riempi(T(a.modello || a.perche), a.valori))}${a.estratto ? `<br><q class="small mut">${H(a.estratto)}</q>` : ''}<br><button type="button" class="lnk small" data-tcign="${H(a.id)}" data-tcid="${H(id)}">${H(T('Ignora'))}</button></li>`).join('')}</ol>`
       : `<p class="mut">${H(T('Niente da guardare.'))}</p>`;
+    const Q = C.confrontaFonti(R, d.fonti, TS.impronteCita);
+    if (Q) h += `<h3>${H(T('Le tue Fonti e il file'))}</h3>` + (Q.mancano.length || Q.mai.length ? (Q.mancano.length ? `<p class="small"><b>${H(T('Citati nel file, ma non fra le tue Fonti'))}</b> (${Q.mancano.length})<br><span translate="no">${H(Q.mancano.slice(0, 60).map(x => x[0] + ', ' + x[1]).join(' · '))}</span></p>` : '') + (Q.mai.length ? `<details><summary class="small">${H(T('Fra le tue Fonti, ma non citate nel file'))} (${Q.mai.length})</summary><ul class="small" translate="no">${Q.mai.slice(0, 200).map(f => `<li>${H(TS.testoBib(TS.bibliografia(f, d.stile)))}</li>`).join('')}</ul></details>` : '') : `<p class="small">${H(T('Le citazioni del file e le tue Fonti coincidono.'))}</p>`);
   }
   if (ign.length) h += `<p class="small mut">${H(ign.length)} ${H(T('avvisi ignorati'))} · <button type="button" class="lnk small" data-tcrimetti="${H(id)}">${H(T('Rimettili'))}</button></p>`;
   pan.innerHTML = h;

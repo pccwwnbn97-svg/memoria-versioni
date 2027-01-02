@@ -9,7 +9,7 @@
    - pubblicazioni[k].revisori: { k: { testo, risposta, stato: da_rispondere|risposto|non_accolto, giro } }
    - domandeDifesa: { k: { q, a } } — le domande che ti aspetti alla discussione, per provarle in Studia senza IA
    Stato del progetto (idea, attivo, in pausa, concluso) e luogo (laboratorio, archivio, biblioteca, campo) stanno nel lavoro. */
-(function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.PROGETTO = f(); })(typeof self !== 'undefined' ? self : this, function () {
+(function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(require('./tesi')); else root.PROGETTO = f(root.TESI); })(typeof self !== 'undefined' ? self : this, function (TS) {
   const ogg = x => (x && typeof x === 'object' && !Array.isArray(x)) ? x : {};
   const str = (s, n) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n);
   const txt = (s, n) => String(s == null ? '' : s).replace(/\r/g, '').trim().slice(0, n);
@@ -22,10 +22,12 @@
   const REVISORE = { da_rispondere: 'Da rispondere', risposto: 'Risposto', non_accolto: 'Non accolto, con motivo' };
   const mappa = (M, n, f) => { const o = {}; for (const [k, v] of Object.entries(ogg(M)).slice(-n)) { if (!kOk(k) || !v || typeof v !== 'object') continue; const x = f(v); if (x) o[k] = x; } return o; };
   const data = v => D.test(v || '') ? v : '';
+  // i dati completi di una fonte importata o corretta (web/biblio.js); quelle di prima restano come sono
+  const fonte = v => { const f = v.fonte && TS ? Object.values(TS.pulisciFonti({ x: v.fonte }))[0] : null; return f ? { fonte: f } : {}; };
   function pulisci(d) {
     const o = Object.assign({}, ogg(d));
     o.domande = mappa(o.domande, 1000, v => str(v.domanda, 500) ? { domanda: str(v.domanda, 500), attesa: txt(v.attesa, 2000), fatto: txt(v.fatto, 4000), trovato: txt(v.trovato, 4000), cambia: txt(v.cambia, 2000), esito: ESITI[v.esito] ? v.esito : 'in_corso', d: data(v.d) } : null);
-    o.letture = mappa(o.letture, 2000, v => str(v.titolo, 400) ? { titolo: str(v.titolo, 400), autori: str(v.autori, 300), link: /^(https?:\/\/|doi:|10\.)/i.test(str(v.link, 600)) ? str(v.link, 600) : '', stato: LETTURA[v.stato] ? v.stato : 'da_leggere', nota: txt(v.nota, 2000), d: data(v.d) } : null);
+    o.letture = mappa(o.letture, 2000, v => str(v.titolo, 400) ? { titolo: str(v.titolo, 400), autori: str(v.autori, 300), link: /^(https?:\/\/|doi:|10\.)/i.test(str(v.link, 600)) ? str(v.link, 600) : '', stato: LETTURA[v.stato] ? v.stato : 'da_leggere', nota: txt(v.nota, 4000), d: data(v.d), ...fonte(v) } : null);
     o.datiRicerca = mappa(o.datiRicerca, 500, v => str(v.nome, 200) ? { nome: str(v.nome, 200), dove: str(v.dove, 1000), versione: str(v.versione, 60), note: txt(v.note, 2000), d: data(v.d) } : null);
     o.dubbi = mappa(o.dubbi, 1000, v => str(v.testo, 1000) ? { testo: str(v.testo, 1000), risposta: txt(v.risposta, 2000), risolto: !!v.risolto, d: data(v.d) } : null);
     o.persone = mappa(o.persone, 200, v => str(v.nome, 120) ? { nome: str(v.nome, 120), ruolo: str(v.ruolo, 120), contatto: str(v.contatto, 200) } : null);

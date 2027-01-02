@@ -152,7 +152,44 @@
     const box = t.closest('.nsim'), f = box && SIMF[box.dataset.simid];
     if (f) box.innerHTML = simCorpo(f.getE(), f.k);
   }, true);
-  const api = { simula, simBox, simCorpo, cfuModuli, dividi, chiavi, votoNum, moduli, fatto, proprio, separati, arrotonda, media, chiudi, scadenze, fmt2, VOTI, votoStd, opzioniVoto, opzioniCfu };
+  /* Riordinare, togliere e unire i moduli. Nel piano un modulo ha il codice «esame-numero»: quando i numeri cambiano, note,
+     flashcard ed errori devono seguire il loro modulo. Ogni operazione restituisce { moduli, codici }, con i codici da cambiare
+     (PIANO.rinominaCodici). Quello di un modulo tolto torna all'esame intero. */
+  function ricomponi(k, prima, gruppi) {   // gruppi: per ogni modulo nuovo, gli indici di prima
+    const n = prima.length, codici = {}, sep = gruppi.length >= 2;
+    if (n >= 2) for (let i = 0; i < n; i++) { const j = gruppi.findIndex(g => g.includes(i)), a = k + '-' + i, b = sep && j >= 0 ? k + '-' + j : k; if (a !== b) codici[a] = b; }
+    return codici;
+  }
+  function togliModulo(k, M, i) { return { moduli: M.filter((m, j) => j !== i), codici: ricomponi(k, M, M.map((m, j) => [j]).filter(g => g[0] !== i)) }; }
+  function spostaModulo(k, M, i, verso) {
+    const j = i + verso; if (j < 0 || j >= M.length) return { moduli: M.slice(), codici: {} };
+    const o = M.map((m, x) => x); [o[i], o[j]] = [o[j], o[i]];
+    return { moduli: o.map(x => M[x]), codici: ricomponi(k, M, o.map(x => [x])) };
+  }
+  // il modulo «i» entra in «j»: CFU sommati, appelli e argomenti insieme; nome, cartella e docente di «j» (se mancano, di «i»)
+  function unisciModuli(k, M, i, j) {
+    if (i === j || !M[i] || !M[j]) return { moduli: M.slice(), codici: {} };
+    const a = M[i], b = M[j], u = Object.assign({}, a, b), cfu = nc(a.cfu) + nc(b.cfu);
+    if (cfu) u.cfu = cfu;
+    for (const c of ['cartella', 'docente', 'voto', 'd']) if (!u[c] && a[c]) u[c] = a[c];
+    const ap = [...new Set([...(b.appelli || []), ...(a.appelli || [])])].sort(); if (ap.length) u.appelli = ap;
+    if (a.argomenti && b.argomenti) u.argomenti = [...new Set([...b.argomenti, ...a.argomenti])]; else delete u.argomenti;
+    if (fatto(a) !== fatto(b)) { delete u.sup; delete u.voto; delete u.d; }   // uno fatto e uno no: insieme è da fare (lo dice la conferma)
+    const g = M.map((m, x) => x).filter(x => x !== i).map(x => (x === j ? [j, i] : [x]));
+    return { moduli: g.map(x => (x.length > 1 ? u : M[x[0]])), codici: ricomponi(k, M, g) };
+  }
+  // la sottocartella che somiglia di più al modulo (nome o docente); '' se nessuna è abbastanza vicina
+  function cartellaSimile(m, dirs) {
+    const w = s => new Set(parole(s).filter(x => x.length >= 3 && !NO.has(x))), A = w((m.n || '') + ' ' + (m.docente || '')), D = w(m.docente || (String(m.n || '').match(/\(([^)]*)\)/) || [])[1] || '');
+    let best = '', bs = 0;
+    for (const d of dirs || []) {
+      const B = w(d); if (!B.size || !A.size) continue;
+      const com = [...B].filter(x => A.has(x) || [...A].some(y => y.length > 5 && x.length > 5 && y.slice(0, 6) === x.slice(0, 6))).length, doc = [...B].some(x => D.has(x));
+      const s = doc ? 1 : com / B.size; if (s > bs) { bs = s; best = d; }
+    }
+    return bs >= 0.5 ? best : '';
+  }
+  const api = { togliModulo, spostaModulo, unisciModuli, cartellaSimile, simula, simBox, simCorpo, cfuModuli, dividi, chiavi, votoNum, moduli, fatto, proprio, separati, arrotonda, media, chiudi, scadenze, fmt2, VOTI, votoStd, opzioniVoto, opzioniCfu };
   if (typeof window !== 'undefined') window.MODULI = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

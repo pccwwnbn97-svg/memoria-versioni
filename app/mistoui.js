@@ -163,5 +163,6 @@ document.addEventListener('input', e => { const t = e.target; if (t.dataset && t
 // il piano arriva dopo (o cambia): finché non hai scelto niente, la proposta si ricalcola
 window.addEventListener('piano-update', () => { if (ses) return; if (cfg && !Object.values(cfg.pesi).some(w => w > 0)) cfg = null; disegnaCfg(); });
 disegnaCfg();
+(window.PROVE_APERTE = window.PROVE_APERTE || []).push(() => !!ses && ses.fase !== 'fatto');
 window.MISTOUI = { cfg: () => cfg, ses: () => ses, ridisegna: () => disegna() };
 })();

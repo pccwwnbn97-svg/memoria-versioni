@@ -143,7 +143,7 @@ function sezione() {
     <p class="sub">${T('Le parole che non conoscevi, spiegate da te, con la frase in cui le hai trovate.')}</p>
     <div class="row"><input type="search" id="pwQ" placeholder="${T('Cerca una parola')}" aria-label="${T('Cerca una parola')}">
       <label class="small">${T('Esame')} <select id="pwEx"><option value="">${T('Tutti')}</option>${esami().map(k => `<option value="${H(k)}">${H(nomeEx(k))}</option>`).join('')}</select></label>
-      <label class="small chk"><input type="checkbox" id="pwSegno" ${segnoAcceso() ? 'checked' : ''}> ${T('Segna le mie parole negli altri testi')}</label></div>
+      <label class="small chk"><input type="checkbox" id="pwSegno" ${segnoAcceso() ? 'checked' : ''}> ${T('Segna le mie parole negli altri testi')}</label><button type="button" class="btn" data-condividi="pr">${T('Condividi')}</button></div>
     <p id="pwMsg" class="small" role="status"></p><div id="pwLista"></div></div>`;
   const dopo = $('padronanza') || v.lastElementChild; dopo.after(s);
   $('pwQ').addEventListener('input', e => { filtro.q = e.target.value; render(); });

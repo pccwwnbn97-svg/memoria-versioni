@@ -14,8 +14,8 @@ function crea(F, LIST) {
   function render(el, id, opt = {}) {
     const f = F[id]; if (!f) return;
     const n = LIST.indexOf(id) + 1;
-    el.innerHTML = `<div class="tav">
-      <div class="tavbar"><button class="btn sm pri" type="button" data-a="story">▶ Racconto</button><button class="btn sm" type="button" data-a="quiz">? Mettiti alla prova</button><button class="btn sm" type="button" data-a="lab" aria-pressed="false">Nascondi nomi</button>${(f.toggles || []).map(([c, t]) => `<button class="btn sm" type="button" data-tg="${c}" aria-pressed="false">${t}</button>`).join('')}</div>
+    el.innerHTML = `<div class="tav" data-zroot="1">
+      <div class="tavbar"><button class="btn sm pri" type="button" data-a="story">▶ Racconto</button><button class="btn sm" type="button" data-a="quiz">? Mettiti alla prova</button><button class="btn sm" type="button" data-a="lab" aria-pressed="false">Nascondi nomi</button>${(f.toggles || []).map(([c, t]) => `<button class="btn sm" type="button" data-tg="${c}" aria-pressed="false">${t}</button>`).join('')}${window.ZOOM ? window.ZOOM.barra() : ''}</div>
       <div class="tavctl"${f.controls ? '' : ' hidden'}></div>
       <div class="tavwrap"><svg class="tavsvg" viewBox="0 0 ${f.w} ${f.h}" role="img" aria-label="${H(f.titolo)}">${f.svg()}<g class="pulses"></g></svg></div>
       <p class="tavcap"><b class="fn">FIGURA ${n}</b> <b>${H(f.titolo)}.</b> ${H(f.didascalia)}</p>
@@ -24,6 +24,7 @@ function crea(F, LIST) {
     </div>`;
     const root = el.querySelector('.tav'), svg = root.querySelector('svg'), info = root.querySelector('.tavinfo'), stepBox = root.querySelector('.tavstep');
     const parts = f.parts || {};
+    if (window.ZOOM) { const q = svg.parentElement; let L0 = 0; window.ZOOM.immagine(q, svg, { base: 'ferma', nat: () => { L0 = L0 || Math.max(640, q.clientWidth); return [L0, L0 * f.h / f.w]; } }); }
     let story = -1, quiz = null, pulseTok = 0, stepCls = [];
     const setter = f.controls ? f.controls(root.querySelector('.tavctl'), svg) : null;
     if (f.state) f.state(svg, 'rest');

@@ -18,7 +18,10 @@
     return L;
   }
   const nomeEsame = k => { const E = (window.PIANO && window.PIANO.E) || {}; return E[k] ? (E[k].k || E[k].n || k) : k; };
-  const figura = d => `<svg viewBox="-16 -16 32 32" width="40" height="40" aria-hidden="true" class="gd gd-${d.specie}">${DB.SVG[d.specie]}${d.stato === 'aperto' ? '' : '<path d="M-10 14 H10" class="gd-tratto"/>'}</svg>`;
+  // com'è qui un Dubbio ancora in giro: nel deserto trema come un miraggio; da amico torna nitido
+  const mondo = () => (window.GIOCO_MONDI && window.GIOCO_MONDI.parte('dubbi')) || {};
+  const forma = d => { const SC = window.GIOCO_SCENE, c = mondo().classe; return d.stato === 'aperto' && c && !(SC && SC.quieto && SC.quieto()) ? `<g class="${c}">${DB.SVG[d.specie]}</g>` : DB.SVG[d.specie]; };
+  const figura = d => `<svg viewBox="-16 -16 32 32" width="40" height="40" aria-hidden="true" class="gd gd-${d.specie}">${forma(d)}${d.stato === 'aperto' ? '' : '<path d="M-10 14 H10" class="gd-tratto"/>'}</svg>`;
   const ripassa = d => d.rif.err ? '#deboli' : '#flash';
   function voce(d) {
     const s = G.stato(), amico = d.stato === 'amico', nome = amico && s.amici[d.key] ? s.amici[d.key].nome : '';
@@ -26,13 +29,13 @@
       <p class="small">${H(d.q)}</p>
       ${amico ? `<label class="small">${H(T('Soprannome'))} <input data-gdnome="${H(d.key)}" value="${H(nome)}" maxlength="40"></label>`
         : d.stato === 'pace' ? `<p class="small mut">${H(T('In pace, per la sua strada.'))}</p>`
-        : `<p class="small gd-dice">${H(DB.virgolette(T(DB.battuta(d, G.oggi()))))}</p><div class="row"><a class="btn sm" href="${ripassa(d)}">${H(T('Ripassa'))}</a><button type="button" class="btn sm" data-gdora="${H(d.key)}">${H(T('Non ora'))}</button></div>`}</div></li>`;
+        : `<p class="small gd-dice">${H(DB.virgolette(T(DB.battuta(d, G.oggi(), mondo().battute))))}</p><div class="row"><a class="btn sm" href="${ripassa(d)}">${H(T('Ripassa'))}</a><button type="button" class="btn sm" data-gdora="${H(d.key)}">${H(T('Non ora'))}</button></div>`}</div></li>`;
   }
   function lista(L) {
     const am = L.filter(d => d.stato === 'amico'), ap = L.filter(d => d.stato === 'aperto' && !nonOra.has(d.key));
     if (!am.length && !ap.length) return `<p class="small mut">${H(T('Qui vivono i Dubbi. Ancora nessuno.'))}</p>`;
     // prima gli amici; quelli ancora in giro in una tendina chiusa, in una lista compatta (PLAN-8, punto 1)
-    const facce = ap.slice(0, 6).map(d => `<svg viewBox="-16 -16 32 32" width="22" height="22" aria-hidden="true" class="gd gd-${d.specie}">${DB.SVG[d.specie]}</svg>`).join('');
+    const facce = ap.slice(0, 6).map(d => `<svg viewBox="-16 -16 32 32" width="22" height="22" aria-hidden="true" class="gd gd-${d.specie}">${forma(d)}</svg>`).join('');
     return (am.length ? `<h4>${H(T('Amici'))}</h4><ul class="gd-lista">${am.slice(0, 200).map(voce).join('')}</ul>` : '')
       + (ap.length ? `<details class="gd-giro"><summary><span>${H(T('Ancora in giro'))}</span> <span class="gd-facce">${facce}</span></summary><ul class="gd-lista gd-compatta">${ap.slice(0, 60).map(voce).join('')}</ul></details>` : '');
   }

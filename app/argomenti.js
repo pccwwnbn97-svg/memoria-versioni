@@ -36,7 +36,9 @@
     return out;
   }
   const trova = (u, id) => (Array.isArray(u) && id ? u.findIndex(t => t && t[2] === id) : -1);
-  const api = { assicura, trova, codice, VALIDO };
+  // la riga che l'app mette da sola in un esame senza argomenti: non è qualcosa da chiedere a chi studia
+  const segnaposto = t => /^Argomenti da definire/.test(String(t || ''));
+  const api = { assicura, trova, codice, segnaposto, VALIDO };
   if (typeof window !== 'undefined') window.ARGOMENTI = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

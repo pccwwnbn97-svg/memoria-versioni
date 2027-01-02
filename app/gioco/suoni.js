@@ -15,6 +15,7 @@
   const attivo = o => { try { return !!(o && o.active && o.active()); } catch (e) { return false; } };
   function puo() {
     if (!G.acceso() || !G.stato().suoni) return false;
+    if (window.GIOCO_SCENE && window.GIOCO_SCENE.quieto && window.GIOCO_SCENE.quieto()) return false;   // i giorni che vogliono silenzio
     if (document.hidden || mic || attivo(dett) || attivo(voce)) return false;
     try { if (window.speechSynthesis && window.speechSynthesis.speaking) return false; } catch (e) { /* niente */ }
     return true;

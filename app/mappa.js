@@ -40,6 +40,7 @@
   // la zona di una tappa: dalla sua posizione nella salita (0 = in basso, 1 = in cima)
   const zonaDi = (f, Z) => Z[Math.min(Z.length - 1, Math.max(0, Math.floor(f * Z.length)))];
   /* opz: { oggi: 'AAAA-MM-GG', tentativi: true per mostrarli } */
+  const FINALE = /prova\s+finale|elaborato\s+finale|final\s+(exam|thesis|dissertation)|abschlussarbeit|trabajo\s+fin|travail\s+de\s+fin|trabalho\s+final/i;
   function tappe(p, opz) {
     p = p || {}; opz = opz || {};
     const oggi = DATA.test(opz.oggi || '') ? opz.oggi : '';
@@ -53,8 +54,9 @@
       for (const x of X) { const i = out.findIndex(o => o.d && x.d && o.d > x.d); if (i < 0) out.push(x); else out.splice(i, 0, x); }
     }
     const att = (p.attivita || []).filter(a => a && a.n);
-    const tipoAtt = a => a.tesi ? 'tenda' : 'rifugio';
-    for (const a of att.filter(a => a.completato)) out.push({ id: 't:' + (a.id || a.n), tipo: tipoAtt(a), n: a.n, cfu: num(a.cfu), fatto: true, nota: a.tesi ? 'Tesi pronta' : 'Completato', tesi: !!a.tesi, att: a.id });
+    // la tesi e la prova finale hanno la tenda, il tirocinio e le altre attività la casa (PLAN-12, punto 9)
+    const tipoAtt = a => a.tesi || FINALE.test(a.n || '') ? 'tenda' : 'rifugio';
+    for (const a of att.filter(a => a.completato)) out.push({ id: 't:' + (a.id || a.n), tipo: tipoAtt(a), n: a.n, cfu: num(a.cfu), fatto: true, nota: a.tesi ? 'Tesi pronta' : 'Completato', tesi: !!a.tesi, att: a.id, finale: FINALE.test(a.n || '') });
     const giaSup = new Set(sup.map(f => f.k));
     const ord = (p.ordine && p.ordine.length ? p.ordine : Object.keys(p.esami || {})).filter(k => p.esami && p.esami[k] && !giaSup.has(k));
     const S = SM();
@@ -77,12 +79,17 @@
     for (const x of dafare) x.tipo = x === prossimo ? 'prossimo' : x.d ? 'cartello' : x.periodo ? 'nuvola' : 'paletto';
     if (prossimo) out.push(prossimo);
     out.push(...dafare.filter(x => x !== prossimo));
-    for (const a of att.filter(a => !a.completato)) out.push({ id: 't:' + (a.id || a.n), tipo: tipoAtt(a), n: a.n, cfu: num(a.cfu), fatto: false, nota: a.tesi ? 'Tesi in corso' : 'In corso', tesi: !!a.tesi, att: a.id });
+    for (const a of att.filter(a => !a.completato)) out.push({ id: 't:' + (a.id || a.n), tipo: tipoAtt(a), n: a.n, cfu: num(a.cfu), fatto: false, nota: a.tesi ? 'Tesi in corso' : 'In corso', tesi: !!a.tesi, att: a.id, finale: FINALE.test(a.n || '') });
     if (out.length) {
       const fatti = out.filter(t => t.fatto).reduce((s, t) => s + t.cfu, 0), tot = num(p.cfuTotali);
       const finito = out.every(t => t.fatto || t.tipo === 'tentativo') && (!tot || fatti >= tot);
       out.push({ id: 'laurea', tipo: 'universita', n: 'Laurea', cfu: 0, fatto: finito, nota: tot ? Math.min(fatti, tot) + ' di ' + tot + ' CFU' : '' });
     }
+    // la prova finale fra gli esami: stessa tappa, con la tenda
+    for (const t of out) if (t.k && FINALE.test(t.n || '')) t.finale = true;
+    // due tappe con lo stesso nome: si distinguono con l'anno (della data, dell'appello o del periodo)
+    const conta = {}; for (const t of out) if (t.n && t.tipo !== 'tentativo' && t.tipo !== 'universita') { const n = String(t.n).trim().toLowerCase(); conta[n] = (conta[n] || 0) + 1; }
+    for (const t of out) { const n = String(t.n || '').trim().toLowerCase(), a = String(t.d || t.periodo || '').slice(0, 4); if (conta[n] > 1 && /^\d{4}$/.test(a)) t.anno = a; }
     // CFU messi insieme fino a ogni tappa (per la linea che sale)
     let s = 0; for (const t of out) { if (t.fatto) s += t.cfu; t.cum = s; }
     // zona: dai CFU messi insieme fino a metà della tappa, contando anche quelli da fare (PLAN-7, punto 3), sui CFU del corso
@@ -174,5 +181,5 @@
   // controllo: nessuna coppia di tappe più vicina di «min» (usato nelle prove)
   function sovrapposte(P, min) { for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (Math.hypot(P[i].x - P[j].x, P[i].y - P[j].y) < min) return [i, j]; return null; }
 
-  return { tappe, qui, montagna, linea, sovrapposte, lode, zone, zonaDi };
+  return { FINALE, tappe, qui, montagna, linea, sovrapposte, lode, zone, zonaDi };
 });

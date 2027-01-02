@@ -138,34 +138,16 @@ function renderStorico() {
       <label class="small">Periodo <select data-sto="periodo"><option value="">Sempre</option>${Object.entries(PERIODI).map(([k, v]) => `<option value="${k}"${F.periodo === k ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="small">Esito <select data-sto="esito"><option value="">Tutti</option>${Object.entries(ESITI).map(([k, v]) => `<option value="${k}"${F.esito === k ? ' selected' : ''}>${H(v)}</option>`).join('')}</select></label>
       <label class="small"><input type="checkbox" data-sto="nascondi"${F.nascondi ? ' checked' : ''}> Nascondi i tentativi non superati</label>
-      <button type="button" class="btn" data-sto-csv="1">Scarica per il foglio di calcolo</button><button type="button" class="btn" data-sto-print="1">Pagina da stampare</button></div>
+      <button type="button" class="btn" data-condividi="st">Condividi</button></div>
     ${R.length ? `<table class="stotab"><thead><tr><th>Data</th><th>Materia</th><th>Esito</th><th>Voto</th></tr></thead><tbody>${R.map(t => `<tr class="sto-${t.tipo}"><td>${t.d ? H(PI.shortD(t.d)) : '<span class="mut">data non indicata</span>'}</td><td>${H(nome(t.id))}</td><td>${H(esitoDi(t))}</td><td>${H(votoRiga(t))}</td></tr>`).join('')}</tbody></table>`
       : `<p class="small mut">${lista().length ? 'Nessun tentativo con questi filtri.' : 'Qui trovi ogni appello a cui hai partecipato, con il suo esito. Dopo la data di un appello il planner ti chiede com\'è andata.'}</p>`}`;
 }
-const csv = () => {
-  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
-  return ['data;esame;esito;voto', ...righe().map(t => [t.d, nome(t.id), esitoDi(t), votoRiga(t)].map(q).join(';'))].join('\n');
-};
 document.addEventListener('change', e => {
   const t = e.target; if (!t.dataset || !t.dataset.sto) return;
   if (t.dataset.sto === 'nascondi') PI.applica(st => { st.nascondiNonSup = t.checked; });
   else F[t.dataset.sto] = t.value;
   renderStorico();
 });
-document.addEventListener('click', e => {
-  if (e.target.closest('[data-sto-csv]')) {
-    const blob = new Blob(['\ufeff' + csv()], { type: 'text/csv' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = 'storico-esami.csv'; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  }
-  if (e.target.closest('[data-sto-print]')) {
-    document.body.classList.add('stampa-storico');
-    const via = () => { document.body.classList.remove('stampa-storico'); window.removeEventListener('afterprint', via); };
-    window.addEventListener('afterprint', via);
-    try { window.print(); } catch (er) {} setTimeout(via, 60000);
-  }
-});
-
 window.addEventListener('piano-update', () => { renderChiedi(); renderStorico(); });
 // tornando al Profilo dopo la pagina di un esame: di nuovo tutto l'elenco
 // e ogni volta che si apre la scheda Storico: le sessioni guidate nuove entrano nell'elenco
@@ -175,6 +157,6 @@ window.addEventListener('hashchange', () => {
   renderStorico();
 });
 chiudiSospeso();
-window.STORICO = { ESITI, daChiedere, registra, csv, righe, di, renderStorico, renderChiedi, chiudiSospeso, filtri: F };
+window.STORICO = { ESITI, daChiedere, registra, righe, nome, esito: esitoDi, voto: votoRiga, di, renderStorico, renderChiedi, chiudiSospeso, filtri: F };
 renderChiedi(); renderStorico();
 })();

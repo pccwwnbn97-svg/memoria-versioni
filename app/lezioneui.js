@@ -25,11 +25,6 @@ const SOPR = 'memoria.lezione.soprannome';
 const soprannome = () => { try { return localStorage.getItem(SOPR) || ''; } catch (e) { return ''; } };
 const conIA = () => !(window.NS_INFO && window.NS_INFO.provider === 'nessuna') && window.LAB && window.LAB.askJson;
 const msg = (t, dove) => { const m = $(dove || 'spMsg'); if (m) m.textContent = t; };
-function scarica(nome, testo, tipo) {
-  const b = new Blob([testo], { type: tipo || 'application/json' }), u = URL.createObjectURL(b), a = document.createElement('a');
-  a.href = u; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => { try { URL.revokeObjectURL(u); } catch (e) {} }, 2000);
-}
-const nomeFile = t => String(t || 'lezione').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'lezione';
 
 /* ---------- la bozza: solo cose scritte da te ---------- */
 let B = null;   // bozza aperta: { id, titolo, ex, uid, testo, soprannome, parole: [codici], carte: [chiavi], domande: [{q,a}], memoria }
@@ -38,12 +33,12 @@ const mieParole = ex => Object.entries(st().parole || {}).filter(([, v]) => v &&
 const mieCarte = (ex, uid) => Object.entries(st().cards || {}).filter(([, c]) => c && typeof c.q === 'string' && typeof c.a === 'string' && c.q && c.a && !c.occ && !c.img && c.ex === ex && (!uid || !c.uid || c.uid === uid));
 function nuova(ex, uid) {
   const a = uid ? argomenti(ex).find(t => t[2] === uid) : null;
-  B = { id: nid(), titolo: a ? a[0] : '', ex: ex || esami()[0] || '', uid: uid || '', testo: '', soprannome: soprannome(), parole: [], carte: [], domande: [], memoria: false };
+  B = { id: nid(), titolo: a ? a[0] : '', ex: ex || esami()[0] || '', uid: uid || '', testo: '', soprannome: soprannome(), parole: [], carte: [], domande: [], schemi: [], memoria: false };
   editor();
 }
 function editor() {
   const box = $('spEd'); if (!box || !B) return;
-  const P = mieParole(B.ex), C = mieCarte(B.ex, B.uid);
+  const P = mieParole(B.ex), C = mieCarte(B.ex, B.uid), SK = Object.entries((st().miei || {}).schemi || {}).filter(([k, s]) => s && !s.via && s.L.length && (!s.ex || s.ex === B.ex || (E[B.ex] || {}).padre === s.ex || (B.schemi || []).includes(k))).slice(0, 60);
   box.hidden = false;
   box.innerHTML = `<h3>${T('Prepara una spiegazione per chi parte da zero')}</h3>
     <ul class="small sptips"><li>${T('Togli le parole difficili, o spiegale.')}</li><li>${T('Parti da un esempio.')}</li><li>${T('Finisci con una domanda.')}</li></ul>
@@ -57,9 +52,10 @@ function editor() {
     <fieldset class="spfs"><legend class="small">${T('Parole da spiegare (le tue)')}</legend>${P.length ? P.map(([id, v]) => `<label class="small chk"><input type="checkbox" data-spparola="${H(id)}" ${B.parole.includes(id) ? 'checked' : ''}> <b translate="no">${H(v.p)}</b> — ${H(v.mia.slice(0, 80))}</label>`).join('') : `<p class="small mut">${T('Nessuna parola spiegata da te per questo esame.')}</p>`}</fieldset>
     <label class="small">${T('Domande per chi studia (una per riga; se vuoi, la risposta dopo «|»)')}<textarea data-sp="domande" rows="3">${H(B.domande.map(d => d.q + (d.a ? ' | ' + d.a : '')).join('\n'))}</textarea></label>
     <fieldset class="spfs"><legend class="small">${T('Flashcard scritte da te')}</legend>${C.length ? C.slice(0, 80).map(([k, c]) => `<label class="small chk"><input type="checkbox" data-spcarta="${H(k)}" ${B.carte.includes(k) ? 'checked' : ''}> ${H(c.q.slice(0, 90))}${c.src ? ` <span class="chip small warn">${T('dal file: può essere materiale di altri')}</span>` : ''}</label>`).join('') : `<p class="small mut">${T('Nessuna flashcard tua per questo esame.')}</p>`}</fieldset>
+    ${SK.length ? `<fieldset class="spfs"><legend class="small">${T('I tuoi schemi')}</legend>${SK.map(([k, s]) => `<label class="small chk"><input type="checkbox" data-spschema="${H(k)}" ${(B.schemi || []).includes(k) ? 'checked' : ''}> <span translate="no">${H(s.n)}</span>${s.L.some(e => e.f === 'img') ? ` <span class="chip small warn">${T('senza le immagini')}</span>` : ''}</label>`).join('')}</fieldset>` : ''}
     <label class="small">${T('Soprannome (facoltativo: lo vede chi riceve la lezione)')}<input data-sp="soprannome" value="${H(B.soprannome)}" maxlength="40"></label>
     <p class="small mut">${T('Nel file va solo quello che hai scritto tu: mai esami, voti, piano o note private.')}</p>
-    <div class="row"><button type="button" class="btn pri" data-spsalva="1">${T('Salva')}</button><button type="button" class="btn" data-spscarica="1">${T('Scarica il file della lezione')}</button><button type="button" class="btn" data-spstampa="1">${T('Pagina da stampare')}</button><button type="button" class="btn" data-spchiudi="1">${T('Chiudi')}</button></div>
+    <div class="row"><button type="button" class="btn pri" data-spsalva="1">${T('Salva')}</button><button type="button" class="btn" data-spcond="1">${T('Condividi')}</button><button type="button" class="btn" data-salvain="lz:${H(B.id)}">${T('Salva in…')}</button>${B.id ? `<button type="button" class="btn" data-versioni="lz:${H(B.id)}">${T('Versioni')}</button>` : ''}<button type="button" class="btn" data-spchiudi="1">${T('Chiudi')}</button></div>
     <div data-spvoto="1" hidden></div>`;
   const t = box.querySelector('[data-sp="testo"]'); if (t) t.focus();
 }
@@ -70,14 +66,15 @@ function leggiForm() {
   B.ex = v('ex') || B.ex; B.uid = v('uid');
   B.parole = [...box.querySelectorAll('[data-spparola]:checked')].map(x => x.dataset.spparola);
   B.carte = [...box.querySelectorAll('[data-spcarta]:checked')].map(x => x.dataset.spcarta);
+  B.schemi = [...box.querySelectorAll('[data-spschema]:checked')].map(x => x.dataset.spschema);
   B.domande = v('domande').split('\n').map(r => r.trim()).filter(Boolean).slice(0, 40).map(r => { const i = r.indexOf('|'); return i < 0 ? { q: r, a: '' } : { q: r.slice(0, i).trim(), a: r.slice(i + 1).trim() }; });
 }
-// il file: solo testo, parole, domande e carte scelte; mai esami, voti, piano, note private, «Da dove parto», «A chi serve»
+// il file: solo testo, parole, domande e carte scelte; mai esami, voti, piano, note private, «Da dove parto»
 function lezioneDi(b) {
   const P = st().parole || {}, C = st().cards || {};
   return LZ.crea({ id: b.id, soprannome: b.soprannome, titolo: b.titolo || T('Lezione'), materia: nomeEx(b.ex), testo: b.testo,
     parole: b.parole.map(id => P[id]).filter(x => x && !x.via && x.mia).map(x => ({ p: x.p, spieg: x.mia })),
-    domande: b.domande, carte: b.carte.map(k => C[k]).filter(c => c && c.q && c.a).map(c => ({ q: c.q, a: c.a })) });
+    schemi: (b.schemi || []).map(k => ((st().miei || {}).schemi || {})[k]).filter(s => s && !s.via), domande: b.domande, carte: b.carte.map(k => C[k]).filter(c => c && c.q && c.a).map(c => ({ q: c.q, a: c.a })) });
 }
 function salvaBozza() {
   leggiForm(); if (!B) return;
@@ -144,7 +141,7 @@ function anteprima(r) {
   }
   const l = r.lezione;
   box.innerHTML = `<h3>${T('Anteprima della lezione')}</h3>${av}<p><b>${H(l.titolo)}</b>${l.materia ? ` · ${H(l.materia)}` : ''}</p>
-    <p class="small">${l.da ? T('Preparata da') + ' <b>' + H(l.da) + '</b>' : T('Senza soprannome')} · <span>${l.parole.length}</span> ${T('parole')} · <span>${l.domande.length}</span> ${T('domande')} · <span>${l.carte.length}</span> ${T('flashcard')}</p>
+    <p class="small">${l.da ? T('Preparata da') + ' <b>' + H(l.da) + '</b>' : T('Senza soprannome')} · <span>${l.parole.length}</span> ${T('parole')} · <span>${l.domande.length}</span> ${T('domande')} · <span>${l.carte.length}</span> ${T('flashcard')}${l.schemi ? ` · <span>${l.schemi.length}</span> ${T('schemi')}` : ''}</p>
     <blockquote class="small">${H(l.testo.slice(0, 400))}${l.testo.length > 400 ? '…' : ''}</blockquote>
     <p class="small mut">${T('È il lavoro di un\'altra persona: controllalo. Accettando la trovi fra le lezioni ricevute; i tuoi esami, il piano e le tue flashcard non cambiano.')}</p>
     <div class="row"><button type="button" class="btn pri" data-spaccetta="1">${T('Accetta')}</button><button type="button" class="btn" data-sprifiuta="1">${T('Rifiuta')}</button></div>`;
@@ -169,6 +166,7 @@ function vista(id) {
   const par = l.testo.split(/\n{2,}/).filter(Boolean);
   box.innerHTML = `<h3>${H(l.titolo)}</h3><p class="small mut">${l.materia ? H(l.materia) + ' · ' : ''}${l.da ? T('Preparata da') + ' <b>' + H(l.da) + '</b>' : T('Senza soprannome')}</p>
     ${par.map((p, i) => `<p data-sppar="${i}">${H(p).replace(/\n/g, '<br>')}</p>`).join('')}
+    ${(l.schemi || []).map(s => (window.SCHEMIESCE ? window.SCHEMIESCE.mostra(s) : '')).join('')}
     ${l.parole.length ? `<h4>${T('Parole')}</h4><ul class="list">${l.parole.map(w => `<li><b>${H(w.p)}</b> — ${H(w.spieg)}</li>`).join('')}</ul>` : ''}
     ${l.domande.length ? `<h4>${T('Domande')}</h4><ol>${l.domande.map((d, i) => `<li>${H(d.q)}<textarea rows="2" aria-label="${T('La tua risposta')}"></textarea>${d.a ? `<details class="small"><summary>${T('La risposta di chi ha preparato la lezione')}</summary>${H(d.a)}</details>` : ''}</li>`).join('')}</ol>` : ''}
     ${l.carte.length ? `<h4>${T('Flashcard')}</h4><ul class="list">${l.carte.map(c => `<li><details><summary>${H(c.q)}</summary>${H(c.a)}</details></li>`).join('')}</ul>
@@ -216,12 +214,7 @@ function clic(e) {
   if (d.spsalva) { if (salvaBozza()) { msg(T('Lezione salvata.')); if (B.memoria) dopoMemoria(); } return; }
   if (d.spvok) { const vt = +$('spEd').querySelector('[data-sp="voto"]').value, ok = window.PADRONANZA ? window.PADRONANZA.norm(vt) : null; if (B && B.uid && ok != null && PI.addProva) PI.addProva({ uid: B.uid, ex: B.ex, da: 'orale', ok }); $('spEd').querySelector('[data-spvoto]').hidden = true; msg(B && B.uid ? T('Conta come un orale su questo argomento.') : T('Scegli un argomento perché conti.')); return; }
   if (d.spvno) { $('spEd').querySelector('[data-spvoto]').hidden = true; return; }
-  if (d.spscarica || d.spstampa) {
-    if (!salvaBozza()) return; const l = lezioneDi(B);
-    if (d.spscarica) { scarica('lezione-' + nomeFile(l.titolo) + '.json', JSON.stringify(l, null, 1)); msg(T('File pronto: mandalo tu, come vuoi (messaggio, e-mail, chiavetta).')); }
-    else { const w = window.open('', '_blank'); if (w && w.document) { w.document.write(LZ.stampa(l)); w.document.close(); try { w.focus(); w.print(); } catch (x) {} } else scarica('lezione-' + nomeFile(l.titolo) + '.html', LZ.stampa(l), 'text/html'); }
-    return;
-  }
+  if (d.spcond) { if (salvaBozza()) window.CONDIVIDI.apri('mi:lz:' + B.id, 'memoria'); return; }
   if (d.spmod) { const x = MIE()[d.spmod]; if (x && !x.via) { B = JSON.parse(JSON.stringify(x)); B.id = d.spmod; editor(); } return; }
   if (d.spmiavia) { if (confirm(T('Togli questa lezione? Il file che hai già mandato resta a chi l\'ha ricevuto.'))) { const t = Date.now(); MIE()[d.spmiavia] = { via: t, ts: t }; PI.save(); elenco(); } return; }
   if (d.spricvia) { if (confirm(T('Togli questa lezione ricevuta?'))) { const t = Date.now(); RIC()[d.spricvia] = { via: t, ts: t }; PI.save(); elenco(); $('spVista').hidden = true; } return; }
@@ -234,9 +227,9 @@ function clic(e) {
     const x = RIC()[aperta]; if (!x) return; const box = $('spVista'), par = x.lez.testo.split(/\n{2,}/).filter(Boolean);
     const i = +box.querySelector('[data-spnc="passo"]').value || 0, tt = box.querySelector('[data-spnc="testo"]').value, da = box.querySelector('[data-spnc="da"]').value;
     const r = LZ.risposta(x.lez, { passo: (par[i] || '').slice(0, 600), testo: tt, soprannome: da });
-    scarica('non-ho-capito-' + nomeFile(x.lez.titolo) + '.json', JSON.stringify(r, null, 1)); msg(T('Risposta pronta: mandala a chi ti ha dato la lezione.'));
+    window.CONDIVIDI.apri(window.CONDIVIDI.dono(T('Non ho capito') + ' - ' + x.lez.titolo, [r.passo, r.testo], r));
   }
 }
-window.LEZIONEUI = { nuova, sezione, elenco, anteprima, arriva, lezioneDi, vista, bozza: () => B };
+window.LEZIONEUI = { modifica: id => { const x = MIE()[id]; if (x && !x.via) { B = JSON.parse(JSON.stringify(x)); B.id = id; editor(); $('spEd').scrollIntoView && $('spEd').scrollIntoView(); } }, nuova, sezione, elenco, anteprima, arriva, lezioneDi, vista, bozza: () => B };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sezione); else sezione();
 })();

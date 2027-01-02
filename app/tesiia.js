@@ -51,7 +51,7 @@ function ia(pan, id) {
   h += `<h3>${H(T('Registro dell\'uso dell\'IA'))}</h3>
     <p class="small mut">${H(T('Ogni aiuto chiesto all\'IA per questa tesi: ti serve per la dichiarazione che molti corsi chiedono. Resta su questo computer; lo scarichi in un file.'))}</p>`;
   h += V.length ? `<table class="tiareg small"><thead><tr><th>${H(T('Data'))}</th><th>${H(T('Capitolo'))}</th><th>${H(T('Tipo'))}</th><th>${H(T('Servizio'))}</th><th></th></tr></thead><tbody>${V.map(v => `<tr><td>${H(v.data)}</td><td>${H(v.capitolo)}</td><td>${H(T(TS.TIPI_IA[v.tipo]))}</td><td>${H(v.servizio)}</td><td><button type="button" class="lnk" data-tiatogli="${H(id)}:${H(v.k)}">${H(T('Togli'))}</button></td></tr>`).join('')}</tbody></table>
-    <p><button type="button" class="btn sm" data-tiascarica="${H(id)}">${H(T('Scarica il registro'))}</button></p>` : `<p class="small mut">${H(T('Ancora nessun uso dell\'IA in questa tesi.'))}</p>`;
+    <p><button type="button" class="btn sm" data-condividi="ri:${H(id)}">${H(T('Condividi il registro'))}</button></p>` : `<p class="small mut">${H(T('Ancora nessun uso dell\'IA in questa tesi.'))}</p>`;
   pan.innerHTML = h;
 }
 PL.registra('tesi', 'ia', ia);
@@ -92,17 +92,12 @@ document.addEventListener('submit', async e => {
   } catch (er) { if (m) m.textContent = T('L\'IA non ha risposto') + ': ' + ((er && er.message) || ''); }
 });
 document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-tiatogli],[data-tiascarica]'); if (!b) return;
+  const b = e.target.closest && e.target.closest('[data-tiatogli]'); if (!b) return;
   if (b.dataset.tiatogli) {
     const [id, k] = b.dataset.tiatogli.split(':');
     if (!window.confirm(T('Il registro serve per la dichiarazione sull\'uso dell\'IA. Se togli questa voce, la dichiarazione deve restare vera. Toglierla?'))) return;
     PI.registroIA.togli(id, k); PL.render(); return;
   }
-  const id = b.dataset.tiascarica, V = PI.registroIA.voci(id), lav = PI.lavori.di(id) || {};
-  const csv = [[T('Data'), T('Capitolo'), T('Tipo'), T('Servizio')]].concat(V.map(v => [v.data, v.capitolo, T(TS.TIPI_IA[v.tipo]), v.servizio])).map(r => r.map(x => '"' + String(x).replace(/"/g, '""') + '"').join(',')).join('\n');
-  const a = document.createElement('a'); a.download = 'registro-ia-' + String(lav.t || 'tesi').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '.csv';
-  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + csv); document.body.appendChild(a); a.click(); a.remove();
-  window.TESIIA.ultimoCsv = csv;
 });
-window.TESIIA = { ia, risultati: RISULTATI, ultimoCsv: '' };
+window.TESIIA = { ia, risultati: RISULTATI };
 })();

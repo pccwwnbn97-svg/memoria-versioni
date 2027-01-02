@@ -2,7 +2,7 @@
 
 **Scarica Memoria: https://pccwwnbn97-svg.github.io/memoria-versioni/**
 
-La pagina riconosce il computer (Mac con chip Apple o Intel) e propone il file giusto; ci sono anche Windows, Linux e il telefono quando i loro file saranno pronti.
+La pagina riconosce il computer (Mac con chip Apple o Intel) e propone il file giusto; ci sono anche Windows, Linux e il telefono.
 
 Qui ci sono solo i file da installare di Memoria. Il codice è in un progetto privato.
 

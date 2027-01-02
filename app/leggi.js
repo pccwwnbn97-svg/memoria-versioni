@@ -122,7 +122,7 @@ function barra() {
   if (bar) return bar;
   bar = document.createElement('div'); bar.id = 'lnBar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', T('Azioni sul testo selezionato')); bar.hidden = true;
   bar.innerHTML = `<span class="lnev">${COL.map(([c, n]) => `<button type="button" class="hlb hl-${c}" data-ev="${c}" title="${T('Evidenzia')}: ${T(n)}" aria-label="${T('Evidenzia')}: ${T(n)}">${T(n)}</button>`).join('')}</span>
-    <button type="button" data-la="nota">${T('Nota')}</button><button type="button" data-la="carta">${T('Flashcard')}</button><button type="button" data-la="spiega">${T('Spiegamelo')}</button><button type="button" data-la="parola">${T('Non la conosco')}</button><button type="button" data-la="dubbio">${T('Non l\'ho capito')}</button>`;
+    <button type="button" data-la="nota">${T('Nota')}</button><button type="button" data-la="carta">${T('Flashcard')}</button><button type="button" data-la="spiega">${T('Spiegamelo')}</button><button type="button" data-la="parola">${T('Non la conosco')}</button><button type="button" data-la="schema">${T('Metti nello schema')}</button><button type="button" data-la="dubbio">${T('Non l\'ho capito')}</button>`;
   document.body.appendChild(bar);
   bar.addEventListener('mousedown', e => e.preventDefault());   // la selezione resta
   bar.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !sel) return; azione(b.dataset.ev ? 'evid' : b.dataset.la, b.dataset.ev); });
@@ -149,6 +149,7 @@ function azione(a, colore) {
   // «Le mie parole» (web/paroleui.js): la parola con la frase intera in cui compare, il file e la pagina
   if (a === 'parola' && window.PAROLEUI) { const T0 = s.testo, i0 = Math.max(T0.lastIndexOf('.', s.i - 1), T0.lastIndexOf('\n', s.i - 1)) + 1, j1 = T0.slice(s.j).search(/[.!?\n]/), j0 = j1 < 0 ? T0.length : s.j + j1 + 1;
     window.PAROLEUI.apri({ p: frase.slice(0, 80), frase: { t: LT.piano(T0.slice(i0, j0)).slice(0, 500), path, nome: base(path), pag: s.pag || 0 }, ex: p.ex, uid: p.uid }); return; }
+  if (a === 'schema' && window.SCHEMILEGA) { window.SCHEMILEGA.dalLettore(frase.slice(0, 2000), { t: 'pdf', id: path, n: base(path), pag: s.pag || 1 }, p.ex); return; }
   if (a === 'spiega') {
     if (conIA()) v.chat(T('Spiegami questo passaggio') + ': «' + frase.slice(0, 600) + '»', frase.slice(0, 200));
     else msg(T('Senza IA: rileggi le righe prima e dopo, poi cerca la frase nelle slide o nelle sbobine. Puoi segnarla con «Non l\'ho capito».'));
@@ -169,7 +170,7 @@ function pop(tipo, ctx) {
   if (tipo === 'domanda') corpo = ctx.ia ? `<h3>${T('Una domanda')}</h3><p><span class="iatag">${T('Scritta dall\'IA')}</span> ${H(ctx.q)}</p><p class="small mut">${T('Dalla pagina')} <span>${H(ctx.pag)}</span></p><textarea data-lp="risp" rows="3" aria-label="${T('La tua risposta')}" placeholder="${T('La tua risposta')}"></textarea>`
     : `<h3>${T('Chiudi il file e scrivi tre cose che ricordi')}</h3><p class="small mut">${T('Il file resta nascosto mentre scrivi.')}</p>${[1, 2, 3].map(i => `<input data-lp="r${i}" aria-label="${T('Cosa ricordi')} ${i}">`).join('')}`;
   if (tipo === 'minuto') corpo = `<h3>${T('Nota a questo minuto')}</h3><p class="small mut">${H(mmss(ctx.sec))}</p><textarea data-lp="testo" rows="3" aria-label="${T('Testo della nota')}"></textarea>${arg}`;
-  if (tipo === 'riquadro') corpo = `<h3>${T('Nota sul riquadro')}</h3><p class="small mut">${T('Questa pagina non ha testo (forse è una scansione): la nota resta legata al riquadro.')}</p><textarea data-lp="testo" rows="3" aria-label="${T('Testo della nota')}"></textarea>${arg}`;
+  if (tipo === 'riquadro') corpo = `<h3>${T('Nota sul riquadro')}</h3>${f}<p class="small mut">${ctx.pezzo ? T('La nota resta legata al pezzo che hai cerchiato.') : T('Questa pagina non ha testo (forse è una scansione): la nota resta legata al riquadro.')}</p><textarea data-lp="testo" rows="3" aria-label="${T('Testo della nota')}"></textarea>${arg}`;
   popEl.innerHTML = corpo + `<div class="row"><button type="button" class="btn pri" data-lpok="1">${T('Salva')}</button><button type="button" class="btn" data-lpno="1">${T('Annulla')}</button></div>`;
   popEl.hidden = false;
   if (tipo === 'domanda' && !ctx.ia) { const v = VW(); if (v) v.body().classList.add('lnnasc'); }
@@ -197,8 +198,8 @@ function popClick(e) {
   }
   if (c.tipo === 'dubbio') {
     const id = uid();
-    PI.st.dubbi[id] = { t: (popVal('testo') ? popVal('testo') + ' — ' : '') + '«' + c.frase.slice(0, 400) + '»', ex, uid: u, path: nb.path, pag: nb.pag || 0, at: PI.today(), chiuso: '' };
-    nuovaNota(Object.assign(nb, { tipo: 'evid', colore: 'rosa', testo: T('Non l\'ho capito'), dubbio: id }));
+    PI.st.dubbi[id] = { t: (popVal('testo') ? popVal('testo') + ' — ' : '') + (c.frase ? '«' + c.frase.slice(0, 400) + '»' : T('Un pezzo di pagina') + ' (' + nb.nome + ', ' + nb.pag + ')'), ex, uid: u, path: nb.path, pag: nb.pag || 0, at: PI.today(), chiuso: '' };
+    nuovaNota(Object.assign(nb, { tipo: nb.box ? 'nota' : 'evid', colore: 'rosa', testo: T('Non l\'ho capito'), dubbio: id }));
     msg(T('Dubbio aperto: torna nella prossima sessione di questo argomento.'));
   }
   if (c.tipo === 'domanda') {
@@ -211,7 +212,7 @@ function popClick(e) {
 const msg = t => { const v = VW(); const i = v && v.el() && v.el().querySelector('#lnMsg'); if (i) i.textContent = t; };
 
 /* ---------- colonna delle note ---------- */
-let colAperta = true, filtro = 'tutte', cerca = '';
+let colAperta = (window.innerWidth || 1024) > 700, filtro = 'tutte', cerca = '';
 function montaColonna() {
   const v = VW(); if (!v) return; const el = v.el();
   if (!el.querySelector('#lnCol')) {
@@ -222,7 +223,7 @@ function montaColonna() {
       <input id="lnQ" type="search" placeholder="${T('Cerca nelle note')}" aria-label="${T('Cerca nelle note')}"></div>
       <p id="lnMsg" class="small" role="status"></p><p id="lnScan" class="small mut" hidden>${T('Questo PDF non ha testo (forse è una scansione): trascina sulla pagina per fare un riquadro, oppure usa «Nota su questa pagina».')}</p>
       <ol id="lnList"></ol>
-      <div class="row"><button type="button" class="btn sm" data-ln="esporta">${T('Esporta in un file di testo')}</button><button type="button" class="btn sm" data-ln="voce">${T('Leggi a voce')}</button><button type="button" class="btn sm" data-occrit="1" aria-pressed="false">${T('Ritaglia per una flashcard')}</button></div>
+      <div class="row"><button type="button" class="btn sm" data-condividi="mi:nt:?">${T('Condividi')}</button><button type="button" class="btn sm" data-salvain="nt:?">${T('Salva in…')}</button><button type="button" class="btn sm" data-versioni="nt:?">${T('Versioni')}</button><button type="button" class="btn sm" data-ln="voce">${T('Leggi a voce')}</button><button type="button" class="btn sm" data-occrit="1" aria-pressed="false">${T('Ritaglia per una flashcard')}</button></div>
       <label class="small">${T('Domande durante la lettura')} <select id="lnDom"><option value="spente">${T('Spente')}</option><option value="5">${T('Ogni 5 pagine')}</option><option value="capitolo">${T('A fine capitolo')}</option></select></label>
       <div id="lnAV"></div></aside>`);
     el.addEventListener('click', colClick);
@@ -258,7 +259,6 @@ function colClick(e) {
   const v = VW();
   if (b.dataset.ln === 'col') { colAperta = !colAperta; montaColonna(); return; }
   if (b.dataset.ln === 'domanda') { domanda(); return; }
-  if (b.dataset.ln === 'esporta') { esporta(); return; }
   // lettura a voce della pagina in vista, con la parola letta evidenziata (web/facile.js)
   if (b.dataset.ln === 'voce' && window.FACILE) { const bd = v.body(), n = (v.doc() && v.doc().page) || 0, root = (n && bd.querySelector(`.pg[data-n="${n}"] .tl`)) || bd.querySelector('.pg .tl, .vsl, .vhost, .vtxt'); const r = window.FACILE.voce(root); if (r === 'manca') msg(T('La lettura a voce non è disponibile su questo dispositivo.')); b.textContent = r === 'parte' ? T('Ferma la lettura') : T('Leggi a voce'); return; }
   if (b.dataset.vai) { const n = LET().note[b.dataset.vai]; if (n) vai(Object.assign({ __id: b.dataset.vai }, n)); return; }
@@ -267,15 +267,6 @@ function colClick(e) {
   if (b.dataset.minuto != null) { const m = v.body().querySelector('audio,video'); const sec = m ? Math.floor(m.currentTime || 0) : 0; pop('minuto', { sec, base: { path: v.path(), nome: base(v.path()), sec }, p: proposta(v.path()) }); return; }
   if (b.dataset.vaisec != null) { const m = v.body().querySelector('audio,video'); if (m) { m.currentTime = +b.dataset.vaisec; const p = m.play && m.play(); if (p && p.catch) p.catch(() => {}); } }
 }
-let ultimoExport = null;
-function esporta() {
-  const v = VW(); if (!v) return;
-  const t = LT.testoNote(noteDi(v.path()).map(x => x[1]), base(v.path()));
-  ultimoExport = t;
-  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' })); a.download = base(v.path()).replace(/\.[^.]+$/, '') + ' - note.txt'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) {}
-  msg(T('Note esportate in un file di testo.'));
-}
-
 /* ---------- PDF senza testo: riquadri ---------- */
 let trascina = null;
 function pagineVuote() {
@@ -395,12 +386,12 @@ function dubbiSessione() {
   let box = $('lnDubbi'); if (!box) { host.insertAdjacentHTML('afterend', '<div id="lnDubbi" class="lndub"></div>'); box = $('lnDubbi'); }
   const x = PI.sesAttiva && PI.sesAttiva(), t = x && E[x.id] && E[x.id].u[x.u], u = t && t[2];
   const L = u ? LT.dubbiAperti(st().dubbi, u) : [];
-  box.innerHTML = L.length ? `<h4>${T('Dubbi aperti su questo argomento')}</h4><ul>${L.map(([id, d]) => `<li><span>${H(d.t)}</span>${d.path ? ` <button type="button" class="btn sm" data-dapri="${H(id)}">${T('Apri il punto')}</button>` : ''} <button type="button" class="btn sm" data-dchiudi="${H(id)}">${T('Ora l\'ho capito')}</button></li>`).join('')}</ul>` : '';
+  box.innerHTML = L.length ? `<h4>${T('Dubbi aperti su questo argomento')}</h4><ul>${L.map(([id, d]) => `<li><span>${H(d.t)}</span>${d.path || d.aula ? ` <button type="button" class="btn sm" data-dapri="${H(id)}">${T('Apri il punto')}</button>` : ''} <button type="button" class="btn sm" data-dchiudi="${H(id)}">${T('Ora l\'ho capito')}</button></li>`).join('')}</ul>` : '';
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-dchiudi],[data-dapri],[data-fcsrc]'); if (!b) return;
   if (b.dataset.dchiudi) { const d = st().dubbi[b.dataset.dchiudi]; if (d) { d.chiuso = PI.today(); PI.save(); dubbiSessione(); window.dispatchEvent(new CustomEvent('lettura-dubbi')); } return; }
-  if (b.dataset.dapri) { const d = st().dubbi[b.dataset.dapri]; if (d) apri(d.path, d.pag); return; }
+  if (b.dataset.dapri) { const d = st().dubbi[b.dataset.dapri]; if (d && d.aula) { if (window.AULAASCOLTA) window.AULAASCOLTA.vai(d.aula, d.s); } else if (d) apri(d.path, d.pag); return; }
   if (b.dataset.fcsrc) { try { const s = JSON.parse(b.dataset.fcsrc); apri(s.path, s.pag); } catch (er) {} }
 });
 // apre un file a una pagina (dal retro di una flashcard, da un dubbio, da un errore)
@@ -430,5 +421,10 @@ window.addEventListener('piano-update', dubbiSessione);
 window.addEventListener('piano-phase', dubbiSessione);
 dubbiSessione();
 
-window.LEGGI = { apri, proposta, dipingi, ricollega, colonna, selezione, azione: (a, c) => { sel = selezione(); if (sel) azione(a, c); }, mostraBarra, domanda, esportato: () => ultimoExport, leggiTrascrizione, attivita, pagina, dubbiSessione };
+// un pezzo di pagina cerchiato con la penna: le parole che ci stanno dentro, se la pagina ha il testo
+function pezzo(tipo, pg, box) {
+  const v = VW(), r = pg.getBoundingClientRect(), W = r.width || 1, Hh = r.height || 1, D = [...pg.querySelectorAll('.tl span')].filter(s => { if (s.querySelector('span')) return false; const q = s.getBoundingClientRect(), x = ((q.left + q.right) / 2 - r.left) / W, y = ((q.top + q.bottom) / 2 - r.top) / Hh; return y > box.y && y < box.y + box.h && (q.right - r.left) / W > box.x && (q.left - r.left) / W < box.x + box.w && (x > box.x - 0.2 && x < box.x + box.w + 0.2); }), frase = D.map(s => s.textContent.trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ').slice(0, 400);
+  pop(tipo === 'dubbio' ? 'dubbio' : 'riquadro', { pezzo: 1, frase, base: { path: v.path(), nome: base(v.path()), pag: +pg.dataset.n, box }, p: proposta(v.path()) });
+}
+window.LEGGI = { pezzo, apri, proposta, dipingi, ricollega, colonna, selezione, azione: (a, c) => { sel = selezione(); if (sel) azione(a, c); }, mostraBarra, domanda, leggiTrascrizione, attivita, pagina, dubbiSessione };
 })();

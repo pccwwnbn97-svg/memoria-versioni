@@ -469,7 +469,7 @@ function draw() {
   }
   grid.classList.toggle('w3', !!cur.three); if (!cur.three) $('aDet').classList.remove('on');
   if (cur.three) {
-    $('aSvg').hidden = true; $('a3').hidden = false;
+    $('aSvg').hidden = true; $('a3').hidden = false; $('aZoom').innerHTML = '';
     $('aTitle').textContent = cur.t; $('aSub').textContent = cur.sub;
     const a = A3(); if (!a) return;
     a.show($('a3'), cur.three).then(() => {
@@ -484,6 +484,7 @@ function draw() {
   const [, , vw, vh] = cur.vb.split(' ').map(Number);
   $('aSvg').innerHTML = `<svg viewBox="${cur.labels.length ? `-70 0 ${vw + 250} ${vh}` : cur.vb}" role="img" aria-label="${H(cur.t)}">${svg}<g>${labelsSvg(cur)}</g></svg>`;
   $('aSvg').classList.toggle('nol', !showLbl || !!quiz);
+  const Z = window.ZOOM && window.ZOOM.disegno($('aSvg'), $('aSvg').firstElementChild); $('aZoom').innerHTML = Z ? window.ZOOM.barra() : ''; if (Z) Z.mostra();
   const seen = new Set();
   $('aSvg').querySelectorAll('.st').forEach(e => {
     const s = e.dataset.s;

@@ -63,19 +63,20 @@ function panoramica(v) {
     <div class="excard"><span class="lbl">${H(T('Il file della tesi'))}</span>
       <form class="row small" data-tsfile="${H(v.id)}"><input name="p" value="${H(d.file ? d.file.percorso : '')}" placeholder="${H(T('Percorso completo del file Word'))}" aria-label="${H(T('Percorso completo del file Word'))}" style="flex:1;min-width:160px"><button class="btn" type="submit">${H(T('Salva'))}</button></form>
       ${d.file ? `<div class="row"><button class="btn" type="button" data-tsapri="${H(v.id)}">${H(T('Apri il file'))}</button></div>` : ''}
-      <span class="small mut">${H(T('L\'app non ha un editor: scrivi nel tuo programma. Apre solo questo file e non lo cambia mai.'))}</span><span class="small" id="tsFileMsg" role="status"></span></div>
+      <span class="small mut">${H(T('Il file resta tuo: l\'app lo apre nel tuo programma e non lo cambia mai. Le pagine le puoi preparare nei fogli, da Capitoli.'))}</span><span class="small" id="tsFileMsg" role="status"></span></div>
     ${LAB.mode === 'phd' ? `<div class="excard"><span class="lbl">${H(T('Valutatori'))}</span>${d.valutatori.length ? `<ul class="small">${d.valutatori.map(x => `<li>${H(x.nome)}${x.ente ? ' · ' + H(x.ente) : ''} <button type="button" class="lnk" data-tsvaldel="${H(v.id)}:${H(x.k)}">${H(T('Togli'))}</button></li>`).join('')}</ul>` : `<span class="small mut">${H(T('Ancora nessuno.'))}</span>`}
       <form class="row small" data-tsval="${H(v.id)}"><input name="nome" required maxlength="120" placeholder="${H(T('Nome'))}" aria-label="${H(T('Nome'))}"><input name="ente" maxlength="160" placeholder="${H(T('Università o ente'))}" aria-label="${H(T('Università o ente'))}"><button class="btn" type="submit">${H(T('Aggiungi'))}</button></form></div>` : ''}`;
 }
 
 /* ---------- Capitoli ---------- */
 const scrittura = id => (PI.st.eventi || []).filter(e => e.tipo === 'scrittura' && e.lav === id && e.d >= PI.today()).sort((a, b) => a.d.localeCompare(b.d));
+const schemi = (id, c) => { const SE = window.SCHEMIESCE, L = SE ? (c.sk || []).map(k => [k, SE.vivo(k)]).filter(x => x[1]) : []; return L.length ? `<div class="skfigs">${L.map(([k, v]) => `<div><a href="#schemi/${H(k)}">${SE.mostra(v)}</a><button type="button" class="lnk small" data-tsskvia="${H(id)}:${H(c.k)}:${H(k)}">${H(T('Togli da qui'))}</button></div>`).join('')}</div>` : ''; };
 function capitoli(pan, id) {
   const d = dati(id), C = d.capitoli, S = scrittura(id);
   pan.innerHTML = `<form class="row lvnuovo" data-tscap="${H(id)}"><input name="t" required maxlength="200" placeholder="${H(T('Titolo del capitolo'))}" aria-label="${H(T('Titolo del capitolo'))}" style="flex:1;min-width:200px"><button class="btn pri" type="submit">${H(T('Aggiungi il capitolo'))}</button></form>
     ${C.length ? `<ol class="lvlist tscap">${C.map((c, i) => `<li data-tsc="${H(c.k)}"><b>${H(c.t)}</b>
       <label class="small">${H(T('Stato'))} <select data-tsstato="${H(id)}:${H(c.k)}">${TS.STATI.map(([k, n]) => `<option value="${k}"${k === c.stato ? ' selected' : ''}>${H(T(n))}</option>`).join('')}</select></label>
-      <span class="row small"><button type="button" class="lnk" data-tsren="${H(id)}:${H(c.k)}">${H(T('Rinomina'))}</button><button type="button" class="lnk" data-tssu="${H(id)}:${H(c.k)}"${i === 0 ? ' disabled' : ''} aria-label="${H(T('Sposta su'))}">↑</button><button type="button" class="lnk" data-tsgiu="${H(id)}:${H(c.k)}"${i === C.length - 1 ? ' disabled' : ''} aria-label="${H(T('Sposta giù'))}">↓</button><button type="button" class="lnk" data-tsdel="${H(id)}:${H(c.k)}">${H(T('Togli'))}</button></span></li>`).join('')}</ol>`
+      <span class="row small">${window.FOGLIOUI ? `<button type="button" class="lnk" data-tsfoglio="${H(id)}:${H(c.k)}">${H(T('Scrivi nel foglio'))}</button>` : ''}<button type="button" class="lnk" data-tsren="${H(id)}:${H(c.k)}">${H(T('Rinomina'))}</button><button type="button" class="lnk" data-tssu="${H(id)}:${H(c.k)}"${i === 0 ? ' disabled' : ''} aria-label="${H(T('Sposta su'))}">↑</button><button type="button" class="lnk" data-tsgiu="${H(id)}:${H(c.k)}"${i === C.length - 1 ? ' disabled' : ''} aria-label="${H(T('Sposta giù'))}">↓</button><button type="button" class="lnk" data-tsdel="${H(id)}:${H(c.k)}">${H(T('Togli'))}</button></span>${schemi(id, c)}${window.TABELLESTUDIO ? window.TABELLESTUDIO.sotto('ts:' + id + ':' + c.k) : ''}</li>`).join('')}</ol>`
       : `<p class="small mut">${H(T('Ancora nessun capitolo. Scegli il tipo di tesi in Panoramica per partire da quelli tipici, o scrivili qui.'))}</p>`}
     <h3>${H(T('Sessioni di scrittura'))}</h3>
     <form class="row small" data-tsses="${H(id)}"><label>${H(T('Giorno'))} <input type="date" name="d" required value="${H(PI.today())}"></label><label>${H(T('Ora'))} <input type="time" name="ora"></label>
@@ -85,14 +86,13 @@ function capitoli(pan, id) {
 
 /* ---------- Fonti ---------- */
 function fonti(pan, id) {
-  const F = Object.entries(dati(id).fonti).sort((a, b) => String(a[1].autori).localeCompare(String(b[1].autori)));
-  pan.innerHTML = `<p class="small mut">${H(T('Le fonti che usi davvero: libri, articoli, sentenze, archivi, dati. Servono per la bibliografia e, se lo scegli, per le bozze dell\'IA, che può citare solo queste.'))}</p>
+  pan.innerHTML = `<p class="small mut">${H(T('Le fonti che usi davvero: libri, articoli, sentenze, archivi, dati. Servono per la bibliografia e, se lo scegli, per le bozze dell\'IA, che può citare solo queste.'))}</p>${window.TABELLEMODELLI ? `<div class="row"><button type="button" class="btn sm" data-tbmod="articoli|${H(id)}">${H(T('Apri come tabella'))}</button></div>` : ''}
     <form class="tsfonte" data-tsfonte="${H(id)}"><div class="row"><input name="autori" maxlength="400" placeholder="${H(T('Autori (Cognome, Nome; …)'))}" aria-label="${H(T('Autori'))}" style="flex:2;min-width:180px"><input name="anno" maxlength="4" placeholder="${H(T('Anno'))}" aria-label="${H(T('Anno'))}" style="width:80px"></div>
       <div class="row"><input name="titolo" required maxlength="400" placeholder="${H(T('Titolo'))}" aria-label="${H(T('Titolo'))}" style="flex:2;min-width:180px"><input name="dove" maxlength="300" placeholder="${H(T('Rivista, editore o archivio'))}" aria-label="${H(T('Rivista, editore o archivio'))}" style="flex:1;min-width:140px"></div>
-      <div class="row small"><label>${H(T('Tipo'))} <select name="tipo"><option value="libro">${H(T('Libro'))}</option><option value="articolo">${H(T('Articolo'))}</option></select></label>
+      <div class="row small"><label>${H(T('Tipo'))} <select name="tipo">${['libro', ...Object.keys(window.BIBLIO.TIPI).filter(x => x !== 'libro')].map(x => `<option value="${x}">${H(T(window.BIBLIO.TIPI[x]))}</option>`).join('')}</select></label>
         <input name="volume" maxlength="20" placeholder="${H(T('Volume'))}" aria-label="${H(T('Volume'))}" style="width:80px"><input name="numero" maxlength="20" placeholder="${H(T('Numero'))}" aria-label="${H(T('Numero'))}" style="width:80px"><input name="pagine" maxlength="30" placeholder="${H(T('Pagine'))}" aria-label="${H(T('Pagine'))}" style="width:100px"><input name="luogo" maxlength="60" placeholder="${H(T('Luogo (libri)'))}" aria-label="${H(T('Luogo (libri)'))}" style="width:130px"></div>
       <div class="row"><input name="url" maxlength="600" placeholder="${H(T('Indirizzo o DOI (facoltativo)'))}" aria-label="${H(T('Indirizzo o DOI (facoltativo)'))}" style="flex:1;min-width:180px"><button class="btn pri" type="submit">${H(T('Aggiungi la fonte'))}</button></div></form>
-    ${F.length ? `<ul class="lvlist">${F.map(([k, f]) => `<li><span><b>${H(f.autori || '[manca]')}</b> (${H(f.anno || '[manca]')}). ${H(f.titolo || '[manca]')}${f.dove ? '. <i>' + H(f.dove) + '</i>' : ''}${f.doi ? '. doi:' + H(f.doi) : ''}${f.url ? ` <a href="${H(f.url)}" target="_blank" rel="noopener noreferrer">${H(T('link'))}</a>` : ''}</span><button type="button" class="lnk small" data-tsfdel="${H(id)}:${H(k)}">${H(T('Togli'))}</button></li>`).join('')}</ul>` : `<p class="small mut">${H(T('Ancora nessuna fonte.'))}</p>`}`;
+    ${window.BIBLIOUI ? window.BIBLIOUI.pannello('ts:' + id) : ''}`;
 }
 PL.registra('tesi', '__panoramica', panoramica);
 PL.registra('tesi', 'capitoli', capitoli);
@@ -134,6 +134,7 @@ document.addEventListener('click', e => {
     return;
   }
   const [id, k] = (ds.tsren || ds.tssu || ds.tsgiu || ds.tsdel || ds.tsfdel || ds.tsvaldel).split(':');
+  if (ds.tsskvia) { const [a, b, s] = ds.tsskvia.split(':'); return salva(a, d => { const c = d.capitoli[trova(d, b)]; if (c) c.sk = (c.sk || []).filter(x => x !== s); }); }
   if (ds.tsren) { const d0 = dati(id), c = d0.capitoli[trova(d0, k)]; const n = c && prompt(T('Nuovo titolo'), c.t); if (n && n.trim()) salva(id, d => { d.capitoli[trova(d, k)].t = n.trim(); }); }
   else if (ds.tssu || ds.tsgiu) salva(id, d => { const i = trova(d, k), j = i + (ds.tssu ? -1 : 1); if (i < 0 || j < 0 || j >= d.capitoli.length) return; [d.capitoli[i], d.capitoli[j]] = [d.capitoli[j], d.capitoli[i]]; });
   else if (ds.tsdel) { if (confirm(T('Togliere questo capitolo? Il file della tesi non cambia.'))) salva(id, d => { d.capitoli.splice(trova(d, k), 1); }); }
